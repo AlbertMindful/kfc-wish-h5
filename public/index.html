@@ -2421,6 +2421,8 @@
       let lastShotDataUrl = '';
       let muted = false;
       let disableNierBgm = false;
+      let nierBgmSuspendedByToggle = false;
+      let nierBgmResumeTime = 0;
       let isPulling = false;
       let epiloguePrompted = false;
 
@@ -2591,10 +2593,16 @@
       function startNierBgm(opts = {}) {
         if (!nierBgmAudioEl) return;
         const immediate = !!(opts && opts.immediate);
+        const resume = !!(opts && opts.resume);
         if (disableNierBgm) {
           nierBgmActive = false;
           cancelAudioFade(nierBgmAudioEl);
-          try { if (!nierBgmAudioEl.paused) { nierBgmAudioEl.pause(); nierBgmAudioEl.currentTime = 0; } } catch (_) {}
+          try {
+            if (!nierBgmAudioEl.paused) {
+              if (!nierBgmSuspendedByToggle) nierBgmAudioEl.currentTime = 0;
+              nierBgmAudioEl.pause();
+            }
+          } catch (_) {}
           syncBgmState(false);
           return;
         }
@@ -2626,9 +2634,16 @@
         try {
           if (nierBgmAudioEl.readyState === 0) nierBgmAudioEl.load();
           nierBgmAudioEl.muted = false;
-          if (!alreadyActive) nierBgmAudioEl.currentTime = 0;
-          const startVol = immediate ? 0.24 : (alreadyActive ? 0.04 : 0.03);
-          const fadeMs = immediate ? 1200 : (alreadyActive ? 2200 : 2800);
+          if (resume) {
+            if (nierBgmResumeTime > 0 && isFinite(nierBgmResumeTime)) {
+              const dur = isFinite(nierBgmAudioEl.duration) && nierBgmAudioEl.duration > 0 ? nierBgmAudioEl.duration : nierBgmResumeTime + 1;
+              nierBgmAudioEl.currentTime = Math.min(nierBgmResumeTime, Math.max(0, dur - 0.1));
+            }
+          } else if (!alreadyActive) {
+            nierBgmAudioEl.currentTime = 0;
+          }
+          const startVol = immediate ? 0.24 : ((alreadyActive || resume) ? 0.04 : 0.03);
+          const fadeMs = immediate ? 1200 : ((alreadyActive || resume) ? 2000 : 2800);
           nierBgmAudioEl.volume = startVol;
           const p = nierBgmAudioEl.play();
           if (p && typeof p.then === 'function') {
@@ -2642,14 +2657,19 @@
         } catch (_) {}
       }
 
-      function stopNierBgm(fadeMs = 3200) {
+      function stopNierBgm(fadeMs = 3200, opts = {}) {
+        const keepPosition = !!(opts && opts.keepPosition);
         if (!nierBgmActive && (!nierBgmAudioEl || nierBgmAudioEl.paused)) return;
         nierBgmActive = false;
         if (nierBgmFadeTimer) { clearInterval(nierBgmFadeTimer); nierBgmFadeTimer = null; }
         if (!nierBgmAudioEl || nierBgmAudioEl.paused || muted) {
           cancelAudioFade(nierBgmAudioEl);
           try {
-            if (nierBgmAudioEl) { nierBgmAudioEl.pause(); nierBgmAudioEl.currentTime = 0; }
+            if (nierBgmAudioEl) {
+              if (keepPosition) nierBgmResumeTime = Math.max(0, nierBgmAudioEl.currentTime || 0);
+              nierBgmAudioEl.pause();
+              if (!keepPosition) nierBgmAudioEl.currentTime = 0;
+            }
           } catch (_) {}
           syncBgmState(false);
           return;
@@ -2660,7 +2680,11 @@
           shouldCancel: () => nierBgmActive,
           onDone: () => {
             if (nierBgmActive) return;
-            try { nierBgmAudioEl.pause(); nierBgmAudioEl.currentTime = 0; } catch (_) {}
+            try {
+              if (keepPosition) nierBgmResumeTime = Math.max(0, nierBgmAudioEl.currentTime || 0);
+              nierBgmAudioEl.pause();
+              if (!keepPosition) nierBgmAudioEl.currentTime = 0;
+            } catch (_) {}
             syncBgmState(false);
           }
         });
@@ -2679,7 +2703,11 @@
           nierBgmActive = false;
           if (!nierBgmAudioEl.paused) {
             cancelAudioFade(nierBgmAudioEl);
-            try { nierBgmAudioEl.pause(); nierBgmAudioEl.currentTime = 0; } catch (_) {}
+            try {
+              if (nierBgmSuspendedByToggle) nierBgmResumeTime = Math.max(0, nierBgmAudioEl.currentTime || 0);
+              nierBgmAudioEl.pause();
+              if (!nierBgmSuspendedByToggle) nierBgmAudioEl.currentTime = 0;
+            } catch (_) {}
           }
         }
         if (nierBgmActive && nierBgmAudioEl) {
@@ -3166,6 +3194,8 @@
         document.getElementById('nierOverlay').classList.add('hidden');
         // 持续播放到最后一次救援及其十连/尾声结束为止；中途放弃或全部抽完关闭时淡出切回原BGM
         if (fates === 0 && (nierDeclined || !canRequestRescue())) {
+          nierBgmSuspendedByToggle = false;
+          nierBgmResumeTime = 0;
           stopNierBgm(3200);
         }
       }
@@ -5156,13 +5186,23 @@ function renderNierQuestionStep() {
           updateNierBgmToggleUI();
           if (disableNierBgm) {
             if (nierBgmActive || (nierBgmAudioEl && !nierBgmAudioEl.paused)) {
-              stopNierBgm(2600);
+              nierBgmSuspendedByToggle = true;
+              if (nierBgmAudioEl) nierBgmResumeTime = Math.max(0, nierBgmAudioEl.currentTime || 0);
+              stopNierBgm(2600, { keepPosition: true });
             } else {
               syncBgmState(false);
             }
             showToast('已设为永远只播放原神背景音乐');
           } else {
-            showToast('已恢复默认背景音乐');
+            if (nierBgmSuspendedByToggle && fates > 0) {
+              nierBgmSuspendedByToggle = false;
+              startNierBgm({ resume: true });
+              showToast('已恢复默认音乐并接着播放');
+            } else {
+              nierBgmSuspendedByToggle = false;
+              nierBgmResumeTime = 0;
+              showToast('已恢复默认背景音乐');
+            }
           }
         });
       }
