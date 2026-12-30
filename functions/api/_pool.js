@@ -400,7 +400,7 @@ export const CHARACTER_5_POOL = {
 export const GENERAL_5_KEYS = [
   'nahida', 'zhongli', 'kazuha', 'hutao', 'ayaka', 'yelan',
   'wanderer', 'xiao', 'venti', 'yaemiko', 'ganyu', 'alhaitham',
-  'nilou', 'yoimiya', 'eula', 'shenhe'
+  'nilou', 'yoimiya', 'eula', 'anastasya', 'danica', 'shenhe'
 ];
 
 export function getExclusiveKeyForPlayer(playerName) {
