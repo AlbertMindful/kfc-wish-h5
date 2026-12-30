@@ -162,6 +162,67 @@
     }
     .marker-item:hover { background: rgba(211, 188, 142, 0.14); }
     .marker-time { color: #d3bc8e; font-variant-numeric: tabular-nums; margin-right: 6px; }
+
+    /* 去掉鼠标轨迹，改为录屏风格触控圆点 + 点击扩散波纹 */
+    .replayer-mouse-tail {
+      display: none !important;
+    }
+    .replayer-mouse,
+    .replayer-mouse.touch-device {
+      background-image: none !important;
+      width: 24px !important;
+      height: 24px !important;
+      margin-left: -12px !important;
+      margin-top: -12px !important;
+      border-radius: 50% !important;
+      background: rgba(255, 255, 255, 0.36) !important;
+      border: 2px solid rgba(255, 255, 255, 0.9) !important;
+      box-shadow: 0 0 10px rgba(0, 0, 0, 0.32), inset 0 0 4px rgba(255, 255, 255, 0.45) !important;
+      transition: left 0.05s linear, top 0.05s linear, transform 0.14s ease, background 0.14s ease !important;
+      pointer-events: none !important;
+    }
+    .replayer-mouse::after,
+    .replayer-mouse.touch-device::after {
+      display: none !important;
+      content: none !important;
+    }
+    .replayer-mouse.active,
+    .replayer-mouse.touch-device.active,
+    .replayer-mouse.touch-device.touch-active {
+      background: rgba(255, 246, 220, 0.72) !important;
+      border-color: #ffffff !important;
+      transform: scale(0.84) !important;
+    }
+    .touch-ripple-ring {
+      position: absolute;
+      width: 24px;
+      height: 24px;
+      margin-left: -12px;
+      margin-top: -12px;
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 99999;
+      border: 2.5px solid rgba(255, 255, 255, 0.92);
+      background: radial-gradient(circle, rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0) 70%);
+      box-shadow: 0 0 10px rgba(255, 243, 210, 0.55);
+      animation: touchRippleOut 0.52s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .touch-ripple-ring::after {
+      content: '';
+      position: absolute;
+      inset: -3px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(255, 244, 214, 0.75);
+      animation: touchRippleOuter 0.56s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes touchRippleOut {
+      0% { transform: scale(0.75); opacity: 0.95; }
+      100% { transform: scale(2.85); opacity: 0; }
+    }
+    @keyframes touchRippleOuter {
+      0% { transform: scale(0.85); opacity: 0.7; }
+      100% { transform: scale(3.5); opacity: 0; }
+    }
   </style>
 </head>
 <body>
@@ -318,9 +379,32 @@
                 height: stageH,
                 autoPlay: false,
                 showController: true,
+                mouseTail: false,
                 speedOption: [1, 2, 4, 8],
               },
             });
+
+            // 监听每次点击/触控，在原位生成独立的录屏扩散波纹
+            const mouseEl = playerMount.querySelector('.replayer-mouse');
+            const wrapperEl = mouseEl && mouseEl.parentElement;
+            if (mouseEl && wrapperEl) {
+              let wasPressed = false;
+              const spawnRipple = () => {
+                const ring = document.createElement('div');
+                ring.className = 'touch-ripple-ring';
+                ring.style.left = mouseEl.style.left;
+                ring.style.top = mouseEl.style.top;
+                wrapperEl.appendChild(ring);
+                ring.addEventListener('animationend', () => ring.remove(), { once: true });
+                setTimeout(() => ring.remove(), 650);
+              };
+              const mo = new MutationObserver(() => {
+                const pressed = mouseEl.classList.contains('active') || mouseEl.classList.contains('touch-active');
+                if (pressed && !wasPressed) spawnRipple();
+                wasPressed = pressed;
+              });
+              mo.observe(mouseEl, { attributes: true, attributeFilter: ['class'] });
+            }
           }
 
           markers.forEach((ev) => {
