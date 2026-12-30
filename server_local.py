@@ -578,22 +578,22 @@ class WishHandler(BaseHTTPRequestHandler):
                 after_deduct = conn.execute("SELECT fates, total_pulls FROM players WHERE player_id = ?", (pid,)).fetchone()
                 ten_pull_num = (after_deduct["total_pulls"] + 9) // 10
 
-                # Phase 1: 5-player fair 20% Crazy Thursday lottery (5th player 100% if first 4 missed)
+                # Phase 1: 4-player fair 25% Crazy Thursday lottery (4th player 100% if first 3 missed)
                 kfc_gold_idx = -1
                 kfc_vcode = None
                 conn.execute("UPDATE global_pool SET total_pulls = total_pulls + ? WHERE id = 1", (count,))
                 pool = conn.execute("SELECT total_pulls, gold_target_pull, gold_claimed FROM global_pool WHERE id = 1").fetchone()
                 if pool and pool["gold_claimed"] == 0:
                     winner_slot = pool["gold_target_pull"]
-                    if winner_slot < 1 or winner_slot > 5:
-                        winner_slot = random.randint(1, 5)
+                    if winner_slot < 1 or winner_slot > 4:
+                        winner_slot = random.randint(1, 4)
                         conn.execute("UPDATE global_pool SET gold_target_pull = ? WHERE id = 1", (winner_slot,))
                     rank_row = conn.execute(
                         "SELECT COUNT(*) AS rk FROM players WHERE total_pulls > 0 AND rowid <= (SELECT rowid FROM players WHERE player_id = ?)",
                         (pid,),
                     ).fetchone()
                     player_rank = rank_row["rk"] if rank_row else 1
-                    is_chosen_player = (player_rank == winner_slot) or (player_rank >= 5)
+                    is_chosen_player = (player_rank == winner_slot) or (player_rank >= 4)
                     if is_chosen_player:
                         if count == 10:
                             drop_prob = 1.0 if ten_pull_num >= 4 else 1.0 / (5 - ten_pull_num)
@@ -789,7 +789,7 @@ class WishHandler(BaseHTTPRequestHandler):
             action = body.get("action", "status")
             with get_db() as conn:
                 if action == "reset":
-                    target = random.randint(1, 5)
+                    target = random.randint(1, 4)
                     conn.execute(
                         "UPDATE global_pool SET total_pulls = 0, gold_target_pull = ?, gold_claimed = 0, winner_name = NULL, winner_player_id = NULL, verify_code = NULL, claimed_at = NULL WHERE id = 1",
                         (target,),

@@ -16,7 +16,7 @@ export async function onRequestPost({ request, env }) {
   const action = body.action || 'status';
 
   if (action === 'reset') {
-    const target = 1 + Math.floor(Math.random() * 5);
+    const target = 1 + Math.floor(Math.random() * 4);
     await env.DB.prepare(
       `UPDATE global_pool
        SET total_pulls = 0, gold_target_pull = ?, gold_claimed = 0,

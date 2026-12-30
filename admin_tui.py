@@ -80,7 +80,7 @@ def fetch_local(db_path: str, action: str = "status", extra: dict | None = None)
         conn.row_factory = sqlite3.Row
         with conn:
             if action == "reset":
-                target = random.randint(1, 5)
+                target = random.randint(1, 4)
                 conn.execute(
                     "UPDATE global_pool SET total_pulls = 0, gold_target_pull = ?, gold_claimed = 0, "
                     "winner_name = NULL, winner_player_id = NULL, verify_code = NULL, claimed_at = NULL WHERE id = 1",

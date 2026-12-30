@@ -107,7 +107,7 @@ export async function onRequestPost({ request, env }) {
   ).bind(playerId).first();
   const tenPullNum = Math.ceil((afterDeduct ? afterDeduct.total_pulls : count) / 10);
 
-  // Phase 1: 5-player fair 20% Crazy Thursday lottery (5th player 100% if first 4 missed)
+  // Phase 1: 4-player fair 25% Crazy Thursday lottery (4th player 100% if first 3 missed)
   let kfcGoldIndex = -1;
   let kfcVerifyCode = null;
 
@@ -118,15 +118,15 @@ export async function onRequestPost({ request, env }) {
 
   if (pool && pool.gold_claimed === 0) {
     let winnerSlot = pool.gold_target_pull;
-    if (winnerSlot < 1 || winnerSlot > 5) {
-      winnerSlot = 1 + Math.floor(Math.random() * 5);
+    if (winnerSlot < 1 || winnerSlot > 4) {
+      winnerSlot = 1 + Math.floor(Math.random() * 4);
       await env.DB.prepare(`UPDATE global_pool SET gold_target_pull = ? WHERE id = 1`).bind(winnerSlot).run();
     }
     const rankRow = await env.DB.prepare(
       `SELECT COUNT(*) AS rk FROM players WHERE total_pulls > 0 AND rowid <= (SELECT rowid FROM players WHERE player_id = ?)`
     ).bind(playerId).first();
     const playerRank = rankRow ? rankRow.rk : 1;
-    const isChosenPlayer = playerRank === winnerSlot || playerRank >= 5;
+    const isChosenPlayer = playerRank === winnerSlot || playerRank >= 4;
 
     if (isChosenPlayer) {
       let dropProb;
