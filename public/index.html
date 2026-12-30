@@ -412,7 +412,17 @@
       position: fixed; bottom: 5.5vh; left: 50%; transform: translateX(-50%); z-index: 12;
       display: flex; gap: 14px; pointer-events: none;
     }
-    .gi-char-bonus.anim { opacity: 0; animation: giFadeIn 0.55s 1.22s forwards 1; }
+    .gi-char-bonus.anim .gi-bonus-wrap {
+      opacity: 0;
+      transform: translateY(12px) scale(0.92);
+      animation: giBonusIn 0.58s cubic-bezier(0.22, 1, 0.36, 1) forwards 1;
+    }
+    .gi-char-bonus.anim .gi-bonus-wrap:nth-child(1) { animation-delay: 1.38s; }
+    .gi-char-bonus.anim .gi-bonus-wrap:nth-child(2) { animation-delay: 1.54s; }
+    @keyframes giBonusIn {
+      from { opacity: 0; transform: translateY(12px) scale(0.92); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
     .gi-bonus-wrap { display: flex; flex-direction: column; align-items: center; gap: 4px; }
     .gi-bonus-tile {
       width: 62px; border-radius: 6px; overflow: hidden; text-align: center; background: #ece5d8;
@@ -4287,10 +4297,11 @@ function renderNierQuestionStep() {
         starFateEl.className = 'gi-starfate hidden';
         charBonusEl.className = 'gi-char-bonus hidden';
         charBonusEl.innerHTML = '';
+        void starFateEl.offsetWidth;
+        void charBonusEl.offsetWidth;
 
         if (item.type === 'weapon') {
           const is4 = item.rarity >= 4;
-          starFateEl.className = `gi-starfate anim ${is4 ? 'starglitter' : 'stardust'}`;
           starFateEl.innerHTML = `
             <img class="gi-starfate__icon" src="assets/gi/ui/${is4 ? 'masterless-starglitter' : 'masterless-stardust'}.webp" alt="" />
             <div class="gi-starfate__text">
@@ -4298,8 +4309,9 @@ function renderNierQuestionStep() {
               ${is4 ? '无主的星辉' : '无主的星尘'}<br/>×${is4 ? 2 : 15}
             </div>
           `;
+          starFateEl.className = `gi-starfate anim ${is4 ? 'starglitter' : 'stardust'}`;
         } else if (item.dupIndex > 0) {
-          charBonusEl.className = 'gi-char-bonus anim';
+          charBonusEl.className = 'gi-char-bonus';
           const stellaIcon = item.rarity === 5 ? 'stella-fortuna-5star.webp' : 'stella-fortuna-4star.webp';
           const stellaBgClass = item.rarity === 5 ? '' : ' r4';
           charBonusEl.innerHTML = `${item.hasStella ? `
@@ -4318,6 +4330,8 @@ function renderNierQuestionStep() {
               <span class="gi-bonus-lbl">无主的星辉</span>
             </div>
           `;
+          void charBonusEl.offsetWidth;
+          charBonusEl.classList.add('anim');
         }
 
         // 6. Crazy Thursday Grand Prize Certificate
