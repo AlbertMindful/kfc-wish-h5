@@ -22,6 +22,7 @@ CREATE TABLE IF NOT EXISTS players (
   nier_declined INTEGER NOT NULL DEFAULT 0,
   donated_support INTEGER NOT NULL DEFAULT 0,
   pending_support_fates INTEGER NOT NULL DEFAULT 0,
+  forced_gold_key TEXT,
   updated_at TEXT NOT NULL
 );
 

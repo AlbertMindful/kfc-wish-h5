@@ -1,4 +1,4 @@
-import { formatBeijingTime, jsonResponse } from './_pool.js';
+import { CHARACTER_5_POOL, formatBeijingTime, jsonResponse } from './_pool.js';
 
 async function ensureAdminTables(env) {
   await env.DB.prepare(
@@ -23,6 +23,9 @@ async function ensureAdminTables(env) {
   ).run();
   try {
     await env.DB.prepare(`ALTER TABLE players ADD COLUMN pending_support_fates INTEGER NOT NULL DEFAULT 0`).run();
+  } catch (_) {}
+  try {
+    await env.DB.prepare(`ALTER TABLE players ADD COLUMN forced_gold_key TEXT`).run();
   } catch (_) {}
 }
 
@@ -67,6 +70,23 @@ export async function onRequestPost({ request, env }) {
     await env.DB.prepare(
       `UPDATE players SET fates = fates + ?, pending_support_fates = pending_support_fates + ?, updated_at = ? WHERE player_id = ?`
     ).bind(amount, amount, now, pid).run();
+  } else if (action === 'set_forced_gold') {
+    const pid = String(body.playerId || '').trim();
+    const rawKey = String(body.goldKey || '').trim();
+    if (!pid) {
+      return jsonResponse({ error: 'missing playerId' }, 400);
+    }
+    let nextKey = null;
+    if (rawKey && rawKey !== 'none') {
+      if (rawKey === 'gold_kfc' || Object.prototype.hasOwnProperty.call(CHARACTER_5_POOL, rawKey)) {
+        nextKey = rawKey;
+      } else {
+        return jsonResponse({ error: 'invalid goldKey' }, 400);
+      }
+    }
+    await env.DB.prepare(
+      `UPDATE players SET forced_gold_key = ?, updated_at = ? WHERE player_id = ?`
+    ).bind(nextKey, now, pid).run();
   } else if (action === 'add_fates_all') {
     const rawAmount = Number(body.amount || 10);
     const amount = Math.max(10, Math.round(rawAmount / 10) * 10);
@@ -231,7 +251,7 @@ export async function onRequestPost({ request, env }) {
   const c6Count = await env.DB.prepare(`SELECT COUNT(*) AS cnt FROM c6_claims`).first();
   const playersRows = await env.DB.prepare(
     `SELECT p.player_id, p.player_name, p.fates, p.total_pulls, p.nier_claimed,
-            p.nier_declined, p.donated_support, p.pending_support_fates, p.updated_at,
+            p.nier_declined, p.donated_support, p.pending_support_fates, p.forced_gold_key, p.updated_at,
             COALESCE(SUM(CASE WHEN h.rarity = 5 THEN 1 ELSE 0 END), 0) AS star5_cnt,
             COALESCE(SUM(CASE WHEN h.rarity = 4 THEN 1 ELSE 0 END), 0) AS star4_cnt,
             COALESCE(MAX(CASE WHEN h.item_id = 'gold_kfc' THEN 1 ELSE 0 END), 0) AS won_kfc
@@ -267,6 +287,10 @@ export async function onRequestPost({ request, env }) {
     blessings: blessingRows.results || [],
     history: historyRows.results || [],
     backups: backupRows.results || [],
-    registeredNames: regNameRows.results || []
+    registeredNames: regNameRows.results || [],
+    goldOptions: [
+      { key: 'gold_kfc', name: '¥50 疯狂星期四（真金）' },
+      ...Object.entries(CHARACTER_5_POOL).map(([k, v]) => ({ key: k, name: v.shortName || v.name }))
+    ]
   });
 }

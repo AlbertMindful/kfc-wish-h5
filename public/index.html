@@ -4720,12 +4720,30 @@ function renderNierQuestionStep() {
           const players = data.players || [];
           const backups = data.backups || [];
           const regNames = data.registeredNames || [];
+          const goldOptions = data.goldOptions || [];
+          const goldNameMap = {};
+          goldOptions.forEach((g) => { goldNameMap[g.key] = g.name; });
+          const buildGoldOptsHtml = (selected) =>
+            `<option value="none"${!selected ? ' selected' : ''}>不指定</option>` +
+            goldOptions.map((g) =>
+              `<option value="${escapeHtml(g.key)}"${selected === g.key ? ' selected' : ''}>${escapeHtml(g.name)}</option>`
+            ).join('');
           const playerRows = players.length
-            ? players.map((pl) => `
-              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px dashed #e3d7c3;">
-                <span>${escapeHtml(pl.player_name)} <span style="color:#857766;font-size:11.5px;">(${pl.total_pulls}抽 · 余${pl.fates}${pl.won_kfc ? ' · ★中奖' : ''})</span></span>
-                <button type="button" data-adm-archive="${escapeHtml(pl.player_id)}" data-adm-name="${escapeHtml(pl.player_name)}" style="padding:2px 8px;border-radius:6px;border:1px solid #d48989;background:#fff4f4;color:#a83232;font-size:11.5px;cursor:pointer;">移除(备份)</button>
-              </div>`).join('')
+            ? players.map((pl) => {
+                const fg = pl.forced_gold_key || '';
+                const fgTag = fg ? ` · <span style="color:#b85a18;font-weight:700;">指定:${escapeHtml(goldNameMap[fg] || fg)}</span>` : '';
+                return `
+              <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;padding:5px 0;border-bottom:1px dashed #e3d7c3;">
+                <span style="min-width:120px;">${escapeHtml(pl.player_name)} <span style="color:#857766;font-size:11.5px;">(${pl.total_pulls}抽 · 余${pl.fates}${pl.won_kfc ? ' · ★中奖' : ''}${fgTag})</span></span>
+                <span style="display:flex;align-items:center;gap:4px;">
+                  <select data-adm-gold-sel="${escapeHtml(pl.player_id)}" style="padding:2px 4px;border-radius:6px;border:1px solid #cbbca4;background:#fffdf8;color:#3b352c;font-size:11px;max-width:138px;">
+                    ${buildGoldOptsHtml(fg)}
+                  </select>
+                  <button type="button" data-adm-force="${escapeHtml(pl.player_id)}" data-adm-name="${escapeHtml(pl.player_name)}" style="padding:2px 7px;border-radius:6px;border:1px solid #d4a657;background:#fff7e6;color:#9a5b08;font-size:11px;cursor:pointer;white-space:nowrap;">指定</button>
+                  <button type="button" data-adm-archive="${escapeHtml(pl.player_id)}" data-adm-name="${escapeHtml(pl.player_name)}" style="padding:2px 7px;border-radius:6px;border:1px solid #d48989;background:#fff4f4;color:#a83232;font-size:11px;cursor:pointer;white-space:nowrap;">移除</button>
+                </span>
+              </div>`;
+              }).join('')
             : '<div style="color:#8c8070;font-size:12px;">暂无玩家数据</div>';
           const backupRows = backups.length
             ? backups.map((bk) => `
@@ -4755,6 +4773,15 @@ function renderNierQuestionStep() {
                 </div>`).join('') : '<div style="color:#8c8070;font-size:12px;">暂无已注册名称</div>'}</div>
             </div>
           `;
+          box.querySelectorAll('[data-adm-force]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              const pid = btn.getAttribute('data-adm-force');
+              const name = btn.getAttribute('data-adm-name');
+              const sel = box.querySelector(`[data-adm-gold-sel="${pid}"]`);
+              const goldKey = sel ? sel.value : 'none';
+              callAdmin('set_forced_gold', { playerId: pid, goldKey });
+            });
+          });
           box.querySelectorAll('[data-adm-archive]').forEach((btn) => {
             btn.addEventListener('click', () => {
               const pid = btn.getAttribute('data-adm-archive');
@@ -4785,6 +4812,8 @@ function renderNierQuestionStep() {
           if (action === 'reset') {
             epiloguePrompted = false;
             showToast('已重置全部状态');
+          } else if (action === 'set_forced_gold') {
+            showToast(extra && extra.goldKey && extra.goldKey !== 'none' ? '已保存指定出金，下次抽卡生效' : '已取消该玩家的指定出金');
           } else if (action === 'archive_player') {
             showToast('已移除该玩家并保存备份');
           } else if (action === 'restore_player') {

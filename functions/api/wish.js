@@ -105,21 +105,62 @@ export async function onRequestPost({ request, env }) {
     return jsonResponse({ error: 'insufficient_fates', fates: p ? p.fates : 0 }, 400);
   }
 
+  try {
+    await env.DB.prepare(`ALTER TABLE players ADD COLUMN forced_gold_key TEXT`).run();
+  } catch (_) {}
   const afterDeduct = await env.DB.prepare(
-    `SELECT fates, total_pulls FROM players WHERE player_id = ?`
+    `SELECT fates, total_pulls, forced_gold_key FROM players WHERE player_id = ?`
   ).bind(playerId).first();
+  const forcedGoldKey = afterDeduct && afterDeduct.forced_gold_key ? String(afterDeduct.forced_gold_key).trim() : '';
   const tenPullNum = Math.ceil((afterDeduct ? afterDeduct.total_pulls : count) / 10);
 
   // Phase 1: 4-player fair 25% Crazy Thursday lottery (4th player 100% if first 3 missed)
   let kfcGoldIndex = -1;
   let kfcVerifyCode = null;
+  let forcedSingleChar = null;
+  let targetC6Char = null;
 
   await env.DB.prepare(`UPDATE global_pool SET total_pulls = total_pulls + ? WHERE id = 1`).bind(count).run();
+
+  // 后台指定出金优先执行并原子清空
+  if (forcedGoldKey === 'gold_kfc') {
+    const clearRes = await env.DB.prepare(
+      `UPDATE players SET forced_gold_key = NULL WHERE player_id = ? AND forced_gold_key = ?`
+    ).bind(playerId, forcedGoldKey).run();
+    if (clearRes.meta && clearRes.meta.changes === 1) {
+      const code = genVerifyCode();
+      const claim = await env.DB.prepare(
+        `UPDATE global_pool
+         SET gold_claimed = 1, winner_name = ?, winner_player_id = ?, verify_code = ?, claimed_at = ?
+         WHERE id = 1 AND gold_claimed = 0`
+      ).bind(playerName, playerId, code, now).run();
+      if (claim.meta && claim.meta.changes === 1) {
+        kfcGoldIndex = Math.floor(Math.random() * count);
+        kfcVerifyCode = code;
+      }
+    }
+  } else if (forcedGoldKey && Object.prototype.hasOwnProperty.call(CHARACTER_5_POOL, forcedGoldKey)) {
+    const clearRes = await env.DB.prepare(
+      `UPDATE players SET forced_gold_key = NULL WHERE player_id = ? AND forced_gold_key = ?`
+    ).bind(playerId, forcedGoldKey).run();
+    if (clearRes.meta && clearRes.meta.changes === 1) {
+      const pickedChar = CHARACTER_5_POOL[forcedGoldKey];
+      await env.DB.prepare(
+        `INSERT OR IGNORE INTO c6_claims (char_key, player_id, player_name, claimed_at)
+         VALUES (?, ?, ?, ?)`
+      ).bind(forcedGoldKey, playerId, playerName, now).run();
+      if (count === 10) {
+        targetC6Char = pickedChar;
+      } else {
+        forcedSingleChar = pickedChar;
+      }
+    }
+  }
   const pool = await env.DB.prepare(
     `SELECT total_pulls, gold_target_pull, gold_claimed FROM global_pool WHERE id = 1`
   ).first();
 
-  if (pool && pool.gold_claimed === 0) {
+  if (kfcGoldIndex === -1 && !targetC6Char && !forcedSingleChar && pool && pool.gold_claimed === 0) {
     let winnerSlot = pool.gold_target_pull;
     if (winnerSlot < 1 || winnerSlot > 4) {
       winnerSlot = 1 + Math.floor(Math.random() * 4);
@@ -158,8 +199,7 @@ export async function onRequestPost({ request, env }) {
   // Rule:
   // - 1st 10-pull (tenPullNum === 1): FIXED no gold (unless Crazy Thursday dropped above)
   // - 2nd..9th 10-pulls: either no gold OR 7-gold C6; everyone is guaranteed at least 1 unique C6 by 3rd 10-pull
-  let targetC6Char = null;
-  if (count === 10 && kfcGoldIndex === -1 && tenPullNum >= 2) {
+  if (!targetC6Char && count === 10 && kfcGoldIndex === -1 && tenPullNum >= 2) {
     const ownC6 = await env.DB.prepare(
       `SELECT COUNT(*) AS cnt FROM c6_claims WHERE player_id = ?`
     ).bind(playerId).first();
@@ -235,6 +275,15 @@ export async function onRequestPost({ request, env }) {
       let bonusFates = 0;
       if (i === kfcGoldIndex) {
         item = { ...GOLD_ITEM, verifyCode: kfcVerifyCode, time: now, player: playerName };
+        hasFourOrFive = true;
+      } else if (forcedSingleChar && i === 0) {
+        item = {
+          ...forcedSingleChar,
+          constellation: 0,
+          constellationLabel: '获得角色（本体）',
+          time: now,
+          player: playerName
+        };
         hasFourOrFive = true;
       } else {
         const forceFour = count === 10 && i === 9 && !hasFourOrFive;
