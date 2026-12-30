@@ -3319,22 +3319,26 @@ function renderNierQuestionStep() {
           setTimeout(() => overlay.classList.add('hidden'), 440);
         };
 
-        if (skipBtn) {
-          skipBtn.addEventListener('click', dismissOverlay);
-          setTimeout(() => {
-            if (!overlayDismissed) skipBtn.classList.add('is-visible');
-          }, 3500);
-        }
-
         const total = STARTUP_PRELOAD_GROUPS.reduce((sum, g) => sum + g.urls.length, 0);
         let done = 0;
+        let currentPct = 0;
+
+        if (skipBtn) {
+          skipBtn.addEventListener('click', () => {
+            if (currentPct < 50) return;
+            dismissOverlay();
+          });
+        }
 
         const updateProgress = (stageText) => {
-          const pct = total > 0 ? Math.min(100, Math.round((done / total) * 100)) : 100;
-          if (barFill) barFill.style.width = `${pct}%`;
-          if (pctEl) pctEl.textContent = `${pct}%`;
+          currentPct = total > 0 ? Math.min(100, Math.round((done / total) * 100)) : 100;
+          if (barFill) barFill.style.width = `${currentPct}%`;
+          if (pctEl) pctEl.textContent = `${currentPct}%`;
           if (countEl) countEl.textContent = `${done} / ${total}`;
           if (stageEl && stageText) stageEl.textContent = stageText;
+          if (skipBtn && currentPct >= 50 && !overlayDismissed) {
+            skipBtn.classList.add('is-visible');
+          }
         };
 
         updateProgress(STARTUP_PRELOAD_GROUPS[0].label);
