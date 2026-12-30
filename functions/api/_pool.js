@@ -375,7 +375,7 @@ export const CHARACTER_5_POOL = {
     desc: '“不必失落。思绪混乱时，不妨先歇息片刻，喝杯温度刚好的红茶。风雪再大，我也愿做那个在炉火旁为你添柴的人——整理好心绪，随时再出发便是。”',
     winDesc: '“结果已定，正合心意。今夜就不必为琐事费神了，这份礼遇请安心收下；其余的收尾与守候，像往常一样交给我便好。”',
     iconType: 'char_electro',
-    art: 'assets/gi/chars/danica.webp',
+    art: 'assets/gi/chars/danica.webp?v=4',
     elementBg: 'assets/gi/bg/element-electro-bg.webp'
   },
   shenhe: {
@@ -570,7 +570,7 @@ export function buildInventory(rows) {
       vision: meta.vision || meta.element || '',
       weaponType: meta.weaponType || '',
       art,
-      face: hasFace ? `assets/gi/faces/${stem}.webp` : art,
+      face: hasFace ? `assets/gi/faces/${stem}.webp?v=4` : art,
       hasFace,
       elementBg: meta.elementBg || '',
       desc: meta.desc || '',

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'kfc-wish-assets-v3';
+const CACHE_NAME = 'kfc-wish-assets-v4';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
@@ -29,7 +29,7 @@ self.addEventListener('fetch', (event) => {
 
   event.respondWith(
     caches.open(CACHE_NAME).then((cache) =>
-      cache.match(req, { ignoreSearch: true }).then((cached) => {
+      cache.match(req, { ignoreSearch: false }).then((cached) => {
         if (cached) return cached;
         return fetch(req).then((res) => {
           if (res && res.ok && res.status === 200) {
