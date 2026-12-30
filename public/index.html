@@ -2575,7 +2575,7 @@
             try { nierBgmAudioEl.pause(); } catch (_) {}
             return;
           }
-          nierBgmAudioEl.volume = duck ? 0.25 : 0.55;
+          nierBgmAudioEl.volume = duck ? 0.42 : 0.55;
           if (nierBgmAudioEl.paused) {
             nierBgmAudioEl.play().catch(() => {});
           }
@@ -2586,7 +2586,7 @@
           try { bgmAudioEl.pause(); } catch (_) {}
           return;
         }
-        bgmAudioEl.volume = duck ? 0.04 : 0.25;
+        bgmAudioEl.volume = duck ? 0.18 : 0.25;
         if (bgmStarted && bgmAudioEl.paused) {
           bgmAudioEl.play().catch(() => {});
         }
@@ -2853,13 +2853,13 @@
 
       function buildSupportLogLines(amount) {
         const hostFallbacks = [
-          '别停下来，把这一发也交给你。',
-          '算力补给已就绪，下一发金光就在路上。',
-          '群主已介入通道，继续冲吧。',
-          '这份数据由群主为你保留着。'
+          '别停下来，这十连我送你，继续冲吧。',
+          '群主再送你一发十连，下一发金光就在路上。',
+          '这发算群主的，放心抽下去。',
+          '别灰心，群主又给你塞了一发十连。'
         ];
         const validHelpers = (helpers || []).filter((h) => h && h.name);
-        const rounds = Math.max(2, Math.min(6, Math.ceil(amount / 10) + 1));
+        const rounds = Math.max(1, Math.min(10, Math.ceil(amount / 10)));
         const lines = [
           { text: '[Pod 042]：检测到来自外部终端的未登记共振信号……', className: 'nier-pod', isPod: true },
           { text: '[SYSTEM]：正在建立跨节点祈愿支援链路…… 校验通过。', className: 'nier-pod', isPod: true }
@@ -2869,7 +2869,7 @@
           const useReal = Boolean(h && i < validHelpers.length);
           const name = useReal ? h.name : '群主';
           const msg = (useReal && h.message) ? h.message : hostFallbacks[i % hostFallbacks.length];
-          const label = name === '群主' ? '[ 群主 ] 补位注入了支援数据' : `[ ${name} ] 接入了支援通道`;
+          const label = name === '群主' ? '[ 群主 ] 送出了一份十连支援' : `[ ${name} ] 送出了一份十连支援`;
           lines.push({
             text: `▸ ${label} ·「${msg}」`,
             style: name === '群主' ? 'color:#ffe28a;' : 'color:#ece5d8;',

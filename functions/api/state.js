@@ -90,6 +90,17 @@ export async function onRequestGet({ request, env }) {
      FROM pull_history WHERE player_id = ? GROUP BY item_id`
   ).bind(playerId).all();
 
+  // 严格一次性消费：首次拉取到管理员新赠送的抽数时立刻在服务端清零，
+  // 即使玩家未点按钮就刷新/再次进入，也不会出现第二次支援弹窗
+  const deliveredPendingSupport = player.pending_support_fates || 0;
+  if (deliveredPendingSupport > 0 && player.player_id) {
+    try {
+      await env.DB.prepare(
+        `UPDATE players SET pending_support_fates = 0, updated_at = ? WHERE player_id = ?`
+      ).bind(now, player.player_id).run();
+    } catch (_) {}
+  }
+
   return jsonResponse({
     playerId: player.player_id,
     playerName: player.player_name,
@@ -99,7 +110,7 @@ export async function onRequestGet({ request, env }) {
     nierClaimed: player.nier_claimed || 0,
     nierDeclined: Boolean(player.nier_declined),
     donatedSupport: Boolean(player.donated_support),
-    pendingSupportFates: player.pending_support_fates || 0,
+    pendingSupportFates: deliveredPendingSupport,
     wonKfc: Boolean(kfcHit),
     helpers,
     donorCount: donorCountRow ? donorCountRow.cnt : 0,
