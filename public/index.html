@@ -1780,6 +1780,7 @@
   <canvas id="bgCanvas"></canvas>
   <audio id="clickAudio" preload="auto" src="assets/button.mp3"></audio>
   <audio id="bgmAudio" loop preload="auto" src="assets/gi/sfx/wish-backsound.ogg"></audio>
+  <audio id="nierBgmAudio" loop preload="none" src="assets/nier-weight-of-the-world.m4a"></audio>
 
   <div class="screen">
     <header class="topbar">
@@ -2417,6 +2418,9 @@
 
       const clickAudioEl = document.getElementById('clickAudio');
       const bgmAudioEl = document.getElementById('bgmAudio');
+      const nierBgmAudioEl = document.getElementById('nierBgmAudio');
+      let nierBgmActive = false;
+      let nierBgmFadeTimer = null;
       const wishVideo = document.getElementById('wishVideo');
       const videoOverlay = document.getElementById('videoOverlay');
       const splashLightVid = document.getElementById('splashLightVid');
@@ -2452,7 +2456,87 @@
         } catch (_) {}
       }
 
+      function startNierBgm() {
+        if (!nierBgmAudioEl) return;
+        if (nierBgmFadeTimer) { clearInterval(nierBgmFadeTimer); nierBgmFadeTimer = null; }
+        const alreadyActive = nierBgmActive;
+        nierBgmActive = true;
+        if (bgmAudioEl) {
+          try { bgmAudioEl.pause(); } catch (_) {}
+        }
+        if (muted) return;
+        if (alreadyActive && !nierBgmAudioEl.paused) return;
+        try {
+          if (!alreadyActive) nierBgmAudioEl.currentTime = 0;
+          nierBgmAudioEl.volume = alreadyActive ? 0.55 : 0.02;
+          nierBgmAudioEl.play().catch(() => {});
+          if (!alreadyActive) {
+            const targetVol = 0.55;
+            const steps = 28;
+            let step = 0;
+            nierBgmFadeTimer = setInterval(() => {
+              step += 1;
+              if (!nierBgmActive || muted) {
+                clearInterval(nierBgmFadeTimer);
+                nierBgmFadeTimer = null;
+                return;
+              }
+              nierBgmAudioEl.volume = Math.min(targetVol, (targetVol * step) / steps);
+              if (step >= steps) {
+                clearInterval(nierBgmFadeTimer);
+                nierBgmFadeTimer = null;
+              }
+            }, 50);
+          }
+        } catch (_) {}
+      }
+
+      function stopNierBgm(fadeMs = 1600) {
+        if (!nierBgmActive && (!nierBgmAudioEl || nierBgmAudioEl.paused)) return;
+        nierBgmActive = false;
+        if (nierBgmFadeTimer) { clearInterval(nierBgmFadeTimer); nierBgmFadeTimer = null; }
+        if (!nierBgmAudioEl || nierBgmAudioEl.paused || muted) {
+          try {
+            if (nierBgmAudioEl) { nierBgmAudioEl.pause(); nierBgmAudioEl.currentTime = 0; }
+          } catch (_) {}
+          syncBgmState(false);
+          return;
+        }
+        const startVol = nierBgmAudioEl.volume || 0.55;
+        const steps = Math.max(8, Math.round(fadeMs / 50));
+        let step = 0;
+        nierBgmFadeTimer = setInterval(() => {
+          step += 1;
+          if (nierBgmActive) {
+            clearInterval(nierBgmFadeTimer);
+            nierBgmFadeTimer = null;
+            return;
+          }
+          nierBgmAudioEl.volume = Math.max(0, startVol * (1 - step / steps));
+          if (step >= steps) {
+            clearInterval(nierBgmFadeTimer);
+            nierBgmFadeTimer = null;
+            try { nierBgmAudioEl.pause(); nierBgmAudioEl.currentTime = 0; } catch (_) {}
+            syncBgmState(false);
+          }
+        }, 50);
+      }
+
       function syncBgmState(duck) {
+        if (nierBgmActive && nierBgmAudioEl) {
+          if (bgmAudioEl) {
+            try { bgmAudioEl.pause(); } catch (_) {}
+          }
+          if (muted) {
+            try { nierBgmAudioEl.pause(); } catch (_) {}
+            return;
+          }
+          nierBgmAudioEl.volume = duck ? 0.25 : 0.55;
+          if (nierBgmAudioEl.paused) {
+            nierBgmAudioEl.play().catch(() => {});
+          }
+          return;
+        }
         if (!bgmAudioEl) return;
         if (muted) {
           try { bgmAudioEl.pause(); } catch (_) {}
@@ -2752,6 +2836,7 @@
 
       function openNierRescueFlow() {
         document.getElementById('nierOverlay').classList.remove('hidden');
+        startNierBgm();
         if (nierClaimed === 0) {
           nierIdx = 0;
           renderNierQuestionStep();
@@ -2773,6 +2858,10 @@
       function closeNierOverlay() {
         stopNierTyping();
         document.getElementById('nierOverlay').classList.add('hidden');
+        // 持续播放到最后一次救援及其十连/尾声结束为止；中途放弃或全部抽完关闭时淡出切回原BGM
+        if (nierDeclined || (fates === 0 && !canRequestRescue())) {
+          stopNierBgm(1800);
+        }
       }
 
       function typeNierTerminal({ lines, extraHtml, onReady, endBeepHigh = true }) {
@@ -3087,6 +3176,8 @@ function renderNierQuestionStep() {
         } else if (!donatedSupport && !epiloguePrompted && totalPulls >= maxBudget) {
           epiloguePrompted = true;
           setTimeout(() => openDonateTerminal('', null), 300);
+        } else if (nierBgmActive && fates === 0) {
+          stopNierBgm(1800);
         }
       }
 
