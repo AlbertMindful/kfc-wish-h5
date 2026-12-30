@@ -2588,8 +2588,9 @@
         } catch (_) {}
       }
 
-      function startNierBgm() {
+      function startNierBgm(opts = {}) {
         if (!nierBgmAudioEl) return;
+        const immediate = !!(opts && opts.immediate);
         if (disableNierBgm) {
           nierBgmActive = false;
           cancelAudioFade(nierBgmAudioEl);
@@ -2601,8 +2602,8 @@
         const alreadyActive = nierBgmActive;
         nierBgmActive = true;
         if (bgmAudioEl && !bgmAudioEl.paused && !muted && !quoteSilenceActive) {
-          // 原背景音乐柔和淡出退场（1.8s）
-          fadeAudioTo(bgmAudioEl, 0, 1800, {
+          // 原背景音乐淡出退场；支援场景更利落切入
+          fadeAudioTo(bgmAudioEl, 0, immediate ? 600 : 1800, {
             easing: 'sineInOut',
             shouldCancel: () => !nierBgmActive || muted || quoteSilenceActive,
             onDone: () => { if (nierBgmActive) { try { bgmAudioEl.pause(); } catch (_) {} } }
@@ -2612,19 +2613,28 @@
           try { bgmAudioEl.pause(); } catch (_) {}
         }
         if (muted || quoteSilenceActive) return;
-        if (alreadyActive && !nierBgmAudioEl.paused) return;
+        const targetVol = 0.55;
+        if (alreadyActive && !nierBgmAudioEl.paused) {
+          if (immediate && nierBgmAudioEl.volume < 0.48) {
+            fadeAudioTo(nierBgmAudioEl, targetVol, 800, {
+              easing: 'cubicOut',
+              shouldCancel: () => !nierBgmActive || muted || quoteSilenceActive
+            });
+          }
+          return;
+        }
         try {
           if (nierBgmAudioEl.readyState === 0) nierBgmAudioEl.load();
           nierBgmAudioEl.muted = false;
           if (!alreadyActive) nierBgmAudioEl.currentTime = 0;
-          const startVol = alreadyActive ? 0.04 : 0.03;
-          const targetVol = 0.55;
+          const startVol = immediate ? 0.24 : (alreadyActive ? 0.04 : 0.03);
+          const fadeMs = immediate ? 1200 : (alreadyActive ? 2200 : 2800);
           nierBgmAudioEl.volume = startVol;
           const p = nierBgmAudioEl.play();
           if (p && typeof p.then === 'function') {
             p.then(() => { nierBgmUnlocked = true; }).catch(() => {});
           }
-          fadeAudioTo(nierBgmAudioEl, targetVol, alreadyActive ? 2200 : 2800, {
+          fadeAudioTo(nierBgmAudioEl, targetVol, fadeMs, {
             from: startVol,
             easing: 'cubicOut',
             shouldCancel: () => !nierBgmActive || muted || quoteSilenceActive
@@ -3038,6 +3048,9 @@
         const choices = document.getElementById('nierChoices');
         if (!ov || !log || !choices) { supportLogShowing = false; return; }
 
+        // 支援一开始就立刻启动音乐（更高起音音量 + 更快切入）
+        startNierBgm({ immediate: true });
+
         ov.classList.remove('hidden');
         tag.textContent = `EXTERNAL SUPPORT // +${amount}`;
         log.innerHTML = '';
@@ -3045,8 +3058,6 @@
         extra.classList.add('nier-hidden-wait');
         choices.innerHTML = '';
         choices.classList.add('nier-hidden-wait');
-
-        startNierBgm();
 
         const lines = buildSupportLogLines(amount);
         typeNierTerminal({
