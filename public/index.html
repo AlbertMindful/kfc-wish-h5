@@ -14,6 +14,7 @@
   <link rel="preload" href="assets/gi/bg/splash-background.webp" as="image" />
   <link rel="preload" href="assets/gi/ui/resultcard-bg.webp" as="image" />
   <link rel="preload" href="assets/gi/ui/modal-bg-icon.png" as="image" />
+  <script src="assets/vendor/rrweb.umd.min.js" defer></script>
   <style>
     :root {
       --surface: #fbf9f3;
@@ -1715,6 +1716,50 @@
       .preload-title { font-size: 16px; }
       .preload-hint { font-size: 11px; }
     }
+
+    .rec-pill {
+      display: none;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: rgba(20, 26, 38, 0.72);
+      border: 1px solid rgba(255, 118, 118, 0.55);
+      color: #ffdede;
+      font-size: 11px;
+      cursor: pointer;
+      backdrop-filter: blur(6px);
+    }
+    .rec-pill.is-active { display: inline-flex; }
+    .rec-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #ff5b5b;
+      box-shadow: 0 0 8px rgba(255, 91, 91, 0.85);
+      animation: recBlink 1.3s ease-in-out infinite;
+    }
+    @keyframes recBlink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.3; }
+    }
+    .rec-consent-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      margin-top: 8px;
+      font-size: 12px;
+      color: #6b5f4b;
+      cursor: pointer;
+      user-select: none;
+    }
+    .rec-consent-row input {
+      width: 14px;
+      height: 14px;
+      accent-color: #b89552;
+      cursor: pointer;
+    }
   </style>
 </head>
 <body>
@@ -1741,6 +1786,9 @@
       <div class="brand">
         <img class="brand-logo" src="assets/gi/ui/brand.png" alt="祈愿" />
         <h1 class="brand-title font-serif-gi">祈愿</h1>
+        <button id="btnRecIndicator" type="button" class="rec-pill" title="点击可停止本轮操作回放录制">
+          <span class="rec-dot"></span><span>回放录制中</span>
+        </button>
       </div>
 
       <div class="top-right">
@@ -2146,6 +2194,7 @@
         <div class="gi-dialog-body">
           <p style="font-size:13px;color:#6b6458;">祈愿历史与群友互助祝愿都会显示这个昵称</p>
           <input id="nicknameInput" class="input-gi" type="text" maxlength="16" placeholder="输入你的 QQ 群昵称" style="text-align:center;" />
+          <label class="rec-consent-row"><input id="chkReplayConsent" type="checkbox" checked /><span>允许录制本轮祈愿操作回放（供群主回顾分享，可随时点击左上角关闭）</span></label>
         </div>
         <div class="gi-dialog-foot">
           <button id="btnSaveNickname" type="button" class="gi-btn-modal confirm"><span class="gi-btn-modal__ico">◯</span>确认</button>
@@ -3463,6 +3512,7 @@ function renderNierQuestionStep() {
       }
 
       async function doWish(count) {
+        addReplayMarker('点击祈愿', count === 10 ? '十连祈愿' : '单抽祈愿');
         playUiSfx('roll');
         if (isPulling) return;
         if (fates < count) {
@@ -4650,6 +4700,139 @@ function renderNierQuestionStep() {
           document.body.removeChild(ta);
         }
       })();
+
+      // ===== Consensual Session Replay Recorder (rrweb + custom markers) =====
+      const replayState = {
+        sessionId: 's_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8),
+        enabled: localStorage.getItem('kfc_replay_optout') !== '1',
+        recording: false,
+        stopFn: null,
+        buffer: [],
+        bufferBytes: 0,
+        chunkIndex: 0,
+        flushTimer: null,
+      };
+
+      const recPillEl = document.getElementById('btnRecIndicator');
+      const chkReplayEl = document.getElementById('chkReplayConsent');
+      if (chkReplayEl) {
+        chkReplayEl.checked = replayState.enabled;
+        chkReplayEl.addEventListener('change', () => {
+          replayState.enabled = chkReplayEl.checked;
+          localStorage.setItem('kfc_replay_optout', replayState.enabled ? '0' : '1');
+          if (replayState.enabled) startSessionReplay();
+          else stopSessionReplay(true);
+        });
+      }
+
+      if (recPillEl) {
+        recPillEl.addEventListener('click', () => {
+          replayState.enabled = false;
+          localStorage.setItem('kfc_replay_optout', '1');
+          if (chkReplayEl) chkReplayEl.checked = false;
+          stopSessionReplay(true);
+          if (typeof showToast === 'function') showToast('已停止本轮操作回放录制');
+        });
+      }
+
+      function addReplayMarker(tag, detail) {
+        if (!replayState.recording || !window.rrweb || !window.rrweb.record || typeof window.rrweb.record.addCustomEvent !== 'function') return;
+        try {
+          window.rrweb.record.addCustomEvent(tag, { detail: detail || '', at: Date.now() });
+        } catch (_) {}
+      }
+
+      function flushReplayBuffer(useBeacon) {
+        if (!replayState.buffer.length) return;
+        const events = replayState.buffer.splice(0, replayState.buffer.length);
+        replayState.bufferBytes = 0;
+        const chunkIndex = replayState.chunkIndex++;
+        const payload = JSON.stringify({
+          action: 'upload',
+          sessionId: replayState.sessionId,
+          playerId: typeof playerId !== 'undefined' ? playerId : 'anon',
+          playerName: typeof playerName !== 'undefined' ? playerName : '旅行者',
+          chunkIndex,
+          events,
+        });
+        if (useBeacon && navigator.sendBeacon) {
+          try {
+            navigator.sendBeacon('/api/replay', new Blob([payload], { type: 'application/json' }));
+            return;
+          } catch (_) {}
+        }
+        fetch('/api/replay', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: payload,
+          keepalive: true,
+        }).catch(() => {});
+      }
+
+      function stopSessionReplay(flushNow) {
+        if (flushNow) flushReplayBuffer(false);
+        if (replayState.stopFn) {
+          try { replayState.stopFn(); } catch (_) {}
+          replayState.stopFn = null;
+        }
+        if (replayState.flushTimer) {
+          clearInterval(replayState.flushTimer);
+          replayState.flushTimer = null;
+        }
+        replayState.recording = false;
+        if (recPillEl) recPillEl.classList.remove('is-active');
+      }
+
+      function startSessionReplay() {
+        if (!replayState.enabled || replayState.recording) return;
+        if (!window.rrweb || typeof window.rrweb.record !== 'function') {
+          setTimeout(startSessionReplay, 500);
+          return;
+        }
+        replayState.recording = true;
+        if (recPillEl) recPillEl.classList.add('is-active');
+        replayState.stopFn = window.rrweb.record({
+          emit(event) {
+            replayState.buffer.push(event);
+            try { replayState.bufferBytes += JSON.stringify(event).length; } catch (_) {}
+            if (replayState.buffer.length >= 45 || replayState.bufferBytes >= 140000) {
+              flushReplayBuffer(false);
+            }
+          },
+          checkoutEveryNms: 45000,
+          sampling: {
+            mousemove: 80,
+            scroll: 150,
+            input: 'last',
+          },
+        });
+        replayState.flushTimer = setInterval(() => flushReplayBuffer(false), 4500);
+        addReplayMarker('进入页面', navigator.userAgent.includes('Mobile') ? '手机端' : '桌面端');
+      }
+
+      window.addEventListener('pagehide', () => flushReplayBuffer(true));
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden') flushReplayBuffer(true);
+      });
+
+      if (typeof wishVideo !== 'undefined' && wishVideo) {
+        let stallStart = 0;
+        wishVideo.addEventListener('waiting', () => {
+          stallStart = Date.now();
+          addReplayMarker('视频缓冲卡顿', wishVideo.currentSrc ? '流星动画等待缓冲' : '');
+        });
+        wishVideo.addEventListener('playing', () => {
+          if (stallStart) {
+            const ms = Date.now() - stallStart;
+            stallStart = 0;
+            addReplayMarker('视频恢复播放', `卡顿 ${ms}ms`);
+          } else {
+            addReplayMarker('播放流星动画', '');
+          }
+        });
+      }
+
+      startSessionReplay();
 
       renderMainUI();
       syncState();

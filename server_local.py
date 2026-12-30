@@ -850,6 +850,93 @@ class WishHandler(BaseHTTPRequestHandler):
                 "history": history_list,
             })
 
+        if parsed.path == "/api/replay":
+            action = body.get("action", "upload")
+            with get_db() as conn:
+                conn.execute(
+                    """CREATE TABLE IF NOT EXISTS replay_chunks (
+                         id INTEGER PRIMARY KEY AUTOINCREMENT,
+                         session_id TEXT NOT NULL,
+                         player_id TEXT NOT NULL,
+                         player_name TEXT NOT NULL DEFAULT '旅行者',
+                         chunk_index INTEGER NOT NULL,
+                         events_json TEXT NOT NULL,
+                         created_at TEXT NOT NULL
+                       )"""
+                )
+                if action == "upload":
+                    sid = str(body.get("sessionId", "")).strip()[:80]
+                    pid = str(body.get("playerId", "anon")).strip()[:64]
+                    pname = str(body.get("playerName", "旅行者")).strip()[:24] or "旅行者"
+                    cidx = max(0, int(body.get("chunkIndex", 0) or 0))
+                    evs = body.get("events") if isinstance(body.get("events"), list) else []
+                    if not sid or not evs:
+                        return self.send_json({"ok": True, "skipped": True})
+                    ev_json = json.dumps(evs, ensure_ascii=False)
+                    if len(ev_json) > 900000:
+                        return self.send_json({"error": "chunk_too_large"}, 413)
+                    conn.execute(
+                        "INSERT INTO replay_chunks (session_id, player_id, player_name, chunk_index, events_json, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+                        (sid, pid, pname, cidx, ev_json, now_str()),
+                    )
+                    if pname and pname != "旅行者":
+                        conn.execute(
+                            "UPDATE replay_chunks SET player_name = ? WHERE session_id = ? AND player_name = '旅行者'",
+                            (pname, sid),
+                        )
+                    return self.send_json({"ok": True, "saved": len(evs)})
+
+                if body.get("key") != ADMIN_KEY:
+                    return self.send_json({"error": "unauthorized"}, 401)
+
+                if action == "list":
+                    rows = [dict(r) for r in conn.execute(
+                        """SELECT session_id,
+                                  MAX(player_id) AS player_id,
+                                  MAX(CASE WHEN player_name != '旅行者' THEN player_name ELSE '旅行者' END) AS player_name,
+                                  COUNT(*) AS chunk_count,
+                                  SUM(LENGTH(events_json)) AS total_bytes,
+                                  MIN(created_at) AS started_at,
+                                  MAX(created_at) AS ended_at
+                           FROM replay_chunks
+                           GROUP BY session_id
+                           ORDER BY MAX(id) DESC
+                           LIMIT 60"""
+                    ).fetchall()]
+                    return self.send_json({"sessions": rows})
+
+                if action == "get":
+                    sid = str(body.get("sessionId", "")).strip()
+                    if not sid:
+                        return self.send_json({"error": "missing sessionId"}, 400)
+                    rows = conn.execute(
+                        "SELECT chunk_index, events_json, player_name FROM replay_chunks WHERE session_id = ? ORDER BY chunk_index ASC, id ASC",
+                        (sid,),
+                    ).fetchall()
+                    merged = []
+                    pname = "旅行者"
+                    for r in rows:
+                        if r["player_name"] and r["player_name"] != "旅行者":
+                            pname = r["player_name"]
+                        try:
+                            arr = json.loads(r["events_json"])
+                            if isinstance(arr, list):
+                                merged.extend(arr)
+                        except Exception:
+                            pass
+                    merged.sort(key=lambda e: e.get("timestamp", 0))
+                    return self.send_json({"sessionId": sid, "playerName": pname, "eventCount": len(merged), "events": merged})
+
+                if action == "delete":
+                    sid = str(body.get("sessionId", "")).strip()
+                    if sid == "ALL":
+                        conn.execute("DELETE FROM replay_chunks")
+                    elif sid:
+                        conn.execute("DELETE FROM replay_chunks WHERE session_id = ?", (sid,))
+                    return self.send_json({"ok": True})
+
+                return self.send_json({"error": "invalid action"}, 400)
+
         self.send_error(404)
 
 

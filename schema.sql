@@ -49,3 +49,16 @@ CREATE TABLE IF NOT EXISTS pull_history (
 );
 
 CREATE INDEX IF NOT EXISTS idx_history_player ON pull_history(player_id, id DESC);
+
+CREATE TABLE IF NOT EXISTS replay_chunks (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  session_id TEXT NOT NULL,
+  player_id TEXT NOT NULL,
+  player_name TEXT NOT NULL DEFAULT '旅行者',
+  chunk_index INTEGER NOT NULL,
+  events_json TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_replay_session ON replay_chunks(session_id, chunk_index);
+
