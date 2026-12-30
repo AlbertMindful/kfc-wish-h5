@@ -2421,6 +2421,7 @@
       const nierBgmAudioEl = document.getElementById('nierBgmAudio');
       let nierBgmActive = false;
       let nierBgmFadeTimer = null;
+      let quoteSilenceActive = false;
       const wishVideo = document.getElementById('wishVideo');
       const videoOverlay = document.getElementById('videoOverlay');
       const splashLightVid = document.getElementById('splashLightVid');
@@ -2464,7 +2465,7 @@
         if (bgmAudioEl) {
           try { bgmAudioEl.pause(); } catch (_) {}
         }
-        if (muted) return;
+        if (muted || quoteSilenceActive) return;
         if (alreadyActive && !nierBgmAudioEl.paused) return;
         try {
           if (!alreadyActive) nierBgmAudioEl.currentTime = 0;
@@ -2476,7 +2477,7 @@
             let step = 0;
             nierBgmFadeTimer = setInterval(() => {
               step += 1;
-              if (!nierBgmActive || muted) {
+              if (!nierBgmActive || muted || quoteSilenceActive) {
                 clearInterval(nierBgmFadeTimer);
                 nierBgmFadeTimer = null;
                 return;
@@ -2523,6 +2524,11 @@
       }
 
       function syncBgmState(duck) {
+        if (quoteSilenceActive) {
+          if (bgmAudioEl) { try { bgmAudioEl.pause(); } catch (_) {} }
+          if (nierBgmAudioEl) { try { nierBgmAudioEl.pause(); } catch (_) {} }
+          return;
+        }
         if (nierBgmActive && nierBgmAudioEl) {
           if (bgmAudioEl) {
             try { bgmAudioEl.pause(); } catch (_) {}
@@ -3707,7 +3713,7 @@ function renderNierQuestionStep() {
       let revealQuoteToken = 0;
       let quoteIntroState = null;
 
-      function stopRevealQuote() {
+      function stopRevealQuote(keepSilence = false) {
         revealQuoteToken += 1;
         quoteIntroState = null;
         if (revealQuoteRaf) { cancelAnimationFrame(revealQuoteRaf); revealQuoteRaf = null; }
@@ -3725,6 +3731,10 @@ function renderNierQuestionStep() {
         }
         if (hint) {
           hint.classList.remove('show');
+        }
+        if (!keepSilence && quoteSilenceActive) {
+          quoteSilenceActive = false;
+          syncBgmState(false);
         }
       }
 
@@ -3747,17 +3757,29 @@ function renderNierQuestionStep() {
             ov.classList.remove('fade-out', 'ready');
           }
           if (tx) tx.textContent = '';
+          if (quoteSilenceActive) {
+            quoteSilenceActive = false;
+            syncBgmState(false);
+          }
           if (typeof onDone === 'function') onDone();
         }, 620);
       }
 
       function playQuoteIntro(text, onDone) {
-        stopRevealQuote();
+        stopRevealQuote(true);
         const clean = String(text || '').trim().replace(/^[“”"'「」『』]+|[“”"'「」『』]+$/g, '');
         if (!clean) {
+          if (quoteSilenceActive) {
+            quoteSilenceActive = false;
+            syncBgmState(false);
+          }
           if (typeof onDone === 'function') onDone();
           return;
         }
+        // 出打字机动画和展示文字期间完全静音，营造突然寂静的演出感
+        quoteSilenceActive = true;
+        if (nierBgmFadeTimer) { clearInterval(nierBgmFadeTimer); nierBgmFadeTimer = null; }
+        syncBgmState(false);
         const ov = document.getElementById('quoteIntroOverlay');
         const tx = document.getElementById('quoteIntroText');
         const revealOv = document.getElementById('revealOverlay');
