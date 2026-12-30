@@ -1,6 +1,6 @@
 import { formatBeijingTime, jsonResponse } from './_pool.js';
 
-async function ensureBackupTable(env) {
+async function ensureAdminTables(env) {
   await env.DB.prepare(
     `CREATE TABLE IF NOT EXISTS player_backups (
        id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -14,6 +14,16 @@ async function ensureBackupTable(env) {
        archived_at TEXT NOT NULL
      )`
   ).run();
+  await env.DB.prepare(
+    `CREATE TABLE IF NOT EXISTS registered_names (
+       name TEXT PRIMARY KEY,
+       player_id TEXT NOT NULL,
+       created_at TEXT NOT NULL
+     )`
+  ).run();
+  try {
+    await env.DB.prepare(`ALTER TABLE players ADD COLUMN pending_support_fates INTEGER NOT NULL DEFAULT 0`).run();
+  } catch (_) {}
 }
 
 export async function onRequestPost({ request, env }) {
@@ -29,7 +39,7 @@ export async function onRequestPost({ request, env }) {
     return jsonResponse({ error: 'unauthorized' }, 401);
   }
 
-  await ensureBackupTable(env);
+  await ensureAdminTables(env);
 
   const action = body.action || 'status';
   const now = formatBeijingTime();
@@ -46,6 +56,7 @@ export async function onRequestPost({ request, env }) {
     await env.DB.prepare(`DELETE FROM c6_claims`).run();
     await env.DB.prepare(`DELETE FROM support_blessings`).run();
     await env.DB.prepare(`DELETE FROM pull_history`).run();
+    await env.DB.prepare(`DELETE FROM registered_names`).run();
   } else if (action === 'add_fates') {
     const pid = String(body.playerId || '').trim();
     const rawAmount = Number(body.amount || 10);
@@ -54,14 +65,20 @@ export async function onRequestPost({ request, env }) {
       return jsonResponse({ error: 'missing playerId' }, 400);
     }
     await env.DB.prepare(
-      `UPDATE players SET fates = fates + ?, updated_at = ? WHERE player_id = ?`
-    ).bind(amount, now, pid).run();
+      `UPDATE players SET fates = fates + ?, pending_support_fates = pending_support_fates + ?, updated_at = ? WHERE player_id = ?`
+    ).bind(amount, amount, now, pid).run();
   } else if (action === 'add_fates_all') {
     const rawAmount = Number(body.amount || 10);
     const amount = Math.max(10, Math.round(rawAmount / 10) * 10);
     await env.DB.prepare(
-      `UPDATE players SET fates = fates + ?, updated_at = ?`
-    ).bind(amount, now).run();
+      `UPDATE players SET fates = fates + ?, pending_support_fates = pending_support_fates + ?, updated_at = ?`
+    ).bind(amount, amount, now).run();
+  } else if (action === 'delete_registered_name') {
+    const name = String(body.name || '').trim();
+    if (!name) {
+      return jsonResponse({ error: 'missing name' }, 400);
+    }
+    await env.DB.prepare(`DELETE FROM registered_names WHERE name = ?`).bind(name).run();
   } else if (action === 'archive_player') {
     const pid = String(body.playerId || '').trim();
     if (!pid) {
@@ -155,8 +172,8 @@ export async function onRequestPost({ request, env }) {
 
     await env.DB.prepare(
       `INSERT OR REPLACE INTO players
-       (player_id, player_name, fates, total_pulls, nier_claimed, nier_declined, donated_support, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+       (player_id, player_name, fates, total_pulls, nier_claimed, nier_declined, donated_support, pending_support_fates, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
     ).bind(
       p.player_id,
       p.player_name,
@@ -165,6 +182,7 @@ export async function onRequestPost({ request, env }) {
       p.nier_claimed ?? 0,
       p.nier_declined ?? 0,
       p.donated_support ?? 0,
+      p.pending_support_fates ?? 0,
       p.updated_at || now
     ).run();
 
@@ -213,7 +231,7 @@ export async function onRequestPost({ request, env }) {
   const c6Count = await env.DB.prepare(`SELECT COUNT(*) AS cnt FROM c6_claims`).first();
   const playersRows = await env.DB.prepare(
     `SELECT p.player_id, p.player_name, p.fates, p.total_pulls, p.nier_claimed,
-            p.nier_declined, p.donated_support, p.updated_at,
+            p.nier_declined, p.donated_support, p.pending_support_fates, p.updated_at,
             COALESCE(SUM(CASE WHEN h.rarity = 5 THEN 1 ELSE 0 END), 0) AS star5_cnt,
             COALESCE(SUM(CASE WHEN h.rarity = 4 THEN 1 ELSE 0 END), 0) AS star4_cnt,
             COALESCE(MAX(CASE WHEN h.item_id = 'gold_kfc' THEN 1 ELSE 0 END), 0) AS won_kfc
@@ -235,6 +253,9 @@ export async function onRequestPost({ request, env }) {
     `SELECT id, player_id, player_name, total_pulls, fates, won_kfc, c6_count, archived_at
      FROM player_backups ORDER BY id DESC LIMIT 100`
   ).all();
+  const regNameRows = await env.DB.prepare(
+    `SELECT name, player_id, created_at FROM registered_names ORDER BY created_at DESC`
+  ).all();
 
   return jsonResponse({
     pool,
@@ -245,6 +266,7 @@ export async function onRequestPost({ request, env }) {
     c6Claims: c6Rows.results || [],
     blessings: blessingRows.results || [],
     history: historyRows.results || [],
-    backups: backupRows.results || []
+    backups: backupRows.results || [],
+    registeredNames: regNameRows.results || []
   });
 }

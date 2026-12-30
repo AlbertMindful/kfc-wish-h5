@@ -21,7 +21,14 @@ CREATE TABLE IF NOT EXISTS players (
   nier_claimed INTEGER NOT NULL DEFAULT 0,
   nier_declined INTEGER NOT NULL DEFAULT 0,
   donated_support INTEGER NOT NULL DEFAULT 0,
+  pending_support_fates INTEGER NOT NULL DEFAULT 0,
   updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS registered_names (
+  name TEXT PRIMARY KEY,
+  player_id TEXT NOT NULL,
+  created_at TEXT NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS c6_claims (
@@ -73,5 +80,3 @@ CREATE TABLE IF NOT EXISTS player_backups (
   snapshot_json TEXT NOT NULL,
   archived_at TEXT NOT NULL
 );
-
-

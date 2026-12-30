@@ -1,6 +1,21 @@
 import { MAX_BUDGET_PULLS, buildFiveHelpers, buildInventory, formatBeijingTime, jsonResponse } from './_pool.js';
 
+async function ensureSchemaExtras(env) {
+  await env.DB.prepare(
+    `CREATE TABLE IF NOT EXISTS registered_names (
+       name TEXT PRIMARY KEY,
+       player_id TEXT NOT NULL,
+       created_at TEXT NOT NULL
+     )`
+  ).run();
+  try {
+    await env.DB.prepare(`ALTER TABLE players ADD COLUMN pending_support_fates INTEGER NOT NULL DEFAULT 0`).run();
+  } catch (_) {}
+}
+
 export async function onRequestGet({ request, env }) {
+  await ensureSchemaExtras(env);
+
   const url = new URL(request.url);
   const playerId = (url.searchParams.get('playerId') || '').trim().slice(0, 64);
   const rawName = (url.searchParams.get('playerName') || '').trim().slice(0, 16);
@@ -13,9 +28,22 @@ export async function onRequestGet({ request, env }) {
 
   const now = formatBeijingTime();
   if (validName) {
+    // 名称全局唯一：一旦被某 player_id 注册，即使对方改名也保留，除非管理员在后台删除
+    const owner = await env.DB.prepare(
+      `SELECT player_id FROM registered_names WHERE name = ?`
+    ).bind(validName).first();
+
+    if (owner && owner.player_id !== playerId) {
+      return jsonResponse({ error: 'name_taken', message: `名称「${validName}」已被其他玩家注册使用` }, 409);
+    }
+
     await env.DB.prepare(
-      `INSERT OR IGNORE INTO players (player_id, player_name, fates, total_pulls, nier_claimed, nier_declined, donated_support, updated_at)
-       VALUES (?, ?, ?, 0, 0, 0, 0, ?)`
+      `INSERT OR IGNORE INTO registered_names (name, player_id, created_at) VALUES (?, ?, ?)`
+    ).bind(validName, playerId, now).run();
+
+    await env.DB.prepare(
+      `INSERT OR IGNORE INTO players (player_id, player_name, fates, total_pulls, nier_claimed, nier_declined, donated_support, pending_support_fates, updated_at)
+       VALUES (?, ?, ?, 0, 0, 0, 0, 0, ?)`
     ).bind(playerId, validName, defaultFates, now).run();
 
     await env.DB.prepare(
@@ -24,7 +52,7 @@ export async function onRequestGet({ request, env }) {
   }
 
   let player = await env.DB.prepare(
-    `SELECT player_id, player_name, fates, total_pulls, nier_claimed, nier_declined, donated_support FROM players WHERE player_id = ?`
+    `SELECT player_id, player_name, fates, total_pulls, nier_claimed, nier_declined, donated_support, pending_support_fates FROM players WHERE player_id = ?`
   ).bind(playerId).first();
 
   if (!player) {
@@ -35,7 +63,8 @@ export async function onRequestGet({ request, env }) {
       total_pulls: 0,
       nier_claimed: 0,
       nier_declined: 0,
-      donated_support: 0
+      donated_support: 0,
+      pending_support_fates: 0
     };
   }
 
@@ -70,6 +99,7 @@ export async function onRequestGet({ request, env }) {
     nierClaimed: player.nier_claimed || 0,
     nierDeclined: Boolean(player.nier_declined),
     donatedSupport: Boolean(player.donated_support),
+    pendingSupportFates: player.pending_support_fates || 0,
     wonKfc: Boolean(kfcHit),
     helpers,
     donorCount: donorCountRow ? donorCountRow.cnt : 0,

@@ -220,12 +220,49 @@ CHARACTER_5_POOL = {
         "art": "assets/gi/chars/shenhe.webp",
         "elementBg": "assets/gi/bg/element-cryo-bg.webp",
     },
+    "furina": {
+        "id": "char_furina", "charKey": "furina", "rarity": 5, "type": "character", "isCharacter": True,
+        "name": "芙宁娜", "shortName": "芙宁娜", "element": "hydro", "vision": "hydro", "title": "不休独舞 · 水",
+        "desc": "“呼呼，别摆出那副闷闷不乐的表情嘛！本大明星今天难得有空，就算这一幕没能如愿，就由我亲自为你加演一场——笑一个，观众可不能中途离场哦！”",
+        "winDesc": "“哇啊——竟然真的让你抓住了全场最耀眼的聚光灯！既然是大团圆结局，那今天的大餐可要好好享受，替我多尝一口小蛋糕才算完美落幕！”",
+        "iconType": "char_hydro",
+        "art": "assets/gi/chars/furina.webp",
+        "elementBg": "assets/gi/bg/element-hydro-bg.webp",
+    },
+    "keqing": {
+        "id": "char_keqing", "charKey": "keqing", "rarity": 5, "type": "character", "isCharacter": True,
+        "name": "刻晴", "shortName": "刻晴", "element": "electro", "vision": "electro", "title": "霆霓快雨 · 雷",
+        "desc": "“机会从来不会一直等在原地，但也用不着为了这一时的失利沮丧。休息片刻，把状态调整好——我陪你再走一程，下一次一定能把结果握在手里。”",
+        "winDesc": "“效率不错，总算没辜负你的期待。既然事情已经漂亮落幕，今天就不必赶着忙活了，去好好吃一顿犒劳自己吧，这也是合理规划的一部分。”",
+        "iconType": "char_electro",
+        "art": "assets/gi/chars/keqing.webp",
+        "elementBg": "assets/gi/bg/element-electro-bg.webp",
+    },
+    "columbina": {
+        "id": "char_columbina", "charKey": "columbina", "rarity": 5, "type": "character", "isCharacter": True,
+        "name": "哥伦比娅", "shortName": "少女", "element": "hydro", "vision": "hydro", "title": "月吟幽羽 · 水",
+        "desc": "“嗯……没关系的，声音轻一点也听得见哦。如果觉得累了，就闭上眼睛听我哼一会儿歌吧，等风停下来，我还在你身边。”",
+        "winDesc": "“啊……真是明亮又温暖的光呢。今天你的愿望实现了吧？真好，那就去享受属于你的好时光，我会在这里轻轻地为你记住这一刻。”",
+        "iconType": "char_hydro",
+        "art": "assets/gi/chars/columbina.webp",
+        "elementBg": "assets/gi/bg/element-hydro-bg.webp",
+    },
+    "sandrone": {
+        "id": "char_sandrone", "charKey": "sandrone", "rarity": 5, "type": "character", "isCharacter": True,
+        "name": "桑多涅", "shortName": "木偶", "element": "geo", "vision": "geo", "title": "机巧偶影 · 岩",
+        "desc": "“啧，真是笨拙的结果呢。行了，别垂头丧气的了——既然我难得亲自在茶会时间陪你浪费，坐好把红茶喝完，下一回我倒要看看你还能不能这么倒霉。”",
+        "winDesc": "“……哼，勉强算你今天运气及格吧。既然碰上了这种难得的好事，就快去把那顿大餐兑现了，别让我觉得刚才替你端起的茶白喝了。”",
+        "iconType": "char_geo",
+        "art": "assets/gi/chars/sandrone.webp",
+        "elementBg": "assets/gi/bg/element-geo-bg.webp",
+    },
 }
 
 GENERAL_5_KEYS = [
     "nahida", "zhongli", "kazuha", "hutao", "ayaka", "yelan",
     "wanderer", "xiao", "venti", "yaemiko", "ganyu", "alhaitham",
     "nilou", "yoimiya", "eula", "anastasya", "danica", "shenhe",
+    "furina", "keqing", "columbina", "sandrone",
 ]
 
 PURPLE_POOL = [
@@ -373,7 +410,7 @@ def get_helpers_for(conn, pid: str):
 FACE_STEMS = {
     "raiden-shogun", "tartaglia", "nahida", "zhongli", "kaedehara-kazuha", "hu-tao",
     "kamisato-ayaka", "yelan", "wanderer", "xiao", "venti", "yae-miko", "ganyu",
-    "alhaitham", "nilou", "yoimiya", "eula", "anastasya", "danica", "shenhe", "barbara", "noelle",
+    "alhaitham", "nilou", "yoimiya", "eula", "anastasya", "danica", "shenhe", "furina", "keqing", "columbina", "sandrone", "barbara", "noelle",
     "bennett", "xingqiu", "xiangling", "fischl", "sucrose", "layla",
     "kuki-shinobu", "faruzan", "yaoyao", "ningguang"
 }

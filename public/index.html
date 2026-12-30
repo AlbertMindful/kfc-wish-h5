@@ -2781,6 +2781,10 @@
       wishVideo.addEventListener('ended', finishWishVideo);
       wishVideo.addEventListener('error', finishWishVideo);
 
+      let pendingSupportFates = 0;
+      let supportLogShowing = false;
+      let supportLogTimer = null;
+
       function applyServerState(data) {
         if (typeof data.fates === 'number') fates = data.fates;
         if (typeof data.totalPulls === 'number') totalPulls = data.totalPulls;
@@ -2788,11 +2792,127 @@
         if (typeof data.nierClaimed === 'number') nierClaimed = data.nierClaimed;
         if (typeof data.nierDeclined === 'boolean') nierDeclined = data.nierDeclined;
         if (typeof data.donatedSupport === 'boolean') donatedSupport = data.donatedSupport;
+        if (typeof data.pendingSupportFates === 'number') pendingSupportFates = data.pendingSupportFates;
         if (typeof data.wonKfc === 'boolean') wonKfc = data.wonKfc;
         if (Array.isArray(data.helpers)) helpers = data.helpers;
         if (Array.isArray(data.history)) history = data.history;
         if (Array.isArray(data.inventory)) inventory = data.inventory;
         renderMainUI();
+        maybeShowAdminSupportLog();
+      }
+
+      function buildSupportLogLines(amount) {
+        const hostFallbacks = [
+          '别停下来，把这一发也交给你。',
+          '算力补给已就绪，下一发金光就在路上。',
+          '群主已介入通道，继续冲吧。',
+          '这份数据由群主为你保留着。'
+        ];
+        const validHelpers = (helpers || []).filter((h) => h && h.name);
+        const rounds = Math.max(2, Math.min(6, Math.ceil(amount / 10) + 1));
+        const lines = [
+          { text: '[Pod 042]：检测到来自外部终端的未登记共振信号……', className: 'nier-pod', isPod: true },
+          { text: '[SYSTEM]：正在建立跨节点祈愿支援链路…… 校验通过。', className: 'nier-pod', isPod: true }
+        ];
+        for (let i = 0; i < rounds; i += 1) {
+          const h = validHelpers.length > 0 ? validHelpers[i % validHelpers.length] : null;
+          const useReal = Boolean(h && i < validHelpers.length);
+          const name = useReal ? h.name : '群主';
+          const msg = (useReal && h.message) ? h.message : hostFallbacks[i % hostFallbacks.length];
+          const label = name === '群主' ? '[ 群主 ] 补位注入了支援数据' : `[ ${name} ] 接入了支援通道`;
+          lines.push({
+            text: `▸ ${label} ·「${msg}」`,
+            style: name === '群主' ? 'color:#ffe28a;' : 'color:#ece5d8;',
+            isPod: false
+          });
+        }
+        lines.push({
+          text: `✦ 已接收来自群友们的累计支援：+${amount} 纠缠之缘（当前剩余 ${fates}）`,
+          style: 'color:#ffe28a;font-weight:700;margin-top:6px;',
+          isPod: false
+        });
+        return lines;
+      }
+
+      function maybeShowAdminSupportLog() {
+        if (pendingSupportFates <= 0) return;
+        if (supportLogShowing || isPulling) return;
+        const nickModal = document.getElementById('nicknameModal');
+        if (nickModal && !nickModal.classList.contains('hidden')) return;
+        const nierOv = document.getElementById('nierOverlay');
+        if (nierOv && !nierOv.classList.contains('hidden')) return;
+        openAdminSupportLog(pendingSupportFates);
+      }
+
+      function openAdminSupportLog(amount) {
+        if (supportLogTimer) { clearTimeout(supportLogTimer); supportLogTimer = null; }
+        stopNierTyping();
+        supportLogShowing = true;
+        const ov = document.getElementById('nierOverlay');
+        const tag = document.getElementById('nierStepTag');
+        const log = document.getElementById('nierLog');
+        const extra = document.getElementById('nierExtra');
+        const choices = document.getElementById('nierChoices');
+        if (!ov || !log || !choices) { supportLogShowing = false; return; }
+
+        ov.classList.remove('hidden');
+        tag.textContent = `EXTERNAL SUPPORT // +${amount}`;
+        log.innerHTML = '';
+        extra.innerHTML = '';
+        extra.classList.add('nier-hidden-wait');
+        choices.innerHTML = '';
+        choices.classList.add('nier-hidden-wait');
+
+        startNierBgm();
+
+        const lines = buildSupportLogLines(amount);
+        let idx = 0;
+
+        function pushNext() {
+          if (!supportLogShowing) return;
+          if (idx >= lines.length) {
+            playNierBeep(true);
+            const btnOk = document.createElement('button');
+            btnOk.type = 'button';
+            btnOk.className = 'nier-btn nier-btn--gold';
+            btnOk.textContent = '接收支援并继续祈愿';
+            btnOk.addEventListener('click', async () => {
+              supportLogShowing = false;
+              pendingSupportFates = 0;
+              try {
+                await fetch('/api/nier', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ playerId, playerName, action: 'ack_support' })
+                });
+              } catch (_) {}
+              closeNierOverlay();
+              renderMainUI();
+            });
+            choices.appendChild(btnOk);
+            choices.classList.remove('nier-hidden-wait');
+            return;
+          }
+          const ln = lines[idx];
+          const div = document.createElement('div');
+          if (ln.className) div.className = ln.className;
+          if (ln.style) div.setAttribute('style', ln.style);
+          div.style.opacity = '0';
+          div.style.transform = 'translateY(6px)';
+          div.style.transition = 'opacity 0.55s ease, transform 0.55s ease';
+          div.textContent = ln.text;
+          log.appendChild(div);
+          requestAnimationFrame(() => {
+            div.style.opacity = '1';
+            div.style.transform = 'translateY(0)';
+          });
+          playSciFiTypeSound(ln.isPod, ln.text[0] || '');
+          log.scrollTop = log.scrollHeight;
+          idx += 1;
+          supportLogTimer = setTimeout(pushNext, idx === 1 ? 850 : 1050);
+        }
+
+        supportLogTimer = setTimeout(pushNext, 260);
       }
 
       let syncInFlight = false;
@@ -2811,7 +2931,7 @@
           if (!res.ok) throw new Error();
           const data = await res.json();
           applyServerState(data);
-          if (silent && hasSyncedOnce && typeof data.fates === 'number' && data.fates > prevFates) {
+          if (silent && hasSyncedOnce && typeof data.fates === 'number' && data.fates > prevFates && !(data.pendingSupportFates > 0)) {
             showToast(`✦ 收到群主发放的 +${data.fates - prevFates} 纠缠之缘！`);
             playUiSfx('obtain');
           }
@@ -2874,7 +2994,7 @@
         stopNierTyping();
         document.getElementById('nierOverlay').classList.add('hidden');
         // 持续播放到最后一次救援及其十连/尾声结束为止；中途放弃或全部抽完关闭时淡出切回原BGM
-        if (nierDeclined || (fates === 0 && !canRequestRescue())) {
+        if (fates === 0 && (nierDeclined || !canRequestRescue())) {
           stopNierBgm(1800);
         }
       }
@@ -3434,7 +3554,11 @@ function renderNierQuestionStep() {
             'assets/gi/chars4/yaoyao.webp',
             'assets/gi/chars/alhaitham.webp',
             'assets/gi/chars/anastasya.webp',
+            'assets/gi/chars/columbina.webp',
             'assets/gi/chars/danica.webp',
+            'assets/gi/chars/furina.webp',
+            'assets/gi/chars/keqing.webp',
+            'assets/gi/chars/sandrone.webp',
             'assets/gi/chars/eula.webp',
             'assets/gi/chars/ganyu.webp',
             'assets/gi/chars/hu-tao.webp',
@@ -3455,7 +3579,11 @@ function renderNierQuestionStep() {
             'assets/gi/faces/alhaitham.webp',
             'assets/gi/faces/anastasya.webp',
             'assets/gi/faces/barbara.webp',
+            'assets/gi/faces/columbina.webp',
             'assets/gi/faces/danica.webp',
+            'assets/gi/faces/furina.webp',
+            'assets/gi/faces/keqing.webp',
+            'assets/gi/faces/sandrone.webp',
             'assets/gi/faces/bennett.webp',
             'assets/gi/faces/eula.webp',
             'assets/gi/faces/faruzan.webp',
@@ -4076,7 +4204,7 @@ function renderNierQuestionStep() {
 
       }
 
-      const WISH_BOX_POS = {"alhaitham": {"t": 90, "l": 80, "h": 200}, "wanderer": {"t": 73, "l": 60, "h": 185}, "nahida": {"l": 70, "t": 45}, "nilou": {"l": 70, "h": 200, "t": 66}, "yelan": {"h": 220, "t": 82, "l": 80}, "yae-miko": {"h": 210, "t": 87, "l": 10}, "shenhe": {"h": 190, "l": -15, "t": 78}, "raiden-shogun": {"t": 80, "l": 95, "h": 200}, "yoimiya": {"t": 66, "l": 40}, "kamisato-ayaka": {"l": 40}, "kaedehara-kazuha": {"h": 230, "t": 90, "l": 70}, "eula": {"t": 83, "h": 200}, "hu-tao": {"l": -110, "h": 200, "t": 70}, "xiao": {"t": 50}, "ganyu": {"t": 79, "h": 175, "l": 55}, "zhongli": {"t": 80, "l": 80, "h": 200}, "tartaglia": {"l": 120, "h": 225, "t": 75}, "venti": {"t": 70, "l": 90}, "anastasya": {"t": 72, "l": 82, "h": 185}, "danica": {"t": 54, "l": -48, "h": 90}, "yaoyao": {"t": 63, "l": 35, "h": 140}, "faruzan": {"t": 73, "l": 78, "h": 185}, "layla": {"h": 160, "t": 65}, "kuki-shinobu": {"h": 160, "t": 66, "l": 15}, "sucrose": {"h": 175, "t": 72}, "noelle": {"t": 70}, "bennett": {"l": -22, "t": 55, "h": 190}, "fischl": {"t": 65, "l": 10, "h": 170}, "xingqiu": {"h": 200, "t": 80, "l": 40}, "xiangling": {"l": 120, "t": 66, "h": 175}, "barbara": {"t": 75, "h": 155}};
+      const WISH_BOX_POS = {"alhaitham": {"t": 90, "l": 80, "h": 200}, "wanderer": {"t": 73, "l": 60, "h": 185}, "nahida": {"l": 70, "t": 45}, "nilou": {"l": 70, "h": 200, "t": 66}, "yelan": {"h": 220, "t": 82, "l": 80}, "yae-miko": {"h": 210, "t": 87, "l": 10}, "shenhe": {"h": 190, "l": -15, "t": 78}, "raiden-shogun": {"t": 80, "l": 95, "h": 200}, "yoimiya": {"t": 66, "l": 40}, "kamisato-ayaka": {"l": 40}, "kaedehara-kazuha": {"h": 230, "t": 90, "l": 70}, "eula": {"t": 83, "h": 200}, "hu-tao": {"l": -110, "h": 200, "t": 70}, "xiao": {"t": 50}, "ganyu": {"t": 79, "h": 175, "l": 55}, "zhongli": {"t": 80, "l": 80, "h": 200}, "tartaglia": {"l": 120, "h": 225, "t": 75}, "venti": {"t": 70, "l": 90}, "anastasya": {"t": 72, "l": 82, "h": 185}, "danica": {"t": 78, "l": 18, "h": 145}, "columbina": {"t": 68, "l": 50, "h": 165}, "sandrone": {"t": 70, "l": 50, "h": 155}, "furina": {"t": 60, "l": 52, "h": 195}, "keqing": {"t": 66, "l": 20, "h": 145}, "yaoyao": {"t": 63, "l": 35, "h": 140}, "faruzan": {"t": 73, "l": 78, "h": 185}, "layla": {"h": 160, "t": 65}, "kuki-shinobu": {"h": 160, "t": 66, "l": 15}, "sucrose": {"h": 175, "t": 72}, "noelle": {"t": 70}, "bennett": {"l": -22, "t": 55, "h": 190}, "fischl": {"t": 65, "l": 10, "h": 170}, "xingqiu": {"h": 200, "t": 80, "l": 40}, "xiangling": {"l": 120, "t": 66, "h": 175}, "barbara": {"t": 75, "h": 155}};
       function positionToStyle(pos) {
         if (!pos) return '';
         const map = { w: 'width', h: 'height', t: 'top', b: 'bottom', l: 'left', r: 'right' };
@@ -4381,6 +4509,7 @@ function renderNierQuestionStep() {
           const p = data.pool;
           const players = data.players || [];
           const backups = data.backups || [];
+          const regNames = data.registeredNames || [];
           const playerRows = players.length
             ? players.map((pl) => `
               <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px dashed #e3d7c3;">
@@ -4407,6 +4536,14 @@ function renderNierQuestionStep() {
               <div style="font-weight:700;margin-bottom:3px;">已备份玩家（可随时恢复）</div>
               <div style="max-height:95px;overflow-y:auto;">${backupRows}</div>
             </div>
+            <div style="margin-top:8px;padding-top:6px;border-top:1px solid #ddd2be;">
+              <div style="font-weight:700;margin-bottom:3px;">已注册名称（全局唯一，改名后旧名仍保留）</div>
+              <div style="max-height:110px;overflow-y:auto;">${regNames.length ? regNames.map((rn) => `
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:3px 0;border-bottom:1px dashed #e3d7c3;">
+                  <span>${escapeHtml(rn.name)} <span style="color:#857766;font-size:11px;">(${escapeHtml((rn.player_id || '').slice(0, 10))})</span></span>
+                  <button type="button" data-adm-delname="${escapeHtml(rn.name)}" style="padding:1px 7px;border-radius:6px;border:1px solid #d48989;background:#fff4f4;color:#a83232;font-size:11px;cursor:pointer;">释放名称</button>
+                </div>`).join('') : '<div style="color:#8c8070;font-size:12px;">暂无已注册名称</div>'}</div>
+            </div>
           `;
           box.querySelectorAll('[data-adm-archive]').forEach((btn) => {
             btn.addEventListener('click', () => {
@@ -4426,6 +4563,14 @@ function renderNierQuestionStep() {
               }
             });
           });
+          box.querySelectorAll('[data-adm-delname]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              const name = btn.getAttribute('data-adm-delname');
+              if (confirm(`确认释放已注册名称「${name}」？释放后其他玩家可重新注册该名称。`)) {
+                callAdmin('delete_registered_name', { name });
+              }
+            });
+          });
 
           if (action === 'reset') {
             epiloguePrompted = false;
@@ -4434,6 +4579,8 @@ function renderNierQuestionStep() {
             showToast('已移除该玩家并保存备份');
           } else if (action === 'restore_player') {
             showToast('已恢复该玩家数据');
+          } else if (action === 'delete_registered_name') {
+            showToast('已释放该名称');
           }
           syncState();
         } catch (_) { box.textContent = '请求失败'; }
@@ -4750,8 +4897,9 @@ function renderNierQuestionStep() {
         });
       });
       document.getElementById('btnDonate').addEventListener('click', () => { if (donatedSupport) return; playClickChime(); openDonateTerminal('', null); });
-      function saveNickname() {
+      async function saveNickname() {
         const input = document.getElementById('nicknameInput');
+        const btn = document.getElementById('btnSaveNickname');
         const val = input.value.trim();
         if (!val) {
           showToast('请先输入你的昵称哦~');
@@ -4764,12 +4912,27 @@ function renderNierQuestionStep() {
           input.select();
           return;
         }
-        playerName = val;
-        hasSavedNickname = true;
-        try { localStorage.setItem('kfc_wish_name', playerName); } catch (_) {}
-        document.getElementById('nicknameModal').classList.add('hidden');
-        renderMainUI();
-        syncState();
+        if (btn) btn.disabled = true;
+        try {
+          const res = await fetch(`/api/state?playerId=${encodeURIComponent(playerId)}&playerName=${encodeURIComponent(val)}`, { cache: 'no-store' });
+          const data = await res.json();
+          if (res.status === 409) {
+            showToast(data.message || `名称「${val}」已被其他玩家注册使用`);
+            input.focus();
+            input.select();
+            return;
+          }
+          if (!res.ok) throw new Error();
+          playerName = val;
+          hasSavedNickname = true;
+          try { localStorage.setItem('kfc_wish_name', playerName); } catch (_) {}
+          document.getElementById('nicknameModal').classList.add('hidden');
+          applyServerState(data);
+        } catch (_) {
+          showToast('连接服务器失败，请稍后重试');
+        } finally {
+          if (btn) btn.disabled = false;
+        }
       }
       document.getElementById('btnNickname').addEventListener('click', () => {
         const input = document.getElementById('nicknameInput');

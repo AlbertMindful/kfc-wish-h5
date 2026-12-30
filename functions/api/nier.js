@@ -38,6 +38,12 @@ export async function onRequestPost({ request, env }) {
     await env.DB.prepare(
       `UPDATE players SET nier_declined = 1, updated_at = ? WHERE player_id = ?`
     ).bind(now, playerId).run();
+  } else if (action === 'ack_support') {
+    try {
+      await env.DB.prepare(
+        `UPDATE players SET pending_support_fates = 0, updated_at = ? WHERE player_id = ?`
+      ).bind(now, playerId).run();
+    } catch (_) {}
   } else if (action === 'donate') {
     const p0 = await env.DB.prepare(
       `SELECT donated_support FROM players WHERE player_id = ?`
@@ -57,9 +63,16 @@ export async function onRequestPost({ request, env }) {
     return jsonResponse({ error: 'invalid action' }, 400);
   }
 
-  const player = await env.DB.prepare(
-    `SELECT fates, total_pulls, nier_claimed, nier_declined, donated_support FROM players WHERE player_id = ?`
-  ).bind(playerId).first();
+  let player;
+  try {
+    player = await env.DB.prepare(
+      `SELECT fates, total_pulls, nier_claimed, nier_declined, donated_support, pending_support_fates FROM players WHERE player_id = ?`
+    ).bind(playerId).first();
+  } catch (_) {
+    player = await env.DB.prepare(
+      `SELECT fates, total_pulls, nier_claimed, nier_declined, donated_support FROM players WHERE player_id = ?`
+    ).bind(playerId).first();
+  }
 
   const helperRows = await env.DB.prepare(
     `SELECT player_name AS name, message FROM support_blessings WHERE player_id != ? ORDER BY created_at ASC`
@@ -78,6 +91,7 @@ export async function onRequestPost({ request, env }) {
     nierClaimed: player ? player.nier_claimed : 0,
     nierDeclined: player ? Boolean(player.nier_declined) : false,
     donatedSupport: player ? Boolean(player.donated_support) : false,
+    pendingSupportFates: player ? (player.pending_support_fates || 0) : 0,
     helpers,
     donorCount: donorCountRow ? donorCountRow.cnt : 0
   });
