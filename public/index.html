@@ -1080,24 +1080,29 @@
     @keyframes kfcSpin { to { transform: rotate(360deg); } }
 
     .kfc-danmaku-layer {
-      position: fixed; inset: 0; z-index: 3; pointer-events: none; overflow: hidden;
+      position: fixed; inset: 0; z-index: 2; pointer-events: none; overflow: hidden;
     }
     .kfc-danmaku {
       position: absolute; left: 105%; white-space: nowrap;
       font-family: var(--font-display); font-weight: 900;
+      font-size: clamp(14px, 3.8dvh, 28px);
       color: #ffe885; text-shadow: 0 2px 0 #b81d13, 0 0 14px rgba(255, 200, 40, 0.85);
       animation: kfcFly linear infinite;
-      opacity: 0.92;
+      opacity: 0.78;
     }
     @keyframes kfcFly {
       0% { transform: translateX(0); }
       100% { transform: translateX(-145vw); }
     }
+    .reveal-overlay.kfc-abstract .gi-reveal-info { z-index: 15; }
+    .reveal-overlay.kfc-abstract .gold-cert { background: rgba(24, 16, 10, 0.94); }
     .reveal-overlay.kfc-abstract .gold-prize-art {
       position: relative;
       border: 4px solid #ffd54f;
       border-radius: 18px;
       box-shadow: 0 0 42px rgba(255, 196, 36, 0.92), 0 0 90px rgba(235, 42, 26, 0.65);
+      filter: none !important;
+      opacity: 1 !important;
       animation: kfcBounce 1.6s ease-in-out infinite alternate !important;
     }
     .kfc-stamp {
@@ -1541,6 +1546,32 @@
       .gold-cert { max-width: 290px; padding: 8px 11px; gap: 5px; margin-top: 6px; }
       .gold-cert-row { font-size: 11px; }
       .gi-reveal-logo { height: 24px; left: max(14px, env(safe-area-inset-left)); bottom: 10px; }
+      .reveal-overlay.kfc-abstract .reveal-stage-center {
+        justify-content: flex-end; align-items: center;
+        padding-right: max(6vw, env(safe-area-inset-right));
+      }
+      .reveal-overlay.kfc-abstract .gold-prize-art {
+        width: clamp(104px, 56dvh, 168px); height: clamp(104px, 56dvh, 168px);
+        border-width: 3px;
+      }
+      .reveal-overlay.kfc-abstract .gi-reveal-info {
+        top: 50%; bottom: auto; left: max(18px, env(safe-area-inset-left));
+        transform: translateY(-50%); max-width: min(60vw, 390px); gap: 4px;
+        z-index: 15;
+      }
+      .reveal-overlay.kfc-abstract .gi-reveal-name { font-size: clamp(16px, 7.2dvh, 24px); line-height: 1.15; }
+      .reveal-overlay.kfc-abstract .gi-reveal-stars { margin-top: 1px; }
+      .reveal-overlay.kfc-abstract .gi-reveal-star { font-size: clamp(11px, 4.4dvh, 15px); }
+      .reveal-overlay.kfc-abstract .gold-cert {
+        margin-top: 4px; max-width: min(56vw, 340px);
+        padding: 6px 10px; gap: 4px; border-radius: 10px;
+        background: rgba(24, 16, 10, 0.94);
+      }
+      .reveal-overlay.kfc-abstract .gold-cert-row { font-size: clamp(9.5px, 3.8dvh, 11.5px); gap: 8px; }
+      .reveal-overlay.kfc-abstract #btnCopyGoldReport { padding: 4px 8px !important; font-size: clamp(10.5px, 4dvh, 12px); }
+      .reveal-overlay.kfc-abstract .kfc-danmaku { font-size: clamp(11px, 4.5dvh, 17px); opacity: 0.42; }
+      .reveal-overlay.kfc-abstract .kfc-danmaku:nth-child(even) { display: none; }
+      .reveal-overlay.kfc-abstract .gi-reveal-logo { display: none; }
 
       /* Quote Intro in Mobile Landscape */
       .gi-quote-intro { padding: 0 8vw; }
@@ -4062,7 +4093,7 @@ function renderNierQuestionStep() {
               '谁也别抢，这顿群主请了！！'
             ];
             kfcDm.innerHTML = lines.map((txt, idx) =>
-              `<div class="kfc-danmaku" style="top:${10 + idx * 11.5}%;font-size:${20 + (idx % 3) * 6}px;animation-duration:${6.2 + (idx % 4) * 1.4}s;animation-delay:${(idx % 3) * -1.8}s;">${txt}</div>`
+              `<div class="kfc-danmaku" style="top:${10 + idx * 11.5}%;animation-duration:${6.2 + (idx % 4) * 1.4}s;animation-delay:${(idx % 3) * -1.8}s;">${txt}</div>`
             ).join('');
           } else {
             kfcDm.innerHTML = '';
@@ -4100,7 +4131,7 @@ function renderNierQuestionStep() {
         } else if ((item.type === 'character' || item.isCharacter) && item.art) {
           splatter.innerHTML = `<img class="gi-splash-art anim" src="${item.art}" alt="${escapeHtml(item.name)}" />`;
         } else if (item.art) {
-          splatter.innerHTML = `<div class="gold-prize-art gi-splash-art anim"><img src="${item.art}" alt="${escapeHtml(item.name)}" /></div>`;
+          splatter.innerHTML = `<div class="gold-prize-art"><img src="${item.art}" alt="${escapeHtml(item.name)}" /></div>`;
         } else {
           splatter.innerHTML = '';
         }
