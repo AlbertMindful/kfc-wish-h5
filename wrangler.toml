@@ -1,0 +1,14 @@
+name = "kfc-wish-h5"
+compatibility_date = "2026-01-01"
+pages_build_output_dir = "public"
+
+# 部署到 Cloudflare Pages 后，请在控制台 -> Settings -> Functions -> D1 database bindings
+# 将你创建的 D1 数据库绑定到变量名 DB，并在环境变量中设置 ADMIN_KEY（群主管理密钥）
+[[d1_databases]]
+binding = "DB"
+database_name = "kfc-wish-db"
+database_id = "9235d862-b507-48d4-8f28-395a811b2b36"
+
+[vars]
+DEFAULT_FATES = "10"
+ADMIN_KEY = "kfc-admin-2026"
