@@ -4222,25 +4222,73 @@ function renderNierQuestionStep() {
         document.getElementById('histNextBtn').disabled = histPage >= totalPages;
       }
 
-      async function callAdmin(action) {
+      async function callAdmin(action, extra) {
         const box = document.getElementById('adminStatusBox');
         box.textContent = '请求中...';
         try {
           const res = await fetch('/api/admin', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ key: adminKey, action })
+            body: JSON.stringify({ key: adminKey, action, ...(extra || {}) })
           });
           const data = await res.json();
           if (!res.ok) { box.textContent = '密钥错误或无权限'; return; }
           const p = data.pool;
+          const players = data.players || [];
+          const backups = data.backups || [];
+          const playerRows = players.length
+            ? players.map((pl) => `
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px dashed #e3d7c3;">
+                <span>${escapeHtml(pl.player_name)} <span style="color:#857766;font-size:11.5px;">(${pl.total_pulls}抽 · 余${pl.fates}${pl.won_kfc ? ' · ★中奖' : ''})</span></span>
+                <button type="button" data-adm-archive="${escapeHtml(pl.player_id)}" data-adm-name="${escapeHtml(pl.player_name)}" style="padding:2px 8px;border-radius:6px;border:1px solid #d48989;background:#fff4f4;color:#a83232;font-size:11.5px;cursor:pointer;">移除(备份)</button>
+              </div>`).join('')
+            : '<div style="color:#8c8070;font-size:12px;">暂无玩家数据</div>';
+          const backupRows = backups.length
+            ? backups.map((bk) => `
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px dashed #e3d7c3;">
+                <span>${escapeHtml(bk.player_name)} <span style="color:#857766;font-size:11.5px;">(${bk.total_pulls}抽 · ${escapeHtml((bk.archived_at || '').slice(5, 16))})</span></span>
+                <button type="button" data-adm-restore="${bk.id}" data-adm-name="${escapeHtml(bk.player_name)}" style="padding:2px 8px;border-radius:6px;border:1px solid #6ba882;background:#f0faf4;color:#1b6e3f;font-size:11.5px;cursor:pointer;">恢复</button>
+              </div>`).join('')
+            : '<div style="color:#8c8070;font-size:12px;">暂无备份记录</div>';
+
           box.innerHTML = `
             <div><strong>全群总抽数：</strong>${p.total_pulls}（参与 ${data.playerCount || 0} 人 · 五星 ${data.c6Count || 0} 位 · 祝愿 ${data.donorCount || 0} 份）</div>
             <div><strong>唯一金光状态：</strong>${p.gold_claimed ? `<span style="color:#c94a4a;font-weight:700;">已被 ${escapeHtml(p.winner_name)} 抽走（${escapeHtml(p.verify_code)}）</span>` : '<span style="color:#1b7a46;font-weight:700;">尚未出货</span>'}</div>
+            <div style="margin-top:8px;padding-top:6px;border-top:1px solid #ddd2be;">
+              <div style="font-weight:700;margin-bottom:3px;">当前玩家（移除将自动备份且不影响卡池）</div>
+              <div style="max-height:115px;overflow-y:auto;">${playerRows}</div>
+            </div>
+            <div style="margin-top:8px;padding-top:6px;border-top:1px solid #ddd2be;">
+              <div style="font-weight:700;margin-bottom:3px;">已备份玩家（可随时恢复）</div>
+              <div style="max-height:95px;overflow-y:auto;">${backupRows}</div>
+            </div>
           `;
+          box.querySelectorAll('[data-adm-archive]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              const pid = btn.getAttribute('data-adm-archive');
+              const name = btn.getAttribute('data-adm-name');
+              if (confirm(`确认移除「${name}」的数据？（将自动备份，可随时恢复，不影响卡池）`)) {
+                callAdmin('archive_player', { playerId: pid });
+              }
+            });
+          });
+          box.querySelectorAll('[data-adm-restore]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              const bid = parseInt(btn.getAttribute('data-adm-restore'), 10);
+              const name = btn.getAttribute('data-adm-name');
+              if (confirm(`确认恢复「${name}」的备份数据到卡池？`)) {
+                callAdmin('restore_player', { backupId: bid });
+              }
+            });
+          });
+
           if (action === 'reset') {
             epiloguePrompted = false;
             showToast('已重置全部状态');
+          } else if (action === 'archive_player') {
+            showToast('已移除该玩家并保存备份');
+          } else if (action === 'restore_player') {
+            showToast('已恢复该玩家数据');
           }
           syncState();
         } catch (_) { box.textContent = '请求失败'; }

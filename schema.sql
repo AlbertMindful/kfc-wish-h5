@@ -62,3 +62,16 @@ CREATE TABLE IF NOT EXISTS replay_chunks (
 
 CREATE INDEX IF NOT EXISTS idx_replay_session ON replay_chunks(session_id, chunk_index);
 
+CREATE TABLE IF NOT EXISTS player_backups (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  player_id TEXT NOT NULL,
+  player_name TEXT NOT NULL,
+  total_pulls INTEGER NOT NULL DEFAULT 0,
+  fates INTEGER NOT NULL DEFAULT 0,
+  won_kfc INTEGER NOT NULL DEFAULT 0,
+  c6_count INTEGER NOT NULL DEFAULT 0,
+  snapshot_json TEXT NOT NULL,
+  archived_at TEXT NOT NULL
+);
+
+

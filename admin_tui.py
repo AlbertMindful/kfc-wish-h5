@@ -9,14 +9,16 @@
      python3 admin_tui.py --url https://kfc-wish-h5.pages.dev --key kfc-admin-2026
 
 快捷键：
-  1 / 2 / 3 / 4 或 Tab : 切换视图（玩家总览 / 抽卡记录 / 五星认领 / 祝愿队列）
-  ↑ / ↓ 或 j / k       : 在玩家总览中选人；在其他视图中上下滚动
-  + / = / a            : 给当前选中的玩家 +10 抽（玩家总览页）
-  A                    : 给全员各 +10 抽（需按 y 确认，玩家总览页）
-  f                    : 在抽卡记录页切换星级筛选（全部 / 仅5★ / 4★及以上）
-  r                    : 立即刷新（默认每 2 秒自动刷新）
-  R                    : 重置本轮卡池（需按 y 确认）
-  q                    : 退出
+  1 / 2 / 3 / 4 / 5 或 Tab : 切换视图（玩家总览 / 抽卡记录 / 五星认领 / 祝愿队列 / 已备份玩家）
+  ↑ / ↓ 或 j / k           : 在玩家总览/已备份页选人；在其他视图中上下滚动
+  + / = / a                : 给当前选中的玩家 +10 抽（玩家总览页）
+  A                        : 给全员各 +10 抽（需按 y 确认，玩家总览页）
+  d / x                    : 移除当前选中的玩家并自动备份（不影响卡池，需按 y 确认）
+  u / Enter                : 在「已备份玩家」页恢复当前选中的玩家（需按 y 确认）
+  f                        : 在抽卡记录页切换星级筛选（全部 / 仅5★ / 4★及以上）
+  r                        : 立即刷新（默认每 2 秒自动刷新）
+  R                        : 重置本轮卡池（需按 y 确认）
+  q                        : 退出
 """
 import argparse
 import curses
@@ -34,7 +36,7 @@ ROOT_DIR = os.path.dirname(os.path.abspath(__file__))
 DEFAULT_DB = os.path.join(ROOT_DIR, "local_dev.sqlite3")
 DEFAULT_KEY = os.environ.get("ADMIN_KEY", "kfc-admin-2026")
 
-TABS = ["1:玩家总览", "2:抽卡记录", "3:五星认领", "4:祝愿队列"]
+TABS = ["1:玩家总览", "2:抽卡记录", "3:五星认领", "4:祝愿队列", "5:已备份玩家"]
 FILTERS = [("all", "全部"), ("5", "仅5★"), ("4+", "4★+")]
 BROWSER_UA = (
     "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
@@ -79,6 +81,19 @@ def fetch_local(db_path: str, action: str = "status", extra: dict | None = None)
         conn = sqlite3.connect(db_path, timeout=5)
         conn.row_factory = sqlite3.Row
         with conn:
+            conn.execute(
+                """CREATE TABLE IF NOT EXISTS player_backups (
+                     id INTEGER PRIMARY KEY AUTOINCREMENT,
+                     player_id TEXT NOT NULL,
+                     player_name TEXT NOT NULL,
+                     total_pulls INTEGER NOT NULL DEFAULT 0,
+                     fates INTEGER NOT NULL DEFAULT 0,
+                     won_kfc INTEGER NOT NULL DEFAULT 0,
+                     c6_count INTEGER NOT NULL DEFAULT 0,
+                     snapshot_json TEXT NOT NULL,
+                     archived_at TEXT NOT NULL
+                   )"""
+            )
             if action == "reset":
                 target = random.randint(1, 4)
                 conn.execute(
@@ -104,6 +119,90 @@ def fetch_local(db_path: str, action: str = "status", extra: dict | None = None)
                     "UPDATE players SET fates = fates + ?, updated_at = ?",
                     (amt, now_str()),
                 )
+            elif action == "archive_player":
+                pid = str(extra.get("playerId", "")).strip()
+                p_row = conn.execute("SELECT * FROM players WHERE player_id = ?", (pid,)).fetchone()
+                if p_row:
+                    p_dict = dict(p_row)
+                    c6_rows = [dict(r) for r in conn.execute("SELECT * FROM c6_claims WHERE player_id = ?", (pid,)).fetchall()]
+                    b_row = conn.execute("SELECT * FROM support_blessings WHERE player_id = ?", (pid,)).fetchone()
+                    h_rows = [dict(r) for r in conn.execute(
+                        "SELECT player_id, player_name, rarity, item_id, item_name, created_at FROM pull_history WHERE player_id = ? ORDER BY id ASC",
+                        (pid,),
+                    ).fetchall()]
+                    pool_row = conn.execute("SELECT * FROM global_pool WHERE id = 1").fetchone()
+                    gold_win = None
+                    if pool_row and pool_row["gold_claimed"] == 1 and pool_row["winner_player_id"] == pid:
+                        gold_win = {
+                            "winner_name": pool_row["winner_name"],
+                            "winner_player_id": pool_row["winner_player_id"],
+                            "verify_code": pool_row["verify_code"],
+                            "claimed_at": pool_row["claimed_at"],
+                        }
+                    snap = {
+                        "player": p_dict,
+                        "c6Claims": c6_rows,
+                        "blessing": dict(b_row) if b_row else None,
+                        "history": h_rows,
+                        "goldWin": gold_win,
+                    }
+                    conn.execute(
+                        "INSERT INTO player_backups (player_id, player_name, total_pulls, fates, won_kfc, c6_count, snapshot_json, archived_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                        (pid, p_dict["player_name"], p_dict["total_pulls"], p_dict["fates"], 1 if gold_win else 0, len(c6_rows), json.dumps(snap, ensure_ascii=False), now_str()),
+                    )
+                    conn.execute("DELETE FROM pull_history WHERE player_id = ?", (pid,))
+                    conn.execute("DELETE FROM c6_claims WHERE player_id = ?", (pid,))
+                    conn.execute("DELETE FROM support_blessings WHERE player_id = ?", (pid,))
+                    conn.execute("DELETE FROM players WHERE player_id = ?", (pid,))
+                    if gold_win:
+                        conn.execute(
+                            "UPDATE global_pool SET total_pulls = MAX(0, total_pulls - ?), gold_claimed = 0, winner_name = NULL, winner_player_id = NULL, verify_code = NULL, claimed_at = NULL WHERE id = 1",
+                            (p_dict["total_pulls"] or 0,),
+                        )
+                    elif (p_dict["total_pulls"] or 0) > 0:
+                        conn.execute(
+                            "UPDATE global_pool SET total_pulls = MAX(0, total_pulls - ?) WHERE id = 1",
+                            (p_dict["total_pulls"] or 0,),
+                        )
+            elif action == "restore_player":
+                bid = int(extra.get("backupId", 0) or 0)
+                b_rec = conn.execute("SELECT * FROM player_backups WHERE id = ?", (bid,)).fetchone()
+                if b_rec:
+                    snap = json.loads(b_rec["snapshot_json"])
+                    p = snap["player"]
+                    existing = conn.execute("SELECT total_pulls FROM players WHERE player_id = ?", (p["player_id"],)).fetchone()
+                    prev_pulls = existing["total_pulls"] if existing else 0
+                    conn.execute(
+                        "INSERT OR REPLACE INTO players (player_id, player_name, fates, total_pulls, nier_claimed, nier_declined, donated_support, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                        (p["player_id"], p["player_name"], p.get("fates", 10), p.get("total_pulls", 0), p.get("nier_claimed", 0), p.get("nier_declined", 0), p.get("donated_support", 0), p.get("updated_at") or now_str()),
+                    )
+                    for c in snap.get("c6Claims") or []:
+                        conn.execute(
+                            "INSERT OR IGNORE INTO c6_claims (char_key, player_id, player_name, claimed_at) VALUES (?, ?, ?, ?)",
+                            (c["char_key"], c["player_id"], c["player_name"], c.get("claimed_at") or now_str()),
+                        )
+                    if snap.get("blessing"):
+                        bl = snap["blessing"]
+                        conn.execute(
+                            "INSERT OR REPLACE INTO support_blessings (player_id, player_name, message, created_at) VALUES (?, ?, ?, ?)",
+                            (bl["player_id"], bl["player_name"], bl["message"], bl.get("created_at") or now_str()),
+                        )
+                    conn.execute("DELETE FROM pull_history WHERE player_id = ?", (p["player_id"],))
+                    for h in snap.get("history") or []:
+                        conn.execute(
+                            "INSERT INTO pull_history (player_id, player_name, rarity, item_id, item_name, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+                            (h["player_id"], h["player_name"], h["rarity"], h["item_id"], h["item_name"], h.get("created_at") or now_str()),
+                        )
+                    pulls_delta = (p.get("total_pulls", 0) or 0) - prev_pulls
+                    if pulls_delta != 0:
+                        conn.execute("UPDATE global_pool SET total_pulls = MAX(0, total_pulls + ?) WHERE id = 1", (pulls_delta,))
+                    if snap.get("goldWin"):
+                        gw = snap["goldWin"]
+                        conn.execute(
+                            "UPDATE global_pool SET gold_claimed = 1, winner_name = ?, winner_player_id = ?, verify_code = ?, claimed_at = ? WHERE id = 1 AND gold_claimed = 0",
+                            (gw["winner_name"], gw["winner_player_id"], gw["verify_code"], gw.get("claimed_at") or now_str()),
+                        )
+                    conn.execute("DELETE FROM player_backups WHERE id = ?", (bid,))
 
             pool_row = conn.execute("SELECT * FROM global_pool WHERE id = 1").fetchone()
             pool = dict(pool_row) if pool_row else {}
@@ -127,6 +226,9 @@ def fetch_local(db_path: str, action: str = "status", extra: dict | None = None)
             history = [dict(r) for r in conn.execute(
                 "SELECT id, player_name, rarity, item_id, item_name, created_at FROM pull_history ORDER BY id DESC LIMIT 200"
             ).fetchall()]
+            backups = [dict(r) for r in conn.execute(
+                "SELECT id, player_id, player_name, total_pulls, fates, won_kfc, c6_count, archived_at FROM player_backups ORDER BY id DESC LIMIT 100"
+            ).fetchall()]
         conn.close()
         return {
             "pool": pool,
@@ -137,6 +239,7 @@ def fetch_local(db_path: str, action: str = "status", extra: dict | None = None)
             "c6Claims": c6,
             "blessings": blessings,
             "history": history,
+            "backups": backups,
         }, ""
     except Exception as exc:
         return None, f"读取本地数据库失败：{exc}"
@@ -195,8 +298,10 @@ def run_tui(stdscr, args):
     tab = 0
     scroll = 0
     selected_idx = 0
+    backup_idx = 0
     filter_idx = 0
-    confirm_mode = ""  # "" | "reset" | "add_all"
+    confirm_mode = ""  # "" | "reset" | "add_all" | "archive" | "restore"
+    confirm_target = None
     status_msg = ""
     last_fetch = 0.0
     data = None
@@ -224,10 +329,15 @@ def run_tui(stdscr, args):
         safe_addstr(stdscr, 1, 0, "─" * max(1, w - 1), curses.color_pair(3))
 
         players_list = (data.get("players") or []) if data else []
+        backups_list = (data.get("backups") or []) if data else []
         if players_list:
             selected_idx = max(0, min(selected_idx, len(players_list) - 1))
         else:
             selected_idx = 0
+        if backups_list:
+            backup_idx = max(0, min(backup_idx, len(backups_list) - 1))
+        else:
+            backup_idx = 0
 
         if err:
             safe_addstr(stdscr, 3, 2, f"错误：{err}", curses.color_pair(5) | curses.A_BOLD)
@@ -246,16 +356,18 @@ def run_tui(stdscr, args):
                 f"全群总抽数: {pool.get('total_pulls', 0)}   "
                 f"参与人数: {data.get('playerCount', 0)}   "
                 f"已出五星套数: {data.get('c6Count', 0)}   "
-                f"祝愿数: {data.get('donorCount', 0)}"
+                f"祝愿数: {data.get('donorCount', 0)}   "
+                f"已备份: {len(backups_list)}"
             )
             safe_addstr(stdscr, 2, 2, summary, curses.color_pair(3))
             safe_addstr(stdscr, 3, 2, f"疯狂星期四状态: {kfc_str}", kfc_attr)
 
             tx = 2
             for idx, label in enumerate(TABS):
+                lbl = f"{label}({len(backups_list)})" if idx == 4 and backups_list else label
                 attr = curses.color_pair(6) | curses.A_BOLD if idx == tab else curses.A_DIM
-                safe_addstr(stdscr, 5, tx, f" {label} ", attr)
-                tx += disp_width(label) + 4
+                safe_addstr(stdscr, 5, tx, f" {lbl} ", attr)
+                tx += disp_width(lbl) + 4
 
             if tab == 1:
                 safe_addstr(stdscr, 5, tx + 2, f"[筛选: {FILTERS[filter_idx][1]} (按 f 切换)]", curses.color_pair(3))
@@ -354,6 +466,33 @@ def run_tui(stdscr, args):
                     )
                     rows.append((line, 0))
 
+            elif tab == 4:
+                hdr = (
+                    pad_cell(" ", 2) + pad_cell("ID", 5) + pad_cell("旅行者", 16) +
+                    pad_cell("已抽", 6, "right") + pad_cell("余缘", 6, "right") +
+                    pad_cell("五星套", 7, "right") + pad_cell("中奖", 8) + pad_cell("备份时间", 22)
+                )
+                safe_addstr(stdscr, 7, 2, hdr, curses.A_BOLD | curses.color_pair(3))
+                for idx, b in enumerate(backups_list):
+                    is_sel = idx == backup_idx
+                    line = (
+                        pad_cell("▶" if is_sel else " ", 2) +
+                        pad_cell(str(b.get("id", "")), 5) +
+                        pad_cell(b.get("player_name", ""), 16) +
+                        pad_cell(str(b.get("total_pulls", 0)), 6, "right") +
+                        pad_cell(str(b.get("fates", 0)), 6, "right") +
+                        pad_cell(str(b.get("c6_count", 0)), 7, "right") +
+                        pad_cell("★是" if b.get("won_kfc") else "-", 8) +
+                        pad_cell(b.get("archived_at", ""), 22)
+                    )
+                    attr = (curses.color_pair(7) | curses.A_BOLD) if is_sel else 0
+                    rows.append((line, attr))
+
+                if backup_idx < scroll:
+                    scroll = backup_idx
+                elif backup_idx >= scroll + body_h:
+                    scroll = backup_idx - body_h + 1
+
             max_scroll = max(0, len(rows) - body_h)
             scroll = max(0, min(scroll, max_scroll))
             if not rows:
@@ -375,11 +514,25 @@ def run_tui(stdscr, args):
                 f"✦ 确认为全部 {len(players_list)} 名玩家各发放 +10 抽（纠缠之缘）？ [y] 确认 / [其他键] 取消",
                 curses.color_pair(1) | curses.A_BOLD,
             )
+        elif confirm_mode == "archive" and confirm_target:
+            safe_addstr(
+                stdscr, h - 1, 2,
+                f"⚠ 确认移除「{confirm_target.get('player_name')}」并自动备份？（将释放其卡池名额，可随时恢复） [y] 确认 / [其他键] 取消",
+                curses.color_pair(5) | curses.A_BOLD,
+            )
+        elif confirm_mode == "restore" and confirm_target:
+            safe_addstr(
+                stdscr, h - 1, 2,
+                f"✦ 确认恢复「{confirm_target.get('player_name')}」的备份数据到卡池？ [y] 确认 / [其他键] 取消",
+                curses.color_pair(4) | curses.A_BOLD,
+            )
         else:
             if tab == 0:
-                footer = "1-4/Tab切换 | ↑↓/jk选人 | +/a给选中+10抽 | A全员+10抽 | r刷新 | R重置 | q退出"
+                footer = "1-5/Tab切换 | ↑↓选人 | +/a+10抽 | A全员+10 | d移除(备份) | r刷新 | R重置 | q退出"
+            elif tab == 4:
+                footer = "1-5/Tab切换 | ↑↓选备份 | u/Enter恢复玩家 | r刷新 | q退出"
             else:
-                footer = "1-4/Tab切换 | ↑↓/jk滚动 | f筛选 | r刷新 | R重置本轮 | q退出"
+                footer = "1-5/Tab切换 | ↑↓/jk滚动 | f筛选 | r刷新 | R重置本轮 | q退出"
             if status_msg:
                 footer = f"{status_msg}   |   {footer}"
             safe_addstr(stdscr, h - 1, 2, footer, curses.A_DIM)
@@ -398,6 +551,7 @@ def run_tui(stdscr, args):
             else:
                 status_msg = "已取消重置"
             confirm_mode = ""
+            confirm_target = None
             continue
         elif confirm_mode == "add_all":
             if ch in (ord("y"), ord("Y")):
@@ -406,6 +560,27 @@ def run_tui(stdscr, args):
             else:
                 status_msg = "已取消全员发抽"
             confirm_mode = ""
+            confirm_target = None
+            continue
+        elif confirm_mode == "archive":
+            if ch in (ord("y"), ord("Y")) and confirm_target:
+                pname = confirm_target.get("player_name", "该玩家")
+                load(action="archive_player", extra={"playerId": confirm_target["player_id"]})
+                status_msg = f"已移除并备份「{pname}」（可在 5:已备份玩家 恢复）" if not err else "移除失败"
+            else:
+                status_msg = "已取消移除"
+            confirm_mode = ""
+            confirm_target = None
+            continue
+        elif confirm_mode == "restore":
+            if ch in (ord("y"), ord("Y")) and confirm_target:
+                pname = confirm_target.get("player_name", "该玩家")
+                load(action="restore_player", extra={"backupId": confirm_target["id"]})
+                status_msg = f"已恢复「{pname}」的数据" if not err else "恢复失败"
+            else:
+                status_msg = "已取消恢复"
+            confirm_mode = ""
+            confirm_target = None
             continue
 
         status_msg = ""
@@ -414,17 +589,21 @@ def run_tui(stdscr, args):
         elif ch == ord("\t"):
             tab = (tab + 1) % len(TABS)
             scroll = 0
-        elif ch in (ord("1"), ord("2"), ord("3"), ord("4")):
+        elif ch in (ord("1"), ord("2"), ord("3"), ord("4"), ord("5")):
             tab = ch - ord("1")
             scroll = 0
         elif ch in (curses.KEY_DOWN, ord("j")):
             if tab == 0 and players_list:
                 selected_idx = min(len(players_list) - 1, selected_idx + 1)
+            elif tab == 4 and backups_list:
+                backup_idx = min(len(backups_list) - 1, backup_idx + 1)
             else:
                 scroll += 1
         elif ch in (curses.KEY_UP, ord("k")):
             if tab == 0 and players_list:
                 selected_idx = max(0, selected_idx - 1)
+            elif tab == 4 and backups_list:
+                backup_idx = max(0, backup_idx - 1)
             else:
                 scroll = max(0, scroll - 1)
         elif tab == 0 and ch in (ord("+"), ord("="), ord("a")):
@@ -439,6 +618,18 @@ def run_tui(stdscr, args):
                 confirm_mode = "add_all"
             else:
                 status_msg = "当前暂无玩家"
+        elif tab == 0 and ch in (ord("d"), ord("x")):
+            if players_list:
+                confirm_target = players_list[selected_idx]
+                confirm_mode = "archive"
+            else:
+                status_msg = "当前暂无玩家"
+        elif tab == 4 and ch in (ord("u"), ord("U"), 10, 13, curses.KEY_ENTER):
+            if backups_list:
+                confirm_target = backups_list[backup_idx]
+                confirm_mode = "restore"
+            else:
+                status_msg = "当前暂无备份"
         elif ch == ord("f") and tab == 1:
             filter_idx = (filter_idx + 1) % len(FILTERS)
             scroll = 0

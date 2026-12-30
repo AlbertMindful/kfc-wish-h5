@@ -823,6 +823,97 @@ class WishHandler(BaseHTTPRequestHandler):
                         "UPDATE players SET fates = fates + ?, updated_at = ?",
                         (amt, now_str()),
                     )
+                elif action == "archive_player":
+                    pid = str(body.get("playerId", "")).strip()
+                    if not pid:
+                        return self.send_json({"error": "missing playerId"}, 400)
+                    p_row = conn.execute("SELECT * FROM players WHERE player_id = ?", (pid,)).fetchone()
+                    if not p_row:
+                        return self.send_json({"error": "player_not_found"}, 404)
+                    p_dict = dict(p_row)
+                    c6_rows = [dict(r) for r in conn.execute("SELECT * FROM c6_claims WHERE player_id = ?", (pid,)).fetchall()]
+                    b_row = conn.execute("SELECT * FROM support_blessings WHERE player_id = ?", (pid,)).fetchone()
+                    h_rows = [dict(r) for r in conn.execute(
+                        "SELECT player_id, player_name, rarity, item_id, item_name, created_at FROM pull_history WHERE player_id = ? ORDER BY id ASC",
+                        (pid,),
+                    ).fetchall()]
+                    pool_row = conn.execute("SELECT * FROM global_pool WHERE id = 1").fetchone()
+                    gold_win = None
+                    if pool_row and pool_row["gold_claimed"] == 1 and pool_row["winner_player_id"] == pid:
+                        gold_win = {
+                            "winner_name": pool_row["winner_name"],
+                            "winner_player_id": pool_row["winner_player_id"],
+                            "verify_code": pool_row["verify_code"],
+                            "claimed_at": pool_row["claimed_at"],
+                        }
+                    snap = {
+                        "player": p_dict,
+                        "c6Claims": c6_rows,
+                        "blessing": dict(b_row) if b_row else None,
+                        "history": h_rows,
+                        "goldWin": gold_win,
+                    }
+                    conn.execute(
+                        "INSERT INTO player_backups (player_id, player_name, total_pulls, fates, won_kfc, c6_count, snapshot_json, archived_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                        (pid, p_dict["player_name"], p_dict["total_pulls"], p_dict["fates"], 1 if gold_win else 0, len(c6_rows), json.dumps(snap, ensure_ascii=False), now_str()),
+                    )
+                    conn.execute("DELETE FROM pull_history WHERE player_id = ?", (pid,))
+                    conn.execute("DELETE FROM c6_claims WHERE player_id = ?", (pid,))
+                    conn.execute("DELETE FROM support_blessings WHERE player_id = ?", (pid,))
+                    conn.execute("DELETE FROM players WHERE player_id = ?", (pid,))
+                    if gold_win:
+                        conn.execute(
+                            "UPDATE global_pool SET total_pulls = MAX(0, total_pulls - ?), gold_claimed = 0, winner_name = NULL, winner_player_id = NULL, verify_code = NULL, claimed_at = NULL WHERE id = 1",
+                            (p_dict["total_pulls"] or 0,),
+                        )
+                    elif (p_dict["total_pulls"] or 0) > 0:
+                        conn.execute(
+                            "UPDATE global_pool SET total_pulls = MAX(0, total_pulls - ?) WHERE id = 1",
+                            (p_dict["total_pulls"] or 0,),
+                        )
+                elif action == "restore_player":
+                    bid = int(body.get("backupId", 0) or 0)
+                    if not bid:
+                        return self.send_json({"error": "missing backupId"}, 400)
+                    b_rec = conn.execute("SELECT * FROM player_backups WHERE id = ?", (bid,)).fetchone()
+                    if not b_rec:
+                        return self.send_json({"error": "backup_not_found"}, 404)
+                    snap = json.loads(b_rec["snapshot_json"])
+                    p = snap["player"]
+                    existing = conn.execute("SELECT total_pulls FROM players WHERE player_id = ?", (p["player_id"],)).fetchone()
+                    prev_pulls = existing["total_pulls"] if existing else 0
+                    conn.execute(
+                        "INSERT OR REPLACE INTO players (player_id, player_name, fates, total_pulls, nier_claimed, nier_declined, donated_support, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                        (p["player_id"], p["player_name"], p.get("fates", 10), p.get("total_pulls", 0), p.get("nier_claimed", 0), p.get("nier_declined", 0), p.get("donated_support", 0), p.get("updated_at") or now_str()),
+                    )
+                    for c in snap.get("c6Claims") or []:
+                        conn.execute(
+                            "INSERT OR IGNORE INTO c6_claims (char_key, player_id, player_name, claimed_at) VALUES (?, ?, ?, ?)",
+                            (c["char_key"], c["player_id"], c["player_name"], c.get("claimed_at") or now_str()),
+                        )
+                    if snap.get("blessing"):
+                        bl = snap["blessing"]
+                        conn.execute(
+                            "INSERT OR REPLACE INTO support_blessings (player_id, player_name, message, created_at) VALUES (?, ?, ?, ?)",
+                            (bl["player_id"], bl["player_name"], bl["message"], bl.get("created_at") or now_str()),
+                        )
+                    conn.execute("DELETE FROM pull_history WHERE player_id = ?", (p["player_id"],))
+                    for h in snap.get("history") or []:
+                        conn.execute(
+                            "INSERT INTO pull_history (player_id, player_name, rarity, item_id, item_name, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+                            (h["player_id"], h["player_name"], h["rarity"], h["item_id"], h["item_name"], h.get("created_at") or now_str()),
+                        )
+                    pulls_delta = (p.get("total_pulls", 0) or 0) - prev_pulls
+                    if pulls_delta != 0:
+                        conn.execute("UPDATE global_pool SET total_pulls = MAX(0, total_pulls + ?) WHERE id = 1", (pulls_delta,))
+                    if snap.get("goldWin"):
+                        gw = snap["goldWin"]
+                        conn.execute(
+                            "UPDATE global_pool SET gold_claimed = 1, winner_name = ?, winner_player_id = ?, verify_code = ?, claimed_at = ? WHERE id = 1 AND gold_claimed = 0",
+                            (gw["winner_name"], gw["winner_player_id"], gw["verify_code"], gw.get("claimed_at") or now_str()),
+                        )
+                    conn.execute("DELETE FROM player_backups WHERE id = ?", (bid,))
+
                 pool = dict(conn.execute("SELECT * FROM global_pool WHERE id = 1").fetchone())
                 p_cnt = conn.execute("SELECT COUNT(*) AS cnt FROM players").fetchone()["cnt"]
                 d_cnt = conn.execute("SELECT COUNT(*) AS cnt FROM support_blessings").fetchone()["cnt"]
@@ -847,6 +938,9 @@ class WishHandler(BaseHTTPRequestHandler):
                 history_list = [dict(r) for r in conn.execute(
                     "SELECT id, player_name, rarity, item_id, item_name, created_at FROM pull_history ORDER BY id DESC LIMIT 200"
                 ).fetchall()]
+                backups_list = [dict(r) for r in conn.execute(
+                    "SELECT id, player_id, player_name, total_pulls, fates, won_kfc, c6_count, archived_at FROM player_backups ORDER BY id DESC LIMIT 100"
+                ).fetchall()]
             return self.send_json({
                 "pool": pool,
                 "playerCount": p_cnt,
@@ -856,6 +950,7 @@ class WishHandler(BaseHTTPRequestHandler):
                 "c6Claims": c6_list,
                 "blessings": blessing_list,
                 "history": history_list,
+                "backups": backups_list,
             })
 
         if parsed.path == "/api/replay":
