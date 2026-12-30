@@ -1410,43 +1410,43 @@
       .cur-capsule img { width: 17px; height: 17px; }
       .icon-btn { width: 28px; height: 28px; }
 
-      .main-area { padding: 0; min-height: 0; }
+      .main-area { padding: 0; min-height: 0; display: flex; align-items: center; justify-content: center; }
       .gi-banner-poster {
-        min-height: 0; height: calc(100dvh - 102px); max-height: 290px;
-        width: auto; max-width: calc(100vw - 44px); aspect-ratio: 2.02 / 1;
+        min-height: 0; height: calc(100dvh - 88px); max-height: 300px;
+        width: auto; max-width: calc(100vw - 36px); aspect-ratio: 2.08 / 1;
         border-radius: 8px;
       }
       .banner-scrim {
-        width: 60%;
-        background: linear-gradient(90deg, rgba(251,249,243,0.94) 0%, rgba(251,249,243,0.62) 56%, transparent 100%);
+        width: 64%;
+        background: linear-gradient(90deg, rgba(251,249,243,0.95) 0%, rgba(251,249,243,0.68) 58%, transparent 100%);
       }
-      .ribbon-wrap { padding-top: 8px; }
-      .ribbon { padding: 3px 12px 3px 10px; font-size: 10px; }
-      .banner-mid { padding: 0 20px; max-width: 56%; }
-      .banner-title { font-size: clamp(20px, 6vh, 30px); margin-bottom: 6px; }
-      .banner-rule { gap: 3px; padding-left: 8px; border-left-width: 2.5px; }
-      .banner-rule-head { font-size: 12px; }
-      .banner-rule-strip { font-size: 10px; padding: 2px 8px; }
-      .banner-rule-sub { font-size: 10px; line-height: 1.38; }
-      .banner-foot { padding: 0 20px 10px; gap: 8px; }
-      .banner-foot-left { gap: 4px; }
-      .countdown-label { font-size: 9.5px; margin-bottom: 0; }
-      .countdown-val { font-size: 11.5px; }
-      .gi-banner-details-btn { padding: 2px 14px; font-size: 11px; border-width: 2px; }
-      .plate { padding: 0 4px; }
-      .plate__name { font-size: clamp(16px, 4.5vh, 22px); }
-      .plate__up { font-size: 10px; padding: 1px 4px; }
-      .plate__stars { font-size: 11px; margin-top: 1px; }
-      .plate__sub { font-size: 9.5px; padding: 1px 7px; margin-top: 2px; }
+      .ribbon-wrap { padding-top: clamp(4px, 1.8dvh, 8px); }
+      .ribbon { padding: 2px 11px 2px 9px; font-size: clamp(9px, 2.7dvh, 10.5px); }
+      .banner-mid { padding: 0 16px; max-width: 62%; flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; justify-content: center; }
+      .banner-title { font-size: clamp(17px, 6.2dvh, 28px); line-height: 1.08; margin-bottom: clamp(2px, 1dvh, 5px); }
+      .banner-rule { gap: clamp(2px, 0.7dvh, 3px); padding-left: 7px; border-left-width: 2.5px; }
+      .banner-rule-head { font-size: clamp(10.5px, 3.2dvh, 12px); line-height: 1.2; }
+      .banner-rule-strip { font-size: clamp(9px, 2.6dvh, 10px); line-height: 1.2; padding: 2px 7px; white-space: nowrap; }
+      .banner-rule-sub { font-size: clamp(8.5px, 2.4dvh, 9.8px); line-height: 1.28; }
+      .banner-foot { padding: 0 16px clamp(5px, 1.8dvh, 10px); gap: 6px; align-items: flex-end; }
+      .banner-foot-left { gap: 2px; line-height: 1.15; }
+      .countdown-label { font-size: clamp(8.5px, 2.3dvh, 9.5px); line-height: 1.1; margin-bottom: 0; }
+      .countdown-val { font-size: clamp(10px, 2.9dvh, 11.5px); line-height: 1.15; white-space: nowrap; }
+      .gi-banner-details-btn { padding: 2px 12px; font-size: 10.5px; border-width: 2px; }
+      .plate { padding: 0 2px; }
+      .plate__name { font-size: clamp(14px, 4.4dvh, 21px); }
+      .plate__up { font-size: 9.5px; padding: 1px 4px; }
+      .plate__stars { font-size: 10.5px; margin-top: 1px; }
+      .plate__sub { font-size: 9px; padding: 1px 6px; margin-top: 1px; }
 
-      .footer-bar { flex-direction: row; flex-wrap: nowrap; align-items: center; justify-content: space-between; gap: 8px; padding-bottom: 0; }
-      .footer-left, .footer-right { width: auto; flex-wrap: nowrap; gap: 7px; justify-content: flex-start; }
-      .gi-pill { padding: 3px 14px; font-size: 12px; border-width: 2px; }
-      .gi-wish-btn { width: clamp(134px, 21vw, 174px); max-width: none; }
-      .gi-wish-btn__top { font-size: 12.5px; }
-      .gi-wish-btn__bot { font-size: 11px; gap: 3px; }
-      .gi-wish-btn__bot img { width: 14px; height: 14px; }
-      .uid-watermark { position: absolute; right: 2px; bottom: -2px; font-size: 9px; margin-top: 0; }
+      .footer-bar { flex-direction: row; flex-wrap: nowrap; align-items: center; justify-content: space-between; gap: 8px; padding-bottom: 10px; }
+      .footer-left, .footer-right { width: auto; flex-wrap: nowrap; gap: 6px; justify-content: flex-start; }
+      .gi-pill { padding: 3px 13px; font-size: 11.5px; border-width: 2px; }
+      .gi-wish-btn { width: clamp(130px, 21vw, 170px); max-width: none; }
+      .gi-wish-btn__top { font-size: 12px; }
+      .gi-wish-btn__bot { font-size: 10.5px; gap: 3px; }
+      .gi-wish-btn__bot img { width: 13px; height: 13px; }
+      .uid-watermark { position: fixed; right: max(12px, env(safe-area-inset-right)); bottom: max(1px, env(safe-area-inset-bottom)); font-size: 8.5px; line-height: 1; margin-top: 0; opacity: 0.72; }
 
       .skip-btn { font-size: 0.95rem; top: 8px; right: max(14px, env(safe-area-inset-right)); }
 
@@ -1544,6 +1544,15 @@
       .nier-choices { gap: 7px; }
       .nier-btn { padding: 8px 14px; font-size: 13px; }
       .toast { top: 12px; font-size: 11.5px; padding: 6px 14px; }
+    }
+
+    @media (orientation: landscape) and (max-height: 340px) {
+      .gi-banner-poster { height: calc(100dvh - 80px); aspect-ratio: 2.25 / 1; }
+      .banner-rule-sub { display: none; }
+      .banner-title { font-size: clamp(16px, 6.8dvh, 22px); margin-bottom: 2px; }
+      .banner-foot { padding: 0 14px 4px; }
+      .footer-bar { padding-bottom: 8px; }
+      .ten-wishlist, .ten-shadows { height: min(64dvh, 220px); }
     }
 
     /* ===== Full-Screen Startup Asset Preload Overlay ===== */
