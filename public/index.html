@@ -111,13 +111,6 @@
     }
     .cur-capsule:hover { background: rgba(24, 28, 40, 0.78); border-color: rgba(255,232,168,0.68); transform: translateY(-1px); }
     .icon-btn { width: 34px; height: 34px; padding: 0; justify-content: center; }
-    .bgm-lock-btn { gap: 5px; padding: 4px 11px; font-size: 12px; white-space: nowrap; }
-    .bgm-lock-btn.is-active {
-      background: rgba(62, 50, 28, 0.86);
-      border-color: rgba(242, 206, 126, 0.85);
-      color: #ffe8a8;
-    }
-    .bgm-lock-btn svg { flex: none; }
 
     /* Center Banner */
     .main-area { flex: 1; display: flex; align-items: center; justify-content: center; padding: 6px 0; }
@@ -1485,7 +1478,6 @@
       .cur-capsule { padding: 3px 11px 3px 8px; font-size: 12px; gap: 5px; }
       .cur-capsule img { width: 17px; height: 17px; }
       .icon-btn { width: 28px; height: 28px; }
-      .bgm-lock-btn { padding: 3px 8px; font-size: 11px; gap: 3px; }
 
       .main-area { padding: 0; min-height: 0; display: flex; align-items: center; justify-content: center; }
       .gi-banner-poster {
@@ -1817,7 +1809,6 @@
   <canvas id="bgCanvas"></canvas>
   <audio id="clickAudio" preload="auto" src="assets/button.mp3"></audio>
   <audio id="bgmAudio" loop preload="auto" src="assets/gi/sfx/wish-backsound.ogg"></audio>
-  <audio id="nierBgmAudio" loop preload="auto" src="assets/nier-weight-of-the-world.m4a"></audio>
 
   <div class="screen">
     <header class="topbar">
@@ -1835,11 +1826,6 @@
           <img src="assets/gi/ui/intertwined-fate.webp" width="21" height="21" alt="纠缠之缘" style="display:block;object-fit:contain;" />
           <strong id="fateCount">--</strong>
         </div>
-        <button id="btnNierBgmToggle" type="button" class="cur-capsule bgm-lock-btn" aria-pressed="false" title="点击后永远只播放原神背景音乐">
-          <svg id="iconBgmLockOff" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
-          <svg id="iconBgmLockOn" class="hidden" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/><line x1="3" y1="3" x2="21" y2="21"/></svg>
-          <span id="bgmLockLabel">仅原神BGM</span>
-        </button>
         <button id="btnMute" type="button" class="cur-capsule icon-btn" title="音效">
           <svg id="iconSoundOn" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
           <svg id="iconSoundOff" class="hidden" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 5L6 9H2v6h4l5 4V5z"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
@@ -2420,9 +2406,6 @@
       let activeShowZoom = 1;
       let lastShotDataUrl = '';
       let muted = false;
-      let disableNierBgm = false;
-      let nierBgmSuspendedByToggle = false;
-      let nierBgmResumeTime = 0;
       let isPulling = false;
       let epiloguePrompted = false;
 
@@ -2455,20 +2438,14 @@
             hasSavedNickname = true;
           }
           muted = false;
-          disableNierBgm = localStorage.getItem('kfc_wish_disable_nier_bgm') === '1';
         } catch (_) {
           playerId = 'p_' + Math.random().toString(36).slice(2, 10);
         }
         document.getElementById('uidWatermark').textContent = 'UID: ' + computeNumericUid(playerId);
-        if (typeof updateNierBgmToggleUI === 'function') updateNierBgmToggleUI();
       }
 
       const clickAudioEl = document.getElementById('clickAudio');
       const bgmAudioEl = document.getElementById('bgmAudio');
-      const nierBgmAudioEl = document.getElementById('nierBgmAudio');
-      let nierBgmActive = false;
-      let nierBgmFadeTimer = null;
-      let nierBgmUnlocked = false;
       let quoteSilenceActive = false;
       const audioFadeState = new WeakMap();
 
@@ -2559,185 +2536,15 @@
         } catch (_) {}
       }
 
-      function unlockNierBgm() {
-        if (disableNierBgm || nierBgmUnlocked || !nierBgmAudioEl || nierBgmActive) return;
-        try {
-          if (nierBgmAudioEl.readyState === 0) nierBgmAudioEl.load();
-          const prevMuted = nierBgmAudioEl.muted;
-          nierBgmAudioEl.muted = true;
-          const p = nierBgmAudioEl.play();
-          if (p && typeof p.then === 'function') {
-            p.then(() => {
-              if (!nierBgmActive) {
-                try {
-                  nierBgmAudioEl.pause();
-                  nierBgmAudioEl.currentTime = 0;
-                } catch (_) {}
-              }
-              nierBgmAudioEl.muted = prevMuted;
-              nierBgmUnlocked = true;
-            }).catch(() => {
-              nierBgmAudioEl.muted = prevMuted;
-            });
-          } else {
-            if (!nierBgmActive) {
-              nierBgmAudioEl.pause();
-              nierBgmAudioEl.currentTime = 0;
-            }
-            nierBgmAudioEl.muted = prevMuted;
-            nierBgmUnlocked = true;
-          }
-        } catch (_) {}
-      }
-
-      function startNierBgm(opts = {}) {
-        if (!nierBgmAudioEl) return;
-        const immediate = !!(opts && opts.immediate);
-        const resume = !!(opts && opts.resume);
-        if (disableNierBgm) {
-          nierBgmActive = false;
-          cancelAudioFade(nierBgmAudioEl);
-          try {
-            if (!nierBgmAudioEl.paused) {
-              if (!nierBgmSuspendedByToggle) nierBgmAudioEl.currentTime = 0;
-              nierBgmAudioEl.pause();
-            }
-          } catch (_) {}
-          syncBgmState(false);
-          return;
-        }
-        if (nierBgmFadeTimer) { clearInterval(nierBgmFadeTimer); nierBgmFadeTimer = null; }
-        const alreadyActive = nierBgmActive;
-        nierBgmActive = true;
-        if (bgmAudioEl && !bgmAudioEl.paused && !muted && !quoteSilenceActive) {
-          // 原背景音乐淡出退场；支援场景更利落切入
-          fadeAudioTo(bgmAudioEl, 0, immediate ? 600 : 1800, {
-            easing: 'sineInOut',
-            shouldCancel: () => !nierBgmActive || muted || quoteSilenceActive,
-            onDone: () => { if (nierBgmActive) { try { bgmAudioEl.pause(); } catch (_) {} } }
-          });
-        } else if (bgmAudioEl) {
-          cancelAudioFade(bgmAudioEl);
-          try { bgmAudioEl.pause(); } catch (_) {}
-        }
-        if (muted || quoteSilenceActive) return;
-        const targetVol = 0.55;
-        if (alreadyActive && !nierBgmAudioEl.paused) {
-          if (immediate && nierBgmAudioEl.volume < 0.48) {
-            fadeAudioTo(nierBgmAudioEl, targetVol, 800, {
-              easing: 'cubicOut',
-              shouldCancel: () => !nierBgmActive || muted || quoteSilenceActive
-            });
-          }
-          return;
-        }
-        try {
-          if (nierBgmAudioEl.readyState === 0) nierBgmAudioEl.load();
-          nierBgmAudioEl.muted = false;
-          if (resume) {
-            if (nierBgmResumeTime > 0 && isFinite(nierBgmResumeTime)) {
-              const dur = isFinite(nierBgmAudioEl.duration) && nierBgmAudioEl.duration > 0 ? nierBgmAudioEl.duration : nierBgmResumeTime + 1;
-              nierBgmAudioEl.currentTime = Math.min(nierBgmResumeTime, Math.max(0, dur - 0.1));
-            }
-          } else if (!alreadyActive) {
-            nierBgmAudioEl.currentTime = 0;
-          }
-          const startVol = immediate ? 0.24 : ((alreadyActive || resume) ? 0.04 : 0.03);
-          const fadeMs = immediate ? 1200 : ((alreadyActive || resume) ? 2000 : 2800);
-          nierBgmAudioEl.volume = startVol;
-          const p = nierBgmAudioEl.play();
-          if (p && typeof p.then === 'function') {
-            p.then(() => { nierBgmUnlocked = true; }).catch(() => {});
-          }
-          fadeAudioTo(nierBgmAudioEl, targetVol, fadeMs, {
-            from: startVol,
-            easing: 'cubicOut',
-            shouldCancel: () => !nierBgmActive || muted || quoteSilenceActive
-          });
-        } catch (_) {}
-      }
-
-      function stopNierBgm(fadeMs = 3200, opts = {}) {
-        const keepPosition = !!(opts && opts.keepPosition);
-        if (!nierBgmActive && (!nierBgmAudioEl || nierBgmAudioEl.paused)) return;
-        nierBgmActive = false;
-        if (nierBgmFadeTimer) { clearInterval(nierBgmFadeTimer); nierBgmFadeTimer = null; }
-        if (!nierBgmAudioEl || nierBgmAudioEl.paused || muted) {
-          cancelAudioFade(nierBgmAudioEl);
-          try {
-            if (nierBgmAudioEl) {
-              if (keepPosition) nierBgmResumeTime = Math.max(0, nierBgmAudioEl.currentTime || 0);
-              nierBgmAudioEl.pause();
-              if (!keepPosition) nierBgmAudioEl.currentTime = 0;
-            }
-          } catch (_) {}
-          syncBgmState(false);
-          return;
-        }
-        const dur = Math.max(2600, fadeMs);
-        fadeAudioTo(nierBgmAudioEl, 0, dur, {
-          easing: 'sineInOut',
-          shouldCancel: () => nierBgmActive,
-          onDone: () => {
-            if (nierBgmActive) return;
-            try {
-              if (keepPosition) nierBgmResumeTime = Math.max(0, nierBgmAudioEl.currentTime || 0);
-              nierBgmAudioEl.pause();
-              if (!keepPosition) nierBgmAudioEl.currentTime = 0;
-            } catch (_) {}
-            syncBgmState(false);
-          }
-        });
-      }
+      function unlockNierBgm() {}
+      function startNierBgm() {}
+      function stopNierBgm() {}
 
       function syncBgmState(duck) {
         if (quoteSilenceActive) {
           // 出打字机台词时保持突然寂静的演出感：立刻停掉并取消淡入淡出
           cancelAudioFade(bgmAudioEl);
-          cancelAudioFade(nierBgmAudioEl);
           if (bgmAudioEl) { try { bgmAudioEl.pause(); } catch (_) {} }
-          if (nierBgmAudioEl) { try { nierBgmAudioEl.pause(); } catch (_) {} }
-          return;
-        }
-        if (disableNierBgm && nierBgmAudioEl) {
-          nierBgmActive = false;
-          if (!nierBgmAudioEl.paused) {
-            cancelAudioFade(nierBgmAudioEl);
-            try {
-              if (nierBgmSuspendedByToggle) nierBgmResumeTime = Math.max(0, nierBgmAudioEl.currentTime || 0);
-              nierBgmAudioEl.pause();
-              if (!nierBgmSuspendedByToggle) nierBgmAudioEl.currentTime = 0;
-            } catch (_) {}
-          }
-        }
-        if (nierBgmActive && nierBgmAudioEl) {
-          if (bgmAudioEl && !bgmAudioEl.paused) {
-            fadeAudioTo(bgmAudioEl, 0, 1200, {
-              easing: 'sineInOut',
-              shouldCancel: () => !nierBgmActive || muted || quoteSilenceActive,
-              onDone: () => { if (nierBgmActive) { try { bgmAudioEl.pause(); } catch (_) {} } }
-            });
-          }
-          if (muted) {
-            cancelAudioFade(nierBgmAudioEl);
-            try { nierBgmAudioEl.pause(); } catch (_) {}
-            return;
-          }
-          const targetVol = duck ? 0.42 : 0.55;
-          if (nierBgmAudioEl.paused) {
-            nierBgmAudioEl.volume = 0.02;
-            nierBgmAudioEl.play().catch(() => {});
-            fadeAudioTo(nierBgmAudioEl, targetVol, 2200, {
-              from: 0.02,
-              easing: 'cubicOut',
-              shouldCancel: () => !nierBgmActive || muted || quoteSilenceActive
-            });
-          } else {
-            fadeAudioTo(nierBgmAudioEl, targetVol, duck ? 900 : 1400, {
-              easing: 'sineInOut',
-              shouldCancel: () => !nierBgmActive || muted || quoteSilenceActive
-            });
-          }
           return;
         }
         if (!bgmAudioEl) return;
@@ -2753,34 +2560,22 @@
           fadeAudioTo(bgmAudioEl, targetVol, 2400, {
             from: 0.01,
             easing: 'cubicOut',
-            shouldCancel: () => nierBgmActive || muted || quoteSilenceActive
+            shouldCancel: () => muted || quoteSilenceActive
           });
         } else if (!bgmAudioEl.paused) {
           fadeAudioTo(bgmAudioEl, targetVol, duck ? 900 : 1400, {
             easing: 'sineInOut',
-            shouldCancel: () => nierBgmActive || muted || quoteSilenceActive
+            shouldCancel: () => muted || quoteSilenceActive
           });
         }
       }
 
       function ensureBgmStarted() {
-        unlockNierBgm();
-        if (bgmStarted) {
-          if (!disableNierBgm && nierBgmActive && !muted && !quoteSilenceActive && nierBgmAudioEl && nierBgmAudioEl.paused) {
-            startNierBgm();
-          }
-          return;
-        }
+        if (bgmStarted) return;
         bgmStarted = true;
         syncBgmState(false);
       }
       document.addEventListener('pointerdown', ensureBgmStarted, { once: true });
-      document.addEventListener('pointerdown', () => {
-        if (!nierBgmUnlocked) unlockNierBgm();
-        if (!disableNierBgm && nierBgmActive && !muted && !quoteSilenceActive && nierBgmAudioEl && nierBgmAudioEl.paused) {
-          startNierBgm();
-        }
-      }, { passive: true });
 
       function playClickChime() {
         ensureBgmStarted();
@@ -3162,9 +2957,6 @@
       const nierOverlayEl = document.getElementById('nierOverlay');
       if (nierOverlayEl) {
         nierOverlayEl.addEventListener('pointerdown', () => {
-          if (nierBgmActive && !muted && nierBgmAudioEl && nierBgmAudioEl.paused) {
-            nierBgmAudioEl.play().catch(() => {});
-          }
         }, { passive: true });
       }
 
@@ -3194,8 +2986,6 @@
         document.getElementById('nierOverlay').classList.add('hidden');
         // 持续播放到最后一次救援及其十连/尾声结束为止；中途放弃或全部抽完关闭时淡出切回原BGM
         if (fates === 0 && (nierDeclined || !canRequestRescue())) {
-          nierBgmSuspendedByToggle = false;
-          nierBgmResumeTime = 0;
           stopNierBgm(3200);
         }
       }
@@ -3516,8 +3306,6 @@ function renderNierQuestionStep() {
           epiloguePrompted = true;
           syncBgmState(false);
           setTimeout(() => openDonateTerminal('', null), 300);
-        } else if (nierBgmActive && fates === 0) {
-          stopNierBgm(3200);
         } else {
           syncBgmState(false);
         }
@@ -4111,7 +3899,6 @@ function renderNierQuestionStep() {
         }
         // 出打字机动画和展示文字期间完全静音，营造突然寂静的演出感
         quoteSilenceActive = true;
-        if (nierBgmFadeTimer) { clearInterval(nierBgmFadeTimer); nierBgmFadeTimer = null; }
         syncBgmState(false);
         const ov = document.getElementById('quoteIntroOverlay');
         const tx = document.getElementById('quoteIntroText');
@@ -5192,50 +4979,6 @@ function renderNierQuestionStep() {
         syncBgmState(false);
         renderMainUI();
       });
-      function updateNierBgmToggleUI() {
-        const btn = document.getElementById('btnNierBgmToggle');
-        if (!btn) return;
-        const offIcon = document.getElementById('iconBgmLockOff');
-        const onIcon = document.getElementById('iconBgmLockOn');
-        const lbl = document.getElementById('bgmLockLabel');
-        btn.classList.toggle('is-active', disableNierBgm);
-        btn.setAttribute('aria-pressed', disableNierBgm ? 'true' : 'false');
-        btn.title = disableNierBgm
-          ? '已开启：永远只播放原神背景音乐（再次点击恢复）'
-          : '点击后永远只播放原神背景音乐';
-        if (offIcon) offIcon.classList.toggle('hidden', disableNierBgm);
-        if (onIcon) onIcon.classList.toggle('hidden', !disableNierBgm);
-        if (lbl) lbl.textContent = disableNierBgm ? '已锁原神BGM' : '仅原神BGM';
-      }
-      const btnNierBgmToggleEl = document.getElementById('btnNierBgmToggle');
-      if (btnNierBgmToggleEl) {
-        btnNierBgmToggleEl.addEventListener('click', () => {
-          disableNierBgm = !disableNierBgm;
-          try { localStorage.setItem('kfc_wish_disable_nier_bgm', disableNierBgm ? '1' : '0'); } catch (_) {}
-          updateNierBgmToggleUI();
-          if (disableNierBgm) {
-            if (nierBgmActive || (nierBgmAudioEl && !nierBgmAudioEl.paused)) {
-              nierBgmSuspendedByToggle = true;
-              if (nierBgmAudioEl) nierBgmResumeTime = Math.max(0, nierBgmAudioEl.currentTime || 0);
-              stopNierBgm(2600, { keepPosition: true });
-            } else {
-              syncBgmState(false);
-            }
-            showToast('已设为永远只播放原神背景音乐');
-          } else {
-            if (nierBgmSuspendedByToggle && fates > 0) {
-              nierBgmSuspendedByToggle = false;
-              startNierBgm({ resume: true });
-              showToast('已恢复默认音乐并接着播放');
-            } else {
-              nierBgmSuspendedByToggle = false;
-              nierBgmResumeTime = 0;
-              showToast('已恢复默认背景音乐');
-            }
-          }
-        });
-      }
-      updateNierBgmToggleUI();
       document.getElementById('btnAdmin').addEventListener('click', () => {
         document.getElementById('adminModal').classList.remove('hidden');
         callAdmin('status');
