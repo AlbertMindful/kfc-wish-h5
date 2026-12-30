@@ -4854,10 +4854,6 @@ function renderNierQuestionStep() {
         ctx.fillStyle = '#f7cf33';
         ctx.font = '24px sans-serif';
         ctx.fillText('★'.repeat(activeShowItem.rarity), 134, H - 82);
-        ctx.fillStyle = 'rgba(255,255,255,0.82)';
-        ctx.font = '18px GenshinZH, sans-serif';
-        ctx.textAlign = 'right';
-        ctx.fillText('祈愿 · 疯狂星期四', W - 28, H - 22);
         ctx.restore();
         lastShotDataUrl = canvas.toDataURL('image/png');
         loadingEl.classList.add('hidden');
