@@ -798,6 +798,23 @@ class WishHandler(BaseHTTPRequestHandler):
                     conn.execute("DELETE FROM c6_claims")
                     conn.execute("DELETE FROM support_blessings")
                     conn.execute("DELETE FROM pull_history")
+                elif action == "add_fates":
+                    pid = str(body.get("playerId", "")).strip()
+                    raw_amt = int(body.get("amount", 10) or 10)
+                    amt = max(10, round(raw_amt / 10) * 10)
+                    if not pid:
+                        return self.send_json({"error": "missing playerId"}, 400)
+                    conn.execute(
+                        "UPDATE players SET fates = fates + ?, updated_at = ? WHERE player_id = ?",
+                        (amt, now_str(), pid),
+                    )
+                elif action == "add_fates_all":
+                    raw_amt = int(body.get("amount", 10) or 10)
+                    amt = max(10, round(raw_amt / 10) * 10)
+                    conn.execute(
+                        "UPDATE players SET fates = fates + ?, updated_at = ?",
+                        (amt, now_str()),
+                    )
                 pool = dict(conn.execute("SELECT * FROM global_pool WHERE id = 1").fetchone())
                 p_cnt = conn.execute("SELECT COUNT(*) AS cnt FROM players").fetchone()["cnt"]
                 d_cnt = conn.execute("SELECT COUNT(*) AS cnt FROM support_blessings").fetchone()["cnt"]

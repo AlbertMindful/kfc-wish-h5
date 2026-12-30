@@ -27,6 +27,22 @@ export async function onRequestPost({ request, env }) {
     await env.DB.prepare(`DELETE FROM c6_claims`).run();
     await env.DB.prepare(`DELETE FROM support_blessings`).run();
     await env.DB.prepare(`DELETE FROM pull_history`).run();
+  } else if (action === 'add_fates') {
+    const pid = String(body.playerId || '').trim();
+    const rawAmount = Number(body.amount || 10);
+    const amount = Math.max(10, Math.round(rawAmount / 10) * 10);
+    if (!pid) {
+      return jsonResponse({ error: 'missing playerId' }, 400);
+    }
+    await env.DB.prepare(
+      `UPDATE players SET fates = fates + ?, updated_at = datetime('now', '+8 hours') WHERE player_id = ?`
+    ).bind(amount, pid).run();
+  } else if (action === 'add_fates_all') {
+    const rawAmount = Number(body.amount || 10);
+    const amount = Math.max(10, Math.round(rawAmount / 10) * 10);
+    await env.DB.prepare(
+      `UPDATE players SET fates = fates + ?, updated_at = datetime('now', '+8 hours')`
+    ).bind(amount).run();
   }
 
   const pool = await env.DB.prepare(`SELECT * FROM global_pool WHERE id = 1`).first();

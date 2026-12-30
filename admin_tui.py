@@ -6,11 +6,13 @@
   1. 直连本地 SQLite 数据库（默认）：
      python3 admin_tui.py
   2. 连接本地或已部署服务的后台接口：
-     python3 admin_tui.py --url <你的站点地址> --key kfc-admin-2026
+     python3 admin_tui.py --url https://kfc-wish-h5.pages.dev --key kfc-admin-2026
 
 快捷键：
   1 / 2 / 3 / 4 或 Tab : 切换视图（玩家总览 / 抽卡记录 / 五星认领 / 祝愿队列）
-  ↑ / ↓ 或 j / k       : 上下滚动
+  ↑ / ↓ 或 j / k       : 在玩家总览中选人；在其他视图中上下滚动
+  + / = / a            : 给当前选中的玩家 +10 抽（玩家总览页）
+  A                    : 给全员各 +10 抽（需按 y 确认，玩家总览页）
   f                    : 在抽卡记录页切换星级筛选（全部 / 仅5★ / 4★及以上）
   r                    : 立即刷新（默认每 2 秒自动刷新）
   R                    : 重置本轮卡池（需按 y 确认）
@@ -18,6 +20,7 @@
 """
 import argparse
 import curses
+import datetime
 import json
 import os
 import random
@@ -33,6 +36,14 @@ DEFAULT_KEY = os.environ.get("ADMIN_KEY", "kfc-admin-2026")
 
 TABS = ["1:玩家总览", "2:抽卡记录", "3:五星认领", "4:祝愿队列"]
 FILTERS = [("all", "全部"), ("5", "仅5★"), ("4+", "4★+")]
+BROWSER_UA = (
+    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
+    "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+)
+
+
+def now_str() -> str:
+    return datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
 
 def disp_width(s: str) -> int:
@@ -60,9 +71,10 @@ def pad_cell(s: str, width: int, align: str = "left") -> str:
     return (" " * pad + text) if align == "right" else (text + " " * pad)
 
 
-def fetch_local(db_path: str, action: str = "status"):
+def fetch_local(db_path: str, action: str = "status", extra: dict | None = None):
     if not os.path.exists(db_path):
         return None, f"未找到数据库：{db_path}（请先启动 server_local.py）"
+    extra = extra or {}
     try:
         conn = sqlite3.connect(db_path, timeout=5)
         conn.row_factory = sqlite3.Row
@@ -78,6 +90,20 @@ def fetch_local(db_path: str, action: str = "status"):
                 conn.execute("DELETE FROM c6_claims")
                 conn.execute("DELETE FROM support_blessings")
                 conn.execute("DELETE FROM pull_history")
+            elif action == "add_fates":
+                pid = str(extra.get("playerId", "")).strip()
+                amt = max(10, round(int(extra.get("amount", 10)) / 10) * 10)
+                if pid:
+                    conn.execute(
+                        "UPDATE players SET fates = fates + ?, updated_at = ? WHERE player_id = ?",
+                        (amt, now_str(), pid),
+                    )
+            elif action == "add_fates_all":
+                amt = max(10, round(int(extra.get("amount", 10)) / 10) * 10)
+                conn.execute(
+                    "UPDATE players SET fates = fates + ?, updated_at = ?",
+                    (amt, now_str()),
+                )
 
             pool_row = conn.execute("SELECT * FROM global_pool WHERE id = 1").fetchone()
             pool = dict(pool_row) if pool_row else {}
@@ -116,20 +142,27 @@ def fetch_local(db_path: str, action: str = "status"):
         return None, f"读取本地数据库失败：{exc}"
 
 
-def fetch_remote(url: str, key: str, action: str = "status"):
+def fetch_remote(url: str, key: str, action: str = "status", extra: dict | None = None):
     endpoint = url.rstrip("/") + "/api/admin"
-    payload = json.dumps({"key": key, "action": action}).encode("utf-8")
+    body = {"key": key, "action": action}
+    if extra:
+        body.update(extra)
+    payload = json.dumps(body).encode("utf-8")
     req = urllib.request.Request(
         endpoint,
         data=payload,
-        headers={"Content-Type": "application/json"},
+        headers={
+            "Content-Type": "application/json",
+            "Accept": "application/json",
+            "User-Agent": BROWSER_UA,
+        },
         method="POST",
     )
     try:
-        with urllib.request.urlopen(req, timeout=8) as resp:
+        with urllib.request.urlopen(req, timeout=10) as resp:
             return json.loads(resp.read().decode("utf-8")), ""
     except urllib.error.HTTPError as exc:
-        return None, f"远程接口错误 HTTP {exc.code}（请检查 --key 是否正确）"
+        return None, f"远程接口错误 HTTP {exc.code}（请检查 --key 或网络设置）"
     except Exception as exc:
         return None, f"连接远程后台失败：{exc}"
 
@@ -157,29 +190,31 @@ def run_tui(stdscr, args):
     curses.init_pair(4, curses.COLOR_GREEN, -1)
     curses.init_pair(5, curses.COLOR_RED, -1)
     curses.init_pair(6, curses.COLOR_BLACK, curses.COLOR_YELLOW)
+    curses.init_pair(7, curses.COLOR_BLACK, curses.COLOR_CYAN)
 
     tab = 0
     scroll = 0
+    selected_idx = 0
     filter_idx = 0
-    confirm_reset = False
+    confirm_mode = ""  # "" | "reset" | "add_all"
     status_msg = ""
     last_fetch = 0.0
     data = None
     err = ""
 
-    def load(action="status"):
+    def load(action="status", extra=None):
         nonlocal data, err, last_fetch
         if args.url:
-            data, err = fetch_remote(args.url, args.key, action=action)
+            data, err = fetch_remote(args.url, args.key, action=action, extra=extra)
         else:
-            data, err = fetch_local(args.db, action=action)
+            data, err = fetch_local(args.db, action=action, extra=extra)
         last_fetch = time.time()
 
     load()
 
     while True:
         now = time.time()
-        if now - last_fetch >= 2.0 and not confirm_reset:
+        if now - last_fetch >= 2.0 and not confirm_mode:
             load()
 
         stdscr.erase()
@@ -187,6 +222,12 @@ def run_tui(stdscr, args):
         source_lbl = f"远程: {args.url}" if args.url else f"本地: {os.path.basename(args.db)}"
         safe_addstr(stdscr, 0, 1, f"✦ 疯狂星期四祈愿 · TUI 管理看板   [{source_lbl}]", curses.color_pair(1) | curses.A_BOLD)
         safe_addstr(stdscr, 1, 0, "─" * max(1, w - 1), curses.color_pair(3))
+
+        players_list = (data.get("players") or []) if data else []
+        if players_list:
+            selected_idx = max(0, min(selected_idx, len(players_list) - 1))
+        else:
+            selected_idx = 0
 
         if err:
             safe_addstr(stdscr, 3, 2, f"错误：{err}", curses.color_pair(5) | curses.A_BOLD)
@@ -227,16 +268,19 @@ def run_tui(stdscr, args):
 
             if tab == 0:
                 hdr = (
-                    pad_cell("#", 4) + pad_cell("旅行者", 16) + pad_cell("已抽", 6, "right") +
-                    pad_cell("余缘", 6, "right") + pad_cell("5★", 5, "right") + pad_cell("4★", 5, "right") +
+                    pad_cell(" ", 2) + pad_cell("#", 4) + pad_cell("旅行者", 16) +
+                    pad_cell("已抽", 6, "right") + pad_cell("余缘", 6, "right") +
+                    pad_cell("5★", 5, "right") + pad_cell("4★", 5, "right") +
                     pad_cell("支援", 6, "right") + pad_cell("祝愿", 6) + pad_cell("疯狂星期四", 12)
                 )
                 safe_addstr(stdscr, 7, 2, hdr, curses.A_BOLD | curses.color_pair(3))
-                for idx, p in enumerate(data.get("players") or [], 1):
+                for idx, p in enumerate(players_list):
+                    is_sel = idx == selected_idx
                     won = "★ 已中奖" if p.get("won_kfc") else "-"
                     bless = "已送出" if p.get("donated_support") else "-"
                     line = (
-                        pad_cell(str(idx), 4) +
+                        pad_cell("▶" if is_sel else " ", 2) +
+                        pad_cell(str(idx + 1), 4) +
                         pad_cell(p.get("player_name", ""), 16) +
                         pad_cell(str(p.get("total_pulls", 0)), 6, "right") +
                         pad_cell(str(p.get("fates", 0)), 6, "right") +
@@ -246,8 +290,18 @@ def run_tui(stdscr, args):
                         pad_cell(bless, 6) +
                         pad_cell(won, 12)
                     )
-                    attr = curses.color_pair(4) | curses.A_BOLD if p.get("won_kfc") else 0
+                    if is_sel:
+                        attr = curses.color_pair(7) | curses.A_BOLD
+                    elif p.get("won_kfc"):
+                        attr = curses.color_pair(4) | curses.A_BOLD
+                    else:
+                        attr = 0
                     rows.append((line, attr))
+
+                if selected_idx < scroll:
+                    scroll = selected_idx
+                elif selected_idx >= scroll + body_h:
+                    scroll = selected_idx - body_h + 1
 
             elif tab == 1:
                 hdr = (
@@ -309,14 +363,23 @@ def run_tui(stdscr, args):
                     safe_addstr(stdscr, body_top + i, 2, line, attr)
 
         safe_addstr(stdscr, h - 2, 0, "─" * max(1, w - 1), curses.A_DIM)
-        if confirm_reset:
+        if confirm_mode == "reset":
             safe_addstr(
                 stdscr, h - 1, 2,
                 "⚠ 确认清空所有玩家、记录并重置本轮疯狂星期四？ [y] 确认 / [其他键] 取消",
                 curses.color_pair(5) | curses.A_BOLD,
             )
+        elif confirm_mode == "add_all":
+            safe_addstr(
+                stdscr, h - 1, 2,
+                f"✦ 确认为全部 {len(players_list)} 名玩家各发放 +10 抽（纠缠之缘）？ [y] 确认 / [其他键] 取消",
+                curses.color_pair(1) | curses.A_BOLD,
+            )
         else:
-            footer = "1-4/Tab 切换 | ↑↓/jk 滚动 | f 筛选 | r 刷新 | R 重置本轮 | q 退出"
+            if tab == 0:
+                footer = "1-4/Tab切换 | ↑↓/jk选人 | +/a给选中+10抽 | A全员+10抽 | r刷新 | R重置 | q退出"
+            else:
+                footer = "1-4/Tab切换 | ↑↓/jk滚动 | f筛选 | r刷新 | R重置本轮 | q退出"
             if status_msg:
                 footer = f"{status_msg}   |   {footer}"
             safe_addstr(stdscr, h - 1, 2, footer, curses.A_DIM)
@@ -326,14 +389,23 @@ def run_tui(stdscr, args):
         ch = stdscr.getch()
         if ch == -1:
             continue
-        if confirm_reset:
+        if confirm_mode == "reset":
             if ch in (ord("y"), ord("Y")):
                 load(action="reset")
                 status_msg = "已重置本轮卡池"
                 scroll = 0
+                selected_idx = 0
             else:
                 status_msg = "已取消重置"
-            confirm_reset = False
+            confirm_mode = ""
+            continue
+        elif confirm_mode == "add_all":
+            if ch in (ord("y"), ord("Y")):
+                load(action="add_fates_all", extra={"amount": 10})
+                status_msg = f"已为全员 ({len(players_list)}人) 各 +10 抽" if not err else "发放失败"
+            else:
+                status_msg = "已取消全员发抽"
+            confirm_mode = ""
             continue
 
         status_msg = ""
@@ -346,9 +418,27 @@ def run_tui(stdscr, args):
             tab = ch - ord("1")
             scroll = 0
         elif ch in (curses.KEY_DOWN, ord("j")):
-            scroll += 1
+            if tab == 0 and players_list:
+                selected_idx = min(len(players_list) - 1, selected_idx + 1)
+            else:
+                scroll += 1
         elif ch in (curses.KEY_UP, ord("k")):
-            scroll = max(0, scroll - 1)
+            if tab == 0 and players_list:
+                selected_idx = max(0, selected_idx - 1)
+            else:
+                scroll = max(0, scroll - 1)
+        elif tab == 0 and ch in (ord("+"), ord("="), ord("a")):
+            if players_list:
+                target = players_list[selected_idx]
+                load(action="add_fates", extra={"playerId": target["player_id"], "amount": 10})
+                status_msg = f"已为 {target.get('player_name', '该玩家')} +10 抽" if not err else "加抽失败"
+            else:
+                status_msg = "当前暂无玩家"
+        elif tab == 0 and ch == ord("A"):
+            if players_list:
+                confirm_mode = "add_all"
+            else:
+                status_msg = "当前暂无玩家"
         elif ch == ord("f") and tab == 1:
             filter_idx = (filter_idx + 1) % len(FILTERS)
             scroll = 0
@@ -356,7 +446,7 @@ def run_tui(stdscr, args):
             load()
             status_msg = "已刷新"
         elif ch == ord("R"):
-            confirm_reset = True
+            confirm_mode = "reset"
 
 
 def main():
