@@ -557,7 +557,7 @@ export function buildInventory(rows) {
     const meta = ITEM_CATALOG[r.item_id];
     if (!meta) continue;
     const art = meta.art || '';
-    const m = art.match(/\/([a-z0-9_-]+)\.webp$/i);
+    const m = art.match(/\/([a-z0-9_-]+)\.webp(?:\?|$)/i);
     const stem = m ? m[1].toLowerCase() : '';
     const isChar = Boolean(meta.isCharacter || meta.type === 'character' || meta.id === 'gold_kfc');
     const hasFace = isChar && FACE_STEMS.has(stem);
