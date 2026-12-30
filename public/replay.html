@@ -296,26 +296,33 @@
             return;
           }
 
-          playerMount.innerHTML = '';
-          const PlayerCtor = window.rrwebPlayer && (window.rrwebPlayer.default || window.rrwebPlayer);
-          const stageW = Math.min(920, Math.max(320, playerMount.clientWidth - 20));
-          const stageH = Math.round(stageW * 0.54);
-
-          playerInstance = new PlayerCtor({
-            target: playerMount,
-            props: {
-              events,
-              width: stageW,
-              height: stageH,
-              autoPlay: false,
-              showController: true,
-              speedOption: [1, 2, 4, 8],
-            },
-          });
-
           const t0 = events[0].timestamp || 0;
           const markers = events.filter((ev) => ev.type === 5 && ev.data && ev.data.tag);
           markerCountEl.textContent = String(markers.length);
+
+          const hasFullSnapshot = events.some((ev) => ev.type === 2);
+          if (!hasFullSnapshot) {
+            playerMount.innerHTML = '<div class="empty">该旧版录制缺失首帧 DOM 快照（type 2），无法直接渲染画面。<br/>右侧仍可查看完整操作节点，或点击右上角导出原始 JSON。</div>';
+            playerInstance = null;
+          } else {
+            playerMount.innerHTML = '';
+            const PlayerCtor = window.rrwebPlayer && (window.rrwebPlayer.default || window.rrwebPlayer);
+            const stageW = Math.min(920, Math.max(320, playerMount.clientWidth - 20));
+            const stageH = Math.round(stageW * 0.54);
+
+            playerInstance = new PlayerCtor({
+              target: playerMount,
+              props: {
+                events,
+                width: stageW,
+                height: stageH,
+                autoPlay: false,
+                showController: true,
+                speedOption: [1, 2, 4, 8],
+              },
+            });
+          }
+
           markers.forEach((ev) => {
             const offset = (ev.timestamp || t0) - t0;
             const item = document.createElement('div');

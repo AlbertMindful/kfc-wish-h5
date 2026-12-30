@@ -4751,10 +4751,8 @@ function renderNierQuestionStep() {
         } catch (_) {}
       }
 
-      function flushReplayBuffer(useBeacon) {
-        if (!replayState.buffer.length) return;
-        const events = replayState.buffer.splice(0, replayState.buffer.length);
-        replayState.bufferBytes = 0;
+      function postReplaySlice(events, useBeacon) {
+        if (!events.length) return;
         const chunkIndex = replayState.chunkIndex++;
         const payload = JSON.stringify({
           action: 'upload',
@@ -4764,18 +4762,49 @@ function renderNierQuestionStep() {
           chunkIndex,
           events,
         });
-        if (useBeacon && navigator.sendBeacon) {
-          try {
-            navigator.sendBeacon('/api/replay', new Blob([payload], { type: 'application/json' }));
-            return;
-          } catch (_) {}
+        // Browsers enforce a strict 64 KB limit on sendBeacon and fetch({ keepalive: true }).
+        // Never set keepalive: true on normal fetches, or FullSnapshot chunks (>64 KB) will be silently dropped!
+        if (useBeacon) {
+          if (payload.length <= 58000 && navigator.sendBeacon) {
+            try {
+              navigator.sendBeacon('/api/replay', new Blob([payload], { type: 'application/json' }));
+              return;
+            } catch (_) {}
+          }
+          if (payload.length > 58000) return;
         }
         fetch('/api/replay', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: payload,
-          keepalive: true,
         }).catch(() => {});
+      }
+
+      function flushReplayBuffer(useBeacon) {
+        if (!replayState.buffer.length) return;
+        const allEvents = replayState.buffer.splice(0, replayState.buffer.length);
+        replayState.bufferBytes = 0;
+
+        const maxSliceBytes = useBeacon ? 48000 : 240000;
+        const hardEventLimit = useBeacon ? 52000 : 820000;
+        let slice = [];
+        let sliceBytes = 0;
+
+        for (const ev of allEvents) {
+          let evSize = 0;
+          try { evSize = JSON.stringify(ev).length; } catch (_) { continue; }
+          if (evSize > hardEventLimit) continue;
+          if (slice.length > 0 && sliceBytes + evSize > maxSliceBytes) {
+            postReplaySlice(slice, useBeacon);
+            slice = [];
+            sliceBytes = 0;
+          }
+          slice.push(ev);
+          sliceBytes += evSize;
+        }
+        if (slice.length > 0) {
+          postReplaySlice(slice, useBeacon);
+        }
       }
 
       function stopSessionReplay(flushNow) {
@@ -4804,11 +4833,24 @@ function renderNierQuestionStep() {
           emit(event) {
             replayState.buffer.push(event);
             try { replayState.bufferBytes += JSON.stringify(event).length; } catch (_) {}
-            if (replayState.buffer.length >= 45 || replayState.bufferBytes >= 140000) {
+            if (event.type === 2 || replayState.buffer.length >= 45 || replayState.bufferBytes >= 140000) {
               flushReplayBuffer(false);
             }
           },
-          checkoutEveryNms: 45000,
+          inlineStylesheet: false,
+          slimDOMOptions: {
+            script: true,
+            comment: true,
+            headFavicon: true,
+            headWhitespace: true,
+            headMetaDescKeywords: true,
+            headMetaSocial: true,
+            headMetaRobots: true,
+            headMetaHttpEquiv: true,
+            headMetaAuthorship: true,
+            headMetaVerification: true,
+          },
+          checkoutEveryNms: 60000,
           sampling: {
             mousemove: 80,
             scroll: 150,
