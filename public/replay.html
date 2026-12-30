@@ -247,7 +247,8 @@
     <section class="stage">
       <div class="stage-toolbar">
         <span id="currentSessionTitle">请从左侧选择一条录制会话</span>
-        <div style="display:flex;gap:8px;">
+        <div style="display:flex;gap:8px;align-items:center;">
+          <button id="btnExportVideo" type="button" disabled>导出视频</button>
           <button id="btnDownloadJson" type="button" class="ghost" disabled>导出原始 JSON</button>
           <button id="btnDeleteSession" type="button" class="danger" disabled>删除此录制</button>
         </div>
@@ -277,6 +278,7 @@
       const titleEl = document.getElementById('currentSessionTitle');
       const markerListEl = document.getElementById('markerList');
       const markerCountEl = document.getElementById('markerCount');
+      const btnExportVideo = document.getElementById('btnExportVideo');
       const btnDownload = document.getElementById('btnDownloadJson');
       const btnDelete = document.getElementById('btnDeleteSession');
 
@@ -285,6 +287,9 @@
       let activeSessionId = null;
       let activePayload = null;
       let playerInstance = null;
+      let activeRecorder = null;
+      let activeStream = null;
+      let exportFinishCleanup = null;
 
       function fmtBytes(n) {
         if (!n) return '0 KB';
@@ -336,7 +341,9 @@
       }
 
       async function openSession(sessionId) {
+        stopVideoExport();
         activeSessionId = sessionId;
+        btnExportVideo.disabled = true;
         btnDownload.disabled = true;
         btnDelete.disabled = true;
         playerMount.innerHTML = '<div class="empty">正在拉取录制分片并构建时间线…</div>';
@@ -383,6 +390,7 @@
                 speedOption: [1, 2, 4, 8],
               },
             });
+            btnExportVideo.disabled = false;
 
             // 监听每次点击/触控，在原位生成独立的录屏扩散波纹
             const mouseEl = playerMount.querySelector('.replayer-mouse');
@@ -425,6 +433,136 @@
         }
       }
 
+      function pickVideoMimeType() {
+        const candidates = [
+          'video/webm;codecs=vp9',
+          'video/webm;codecs=vp8',
+          'video/webm',
+          'video/mp4',
+        ];
+        if (!window.MediaRecorder || typeof MediaRecorder.isTypeSupported !== 'function') return '';
+        return candidates.find((t) => MediaRecorder.isTypeSupported(t)) || '';
+      }
+
+      function stopVideoExport() {
+        if (exportFinishCleanup) {
+          exportFinishCleanup();
+          exportFinishCleanup = null;
+        }
+        if (activeRecorder && activeRecorder.state !== 'inactive') {
+          try { activeRecorder.stop(); } catch (_) {}
+        }
+        activeRecorder = null;
+        if (activeStream) {
+          activeStream.getTracks().forEach((tr) => tr.stop());
+          activeStream = null;
+        }
+        btnExportVideo.textContent = '导出视频';
+        btnExportVideo.classList.remove('danger');
+        btnExportVideo.disabled = !playerInstance;
+      }
+
+      async function startVideoExport() {
+        if (!playerInstance || !activePayload) return;
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia || !window.MediaRecorder) {
+          alert('当前浏览器不支持录屏导出，请使用最新版 Chrome 或 Edge。');
+          return;
+        }
+        if (activeRecorder) {
+          stopVideoExport();
+          return;
+        }
+
+        const mimeType = pickVideoMimeType();
+        const ext = mimeType.includes('mp4') ? 'mp4' : 'webm';
+        let stream = null;
+        try {
+          stream = await navigator.mediaDevices.getDisplayMedia({
+            video: { frameRate: 30, displaySurface: 'browser' },
+            audio: false,
+            preferCurrentTab: true,
+          });
+        } catch (_) {
+          return;
+        }
+
+        const videoTrack = stream.getVideoTracks()[0];
+        const cropEl = playerMount.querySelector('.replayer-wrapper') || playerMount;
+        if (videoTrack && typeof videoTrack.cropTo === 'function' && window.CropTarget && typeof CropTarget.fromElement === 'function') {
+          try {
+            const target = await CropTarget.fromElement(cropEl);
+            await videoTrack.cropTo(target);
+          } catch (_) {}
+        }
+
+        activeStream = stream;
+        const chunks = [];
+        const recorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
+        activeRecorder = recorder;
+
+        recorder.addEventListener('dataavailable', (e) => {
+          if (e.data && e.data.size > 0) chunks.push(e.data);
+        });
+
+        recorder.addEventListener('stop', () => {
+          if (activeStream) {
+            activeStream.getTracks().forEach((tr) => tr.stop());
+            activeStream = null;
+          }
+          if (exportFinishCleanup) {
+            exportFinishCleanup();
+            exportFinishCleanup = null;
+          }
+          activeRecorder = null;
+          btnExportVideo.textContent = '导出视频';
+          btnExportVideo.classList.remove('danger');
+          btnExportVideo.disabled = !playerInstance;
+          if (!chunks.length) return;
+          const blob = new Blob(chunks, { type: mimeType || 'video/webm' });
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          const safeName = (activePayload.playerName || 'player').replace(/[\\/:*?"<>|]/g, '_');
+          a.download = `replay_${safeName}_${activePayload.sessionId}.${ext}`;
+          a.click();
+          setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+        });
+
+        if (videoTrack) {
+          videoTrack.addEventListener('ended', () => {
+            if (activeRecorder && activeRecorder.state !== 'inactive') {
+              try { activeRecorder.stop(); } catch (_) {}
+            }
+          }, { once: true });
+        }
+
+        btnExportVideo.textContent = '停止并导出';
+        btnExportVideo.classList.add('danger');
+
+        const replayer = typeof playerInstance.getReplayer === 'function' ? playerInstance.getReplayer() : null;
+        if (replayer && typeof replayer.on === 'function') {
+          const onFinish = () => {
+            setTimeout(() => {
+              if (activeRecorder && activeRecorder.state !== 'inactive') {
+                try { activeRecorder.stop(); } catch (_) {}
+              }
+            }, 350);
+          };
+          replayer.on('finish', onFinish);
+          exportFinishCleanup = () => {
+            if (typeof replayer.off === 'function') replayer.off('finish', onFinish);
+          };
+        }
+
+        recorder.start(250);
+        if (typeof playerInstance.goto === 'function') {
+          playerInstance.goto(0, true);
+        } else if (typeof playerInstance.play === 'function') {
+          playerInstance.play();
+        }
+      }
+
+      btnExportVideo.addEventListener('click', startVideoExport);
+
       btnDownload.addEventListener('click', () => {
         if (!activePayload) return;
         const blob = new Blob([JSON.stringify(activePayload)], { type: 'application/json' });
@@ -438,10 +576,13 @@
       btnDelete.addEventListener('click', async () => {
         if (!activeSessionId) return;
         if (!confirm('确认删除这条录制记录？')) return;
+        stopVideoExport();
         await api({ action: 'delete', sessionId: activeSessionId });
         activeSessionId = null;
         activePayload = null;
+        playerInstance = null;
         playerMount.innerHTML = '<div class="empty">已删除。请从左侧选择其他会话。</div>';
+        btnExportVideo.disabled = true;
         btnDownload.disabled = true;
         btnDelete.disabled = true;
         loadSessions();
