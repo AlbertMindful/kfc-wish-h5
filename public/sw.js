@@ -1,4 +1,4 @@
-const CACHE_NAME = 'kfc-wish-assets-v2';
+const CACHE_NAME = 'kfc-wish-assets-v3';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
