@@ -1545,6 +1545,128 @@
       .nier-btn { padding: 8px 14px; font-size: 13px; }
       .toast { top: 12px; font-size: 11.5px; padding: 6px 14px; }
     }
+
+    /* ===== Full-Screen Startup Asset Preload Overlay ===== */
+    .preload-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 9500;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background:
+        radial-gradient(circle at 50% 35%, rgba(211, 188, 142, 0.16), transparent 55%),
+        linear-gradient(180deg, #0d121d 0%, #151c2c 55%, #0c101a 100%);
+      color: #ece5d8;
+      opacity: 1;
+      transition: opacity 0.42s ease;
+    }
+    .preload-overlay.is-done {
+      opacity: 0;
+      pointer-events: none;
+    }
+    .preload-overlay.hidden {
+      display: none !important;
+    }
+    .preload-card {
+      width: min(460px, 90vw);
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+    .preload-emblem {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(211, 188, 142, 0.55);
+      background: rgba(211, 188, 142, 0.08);
+      display: grid;
+      place-items: center;
+      box-shadow: 0 0 28px rgba(211, 188, 142, 0.22);
+      animation: preloadPulse 2.2s ease-in-out infinite;
+    }
+    .preload-emblem svg {
+      width: 28px;
+      height: 28px;
+      color: #f0d7a2;
+    }
+    @keyframes preloadPulse {
+      0%, 100% { transform: scale(1); box-shadow: 0 0 22px rgba(211, 188, 142, 0.18); }
+      50% { transform: scale(1.05); box-shadow: 0 0 34px rgba(240, 215, 162, 0.36); }
+    }
+    .preload-title {
+      font-size: 20px;
+      letter-spacing: 0.08em;
+      color: #f5ebd6;
+      margin: 0;
+    }
+    .preload-stage {
+      font-size: 13px;
+      color: #c8beaa;
+      min-height: 19px;
+      margin: 0;
+    }
+    .preload-bar-wrap {
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(211, 188, 142, 0.28);
+      overflow: hidden;
+      margin-top: 4px;
+    }
+    .preload-bar-fill {
+      width: 0%;
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #b89552 0%, #f1d9a7 60%, #fff2d1 100%);
+      box-shadow: 0 0 12px rgba(241, 217, 167, 0.55);
+      transition: width 0.18s ease-out;
+    }
+    .preload-stats {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: #d3bc8e;
+      font-variant-numeric: tabular-nums;
+    }
+    .preload-hint {
+      font-size: 12px;
+      line-height: 1.5;
+      color: rgba(236, 229, 216, 0.62);
+      margin: 2px 0 0;
+    }
+    .preload-skip-btn {
+      margin-top: 6px;
+      padding: 7px 18px;
+      border-radius: 999px;
+      border: 1px solid rgba(211, 188, 142, 0.4);
+      background: rgba(255, 255, 255, 0.06);
+      color: #e6d7b8;
+      font-size: 12px;
+      cursor: pointer;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease, background 0.2s ease;
+    }
+    .preload-skip-btn.is-visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .preload-skip-btn:hover {
+      background: rgba(211, 188, 142, 0.18);
+    }
+    @media (orientation: landscape) and (max-height: 500px) {
+      .preload-card { gap: 7px; }
+      .preload-emblem { width: 42px; height: 42px; }
+      .preload-emblem svg { width: 22px; height: 22px; }
+      .preload-title { font-size: 16px; }
+      .preload-hint { font-size: 11px; }
+    }
   </style>
 </head>
 <body>
@@ -2023,6 +2145,28 @@
 
   <div id="toast" class="toast"></div>
 
+  <!-- Full-Screen Startup Asset Preload Overlay -->
+  <div id="preloadOverlay" class="preload-overlay" role="status" aria-live="polite">
+    <div class="preload-card">
+      <div class="preload-emblem" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="currentColor">
+          <path d="M12 1.8l2.55 7.65L22.2 12l-7.65 2.55L12 22.2l-2.55-7.65L1.8 12l7.65-2.55L12 1.8z"/>
+        </svg>
+      </div>
+      <h2 class="preload-title font-serif-gi">正在加载祈愿资源，请稍候…</h2>
+      <p id="preloadStage" class="preload-stage">正在准备核心界面与角色立绘…</p>
+      <div class="preload-bar-wrap">
+        <div id="preloadBarFill" class="preload-bar-fill"></div>
+      </div>
+      <div class="preload-stats">
+        <span id="preloadPercent">0%</span>
+        <span id="preloadCount">0 / 0</span>
+      </div>
+      <p class="preload-hint">首次访问会提前缓存立绘、音效与抽卡动画，加载完成后抽卡与切页不再卡顿</p>
+      <button id="btnSkipPreload" type="button" class="preload-skip-btn">先进入（后台继续加载）</button>
+    </div>
+  </div>
+
   <!-- Mobile Portrait Rotate-to-Landscape Prompt -->
   <div id="rotatePrompt" class="rotate-prompt" aria-live="polite">
     <div class="rotate-prompt__icon">
@@ -2422,7 +2566,7 @@
         triggerFlash();
         videoOverlay.classList.remove('hidden');
         wishVideo.muted = muted;
-        wishVideo.src = src;
+        wishVideo.src = getMediaSrc(src);
         wishVideo.currentTime = 0;
 
         const p = wishVideo.play();
@@ -2830,11 +2974,30 @@ function renderNierQuestionStep() {
       /* ================================================================
          WISH EXECUTION & AUTHENTIC GENSHIN REVEAL ENGINE
          ================================================================ */
-      // ===== Tiered Image Preloader & Decode Cache =====
+      // ===== Full-Asset Preloader, CacheStorage & Media Blob Cache =====
+      const ASSET_CACHE_NAME = 'kfc-wish-assets-v1';
       const preloadedImages = new Map();
       const preloadPromises = new Map();
+      const mediaBlobUrls = new Map();
       let activeBatchPreload = Promise.resolve();
       let skipPending = false;
+      let assetCachePromise = null;
+
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('sw.js').catch(() => {});
+      }
+
+      function getAssetCache() {
+        if (!('caches' in window)) return Promise.resolve(null);
+        if (!assetCachePromise) {
+          assetCachePromise = caches.open(ASSET_CACHE_NAME).catch(() => null);
+        }
+        return assetCachePromise;
+      }
+
+      function getMediaSrc(url) {
+        return mediaBlobUrls.get(url) || url;
+      }
 
       function preloadImage(url) {
         if (!url || typeof url !== 'string') return Promise.resolve();
@@ -2870,7 +3033,31 @@ function renderNierQuestionStep() {
         return p;
       }
 
-      function preloadUrls(urls, concurrency = 4, timeoutMs = 0) {
+      async function fetchAndCacheAsset(url, kind) {
+        if (!url) return;
+        try {
+          const cache = await getAssetCache();
+          let res = cache ? await cache.match(url, { ignoreSearch: true }) : null;
+          if (!res) {
+            res = await fetch(url, { cache: 'force-cache' });
+            if (res && res.ok && cache) {
+              cache.put(url, res.clone()).catch(() => {});
+            }
+          }
+          if (kind === 'video' && res && res.ok && !mediaBlobUrls.has(url)) {
+            const blob = await res.blob();
+            mediaBlobUrls.set(url, URL.createObjectURL(blob));
+          } else if (kind === 'image') {
+            await preloadImage(url);
+          }
+        } catch (_) {
+          if (kind === 'image') {
+            await preloadImage(url);
+          }
+        }
+      }
+
+      function preloadUrls(urls, concurrency = 6, timeoutMs = 0) {
         const queue = Array.from(new Set((urls || []).filter(Boolean))).filter(
           (u) => !preloadedImages.has(u)
         );
@@ -2881,7 +3068,7 @@ function renderNierQuestionStep() {
         const workers = Array.from({ length: workerCount }, async () => {
           while (cursor < queue.length) {
             const url = queue[cursor++];
-            await preloadImage(url);
+            await fetchAndCacheAsset(url, 'image');
           }
         });
 
@@ -2927,162 +3114,264 @@ function renderNierQuestionStep() {
         return urls;
       }
 
-      const PRELOAD_TIERS = [
-        // Tier 1: Reveal, summary, UI, backgrounds, icons
-        [
-          'assets/gi/bg/splash-background.webp',
-          'assets/gi/ui/resultcard-bg.webp',
-          'assets/gi/bg/constellation.webp',
-          'assets/gold_kfc.jpg',
-          'assets/gi/ui/genshin-logo-cn.webp',
-          'assets/gi/ui/book.webp',
-          'assets/gi/ui/book-select-bg.webp',
-          'assets/gi/ui/history-select-bg.webp',
-          'assets/gi/ui/3star-bg.webp',
-          'assets/gi/ui/4star-bg.webp',
-          'assets/gi/ui/5star-bg.webp',
-          'assets/gi/ui/bg-bow.webp',
-          'assets/gi/ui/bg-catalyst.webp',
-          'assets/gi/ui/bg-claymore.webp',
-          'assets/gi/ui/bg-polearm.webp',
-          'assets/gi/ui/bg-sword.webp',
-          'assets/gi/ui/masterless-stardust.webp',
-          'assets/gi/ui/masterless-starglitter.webp',
-          'assets/gi/ui/stella-fortuna-4star.webp',
-          'assets/gi/ui/stella-fortuna-5star.webp',
-          'assets/gi/ui/icon-anemo.svg',
-          'assets/gi/ui/icon-cryo.svg',
-          'assets/gi/ui/icon-dendro.svg',
-          'assets/gi/ui/icon-electro.svg',
-          'assets/gi/ui/icon-geo.svg',
-          'assets/gi/ui/icon-hydro.svg',
-          'assets/gi/ui/icon-pyro.svg',
-          'assets/gi/ui/bow-white.svg',
-          'assets/gi/ui/catalyst-white.svg',
-          'assets/gi/ui/claymore-white.svg',
-          'assets/gi/ui/polearm-white.svg',
-          'assets/gi/ui/sword-white.svg',
-          'assets/gi/bg/element-anemo-bg.webp',
-          'assets/gi/bg/element-cryo-bg.webp',
-          'assets/gi/bg/element-dendro-bg.webp',
-          'assets/gi/bg/element-electro-bg.webp',
-          'assets/gi/bg/element-geo-bg.webp',
-          'assets/gi/bg/element-hydro-bg.webp',
-          'assets/gi/bg/element-pyro-bg.webp',
-        ],
-        // Tier 2: All 3-star & 4-star weapons
-        [
-          'assets/gi/weapons/3star/black-tassel.webp',
-          'assets/gi/weapons/3star/bloodtained-greatsword.webp',
-          'assets/gi/weapons/3star/cool-steel.webp',
-          'assets/gi/weapons/3star/debate-club.webp',
-          'assets/gi/weapons/3star/emerald-orb.webp',
-          'assets/gi/weapons/3star/ferrous-shadow.webp',
-          'assets/gi/weapons/3star/harbinger-of-dawn.webp',
-          'assets/gi/weapons/3star/magic-guide.webp',
-          'assets/gi/weapons/3star/raven-bow.webp',
-          'assets/gi/weapons/3star/sharpshooter_s-oath.webp',
-          'assets/gi/weapons/3star/skyrider-sword.webp',
-          'assets/gi/weapons/3star/slingshot.webp',
-          'assets/gi/weapons/3star/thrilling-tales-of-dragon-slayers.webp',
-          'assets/gi/weapons/4star/dragon_s-bane.webp',
-          'assets/gi/weapons/4star/favonius-greatsword.webp',
-          'assets/gi/weapons/4star/favonius-lance.webp',
-          'assets/gi/weapons/4star/favonius-sword.webp',
-          'assets/gi/weapons/4star/favonius-warbow.webp',
-          'assets/gi/weapons/4star/sacrificial-fragments.webp',
-          'assets/gi/weapons/4star/sacrificial-greatsword.webp',
-          'assets/gi/weapons/4star/sacrificial-sword.webp',
-          'assets/gi/weapons/4star/the-stringless.webp',
-          'assets/gi/weapons/4star/the-widsith.webp',
-        ],
-        // Tier 3: All 4-star characters
-        [
-          'assets/gi/chars4/barbara.webp',
-          'assets/gi/chars4/bennett.webp',
-          'assets/gi/chars4/faruzan.webp',
-          'assets/gi/chars4/fischl.webp',
-          'assets/gi/chars4/kuki-shinobu.webp',
-          'assets/gi/chars4/layla.webp',
-          'assets/gi/chars4/ningguang.webp',
-          'assets/gi/chars4/noelle.webp',
-          'assets/gi/chars4/sucrose.webp',
-          'assets/gi/chars4/xiangling.webp',
-          'assets/gi/chars4/xingqiu.webp',
-          'assets/gi/chars4/yaoyao.webp',
-        ],
-        // Tier 4: All 5-star characters
-        [
-          'assets/gi/chars/alhaitham.webp',
-          'assets/gi/chars/anastasya.webp',
-          'assets/gi/chars/danica.webp',
-          'assets/gi/chars/eula.webp',
-          'assets/gi/chars/ganyu.webp',
-          'assets/gi/chars/hu-tao.webp',
-          'assets/gi/chars/kaedehara-kazuha.webp',
-          'assets/gi/chars/kamisato-ayaka.webp',
-          'assets/gi/chars/nahida.webp',
-          'assets/gi/chars/nilou.webp',
-          'assets/gi/chars/raiden-shogun.webp',
-          'assets/gi/chars/shenhe.webp',
-          'assets/gi/chars/tartaglia.webp',
-          'assets/gi/chars/venti.webp',
-          'assets/gi/chars/wanderer.webp',
-          'assets/gi/chars/xiao.webp',
-          'assets/gi/chars/yae-miko.webp',
-          'assets/gi/chars/yelan.webp',
-          'assets/gi/chars/yoimiya.webp',
-          'assets/gi/chars/zhongli.webp',
-        ],
-        // Tier 5: All inventory character faces
-        [
-          'assets/gi/faces/alhaitham.webp',
-          'assets/gi/faces/barbara.webp',
-          'assets/gi/faces/bennett.webp',
-          'assets/gi/faces/eula.webp',
-          'assets/gi/faces/faruzan.webp',
-          'assets/gi/faces/fischl.webp',
-          'assets/gi/faces/ganyu.webp',
-          'assets/gi/faces/hu-tao.webp',
-          'assets/gi/faces/kaedehara-kazuha.webp',
-          'assets/gi/faces/kamisato-ayaka.webp',
-          'assets/gi/faces/kuki-shinobu.webp',
-          'assets/gi/faces/layla.webp',
-          'assets/gi/faces/nahida.webp',
-          'assets/gi/faces/nilou.webp',
-          'assets/gi/faces/ningguang.webp',
-          'assets/gi/faces/noelle.webp',
-          'assets/gi/faces/raiden-shogun.webp',
-          'assets/gi/faces/shenhe.webp',
-          'assets/gi/faces/sucrose.webp',
-          'assets/gi/faces/tartaglia.webp',
-          'assets/gi/faces/venti.webp',
-          'assets/gi/faces/wanderer.webp',
-          'assets/gi/faces/xiangling.webp',
-          'assets/gi/faces/xiao.webp',
-          'assets/gi/faces/xingqiu.webp',
-          'assets/gi/faces/yae-miko.webp',
-          'assets/gi/faces/yaoyao.webp',
-          'assets/gi/faces/yelan.webp',
-          'assets/gi/faces/yoimiya.webp',
-          'assets/gi/faces/zhongli.webp',
-        ],
+      const STARTUP_PRELOAD_GROUPS = [
+        {
+          label: '正在加载核心界面与背景…',
+          kind: 'image',
+          urls: [
+            'assets/gi/bg/wish-background.webp',
+            'assets/banner.jpg',
+            'assets/gi/ui/button.webp',
+            'assets/gi/ui/intertwined-fate.webp',
+            'assets/gi/ui/brand.png',
+            'assets/gi/bg/splash-background.webp',
+            'assets/gi/ui/resultcard-bg.webp',
+            'assets/gi/ui/modal-bg-icon.png',
+            'assets/gi/bg/constellation.webp',
+            'assets/gold_kfc.jpg',
+            'assets/gi/ui/genshin-logo-cn.webp',
+            'assets/gi/ui/book.webp',
+            'assets/gi/ui/book-select-bg.webp',
+            'assets/gi/ui/history-select-bg.webp',
+            'assets/gi/ui/3star-bg.webp',
+            'assets/gi/ui/4star-bg.webp',
+            'assets/gi/ui/5star-bg.webp',
+            'assets/gi/ui/bg-bow.webp',
+            'assets/gi/ui/bg-catalyst.webp',
+            'assets/gi/ui/bg-claymore.webp',
+            'assets/gi/ui/bg-polearm.webp',
+            'assets/gi/ui/bg-sword.webp',
+            'assets/gi/ui/masterless-stardust.webp',
+            'assets/gi/ui/masterless-starglitter.webp',
+            'assets/gi/ui/stella-fortuna-4star.webp',
+            'assets/gi/ui/stella-fortuna-5star.webp',
+            'assets/gi/ui/icon-anemo.svg',
+            'assets/gi/ui/icon-cryo.svg',
+            'assets/gi/ui/icon-dendro.svg',
+            'assets/gi/ui/icon-electro.svg',
+            'assets/gi/ui/icon-geo.svg',
+            'assets/gi/ui/icon-hydro.svg',
+            'assets/gi/ui/icon-pyro.svg',
+            'assets/gi/ui/bow-white.svg',
+            'assets/gi/ui/catalyst-white.svg',
+            'assets/gi/ui/claymore-white.svg',
+            'assets/gi/ui/polearm-white.svg',
+            'assets/gi/ui/sword-white.svg',
+            'assets/gi/bg/element-anemo-bg.webp',
+            'assets/gi/bg/element-cryo-bg.webp',
+            'assets/gi/bg/element-dendro-bg.webp',
+            'assets/gi/bg/element-electro-bg.webp',
+            'assets/gi/bg/element-geo-bg.webp',
+            'assets/gi/bg/element-hydro-bg.webp',
+            'assets/gi/bg/element-pyro-bg.webp',
+          ],
+        },
+        {
+          label: '正在加载全部武器与角色立绘…',
+          kind: 'image',
+          urls: [
+            'assets/gi/weapons/3star/black-tassel.webp',
+            'assets/gi/weapons/3star/bloodtained-greatsword.webp',
+            'assets/gi/weapons/3star/cool-steel.webp',
+            'assets/gi/weapons/3star/debate-club.webp',
+            'assets/gi/weapons/3star/emerald-orb.webp',
+            'assets/gi/weapons/3star/ferrous-shadow.webp',
+            'assets/gi/weapons/3star/harbinger-of-dawn.webp',
+            'assets/gi/weapons/3star/magic-guide.webp',
+            'assets/gi/weapons/3star/raven-bow.webp',
+            'assets/gi/weapons/3star/sharpshooter_s-oath.webp',
+            'assets/gi/weapons/3star/skyrider-sword.webp',
+            'assets/gi/weapons/3star/slingshot.webp',
+            'assets/gi/weapons/3star/thrilling-tales-of-dragon-slayers.webp',
+            'assets/gi/weapons/4star/dragon_s-bane.webp',
+            'assets/gi/weapons/4star/favonius-greatsword.webp',
+            'assets/gi/weapons/4star/favonius-lance.webp',
+            'assets/gi/weapons/4star/favonius-sword.webp',
+            'assets/gi/weapons/4star/favonius-warbow.webp',
+            'assets/gi/weapons/4star/sacrificial-fragments.webp',
+            'assets/gi/weapons/4star/sacrificial-greatsword.webp',
+            'assets/gi/weapons/4star/sacrificial-sword.webp',
+            'assets/gi/weapons/4star/the-stringless.webp',
+            'assets/gi/weapons/4star/the-widsith.webp',
+            'assets/gi/chars4/barbara.webp',
+            'assets/gi/chars4/bennett.webp',
+            'assets/gi/chars4/faruzan.webp',
+            'assets/gi/chars4/fischl.webp',
+            'assets/gi/chars4/kuki-shinobu.webp',
+            'assets/gi/chars4/layla.webp',
+            'assets/gi/chars4/ningguang.webp',
+            'assets/gi/chars4/noelle.webp',
+            'assets/gi/chars4/sucrose.webp',
+            'assets/gi/chars4/xiangling.webp',
+            'assets/gi/chars4/xingqiu.webp',
+            'assets/gi/chars4/yaoyao.webp',
+            'assets/gi/chars/alhaitham.webp',
+            'assets/gi/chars/anastasya.webp',
+            'assets/gi/chars/danica.webp',
+            'assets/gi/chars/eula.webp',
+            'assets/gi/chars/ganyu.webp',
+            'assets/gi/chars/hu-tao.webp',
+            'assets/gi/chars/kaedehara-kazuha.webp',
+            'assets/gi/chars/kamisato-ayaka.webp',
+            'assets/gi/chars/nahida.webp',
+            'assets/gi/chars/nilou.webp',
+            'assets/gi/chars/raiden-shogun.webp',
+            'assets/gi/chars/shenhe.webp',
+            'assets/gi/chars/tartaglia.webp',
+            'assets/gi/chars/venti.webp',
+            'assets/gi/chars/wanderer.webp',
+            'assets/gi/chars/xiao.webp',
+            'assets/gi/chars/yae-miko.webp',
+            'assets/gi/chars/yelan.webp',
+            'assets/gi/chars/yoimiya.webp',
+            'assets/gi/chars/zhongli.webp',
+            'assets/gi/faces/alhaitham.webp',
+            'assets/gi/faces/barbara.webp',
+            'assets/gi/faces/bennett.webp',
+            'assets/gi/faces/eula.webp',
+            'assets/gi/faces/faruzan.webp',
+            'assets/gi/faces/fischl.webp',
+            'assets/gi/faces/ganyu.webp',
+            'assets/gi/faces/hu-tao.webp',
+            'assets/gi/faces/kaedehara-kazuha.webp',
+            'assets/gi/faces/kamisato-ayaka.webp',
+            'assets/gi/faces/kuki-shinobu.webp',
+            'assets/gi/faces/layla.webp',
+            'assets/gi/faces/nahida.webp',
+            'assets/gi/faces/nilou.webp',
+            'assets/gi/faces/ningguang.webp',
+            'assets/gi/faces/noelle.webp',
+            'assets/gi/faces/raiden-shogun.webp',
+            'assets/gi/faces/shenhe.webp',
+            'assets/gi/faces/sucrose.webp',
+            'assets/gi/faces/tartaglia.webp',
+            'assets/gi/faces/venti.webp',
+            'assets/gi/faces/wanderer.webp',
+            'assets/gi/faces/xiangling.webp',
+            'assets/gi/faces/xiao.webp',
+            'assets/gi/faces/xingqiu.webp',
+            'assets/gi/faces/yae-miko.webp',
+            'assets/gi/faces/yaoyao.webp',
+            'assets/gi/faces/yelan.webp',
+            'assets/gi/faces/yoimiya.webp',
+            'assets/gi/faces/zhongli.webp',
+          ],
+        },
+        {
+          label: '正在加载抽卡音效与背景音乐…',
+          kind: 'audio',
+          urls: [
+            'assets/button.mp3',
+            'assets/gi/sfx/wish-backsound.ogg',
+            'assets/gi/sfx/result-list.ogg',
+            'assets/gi/sfx/reveal-3star.ogg',
+            'assets/gi/sfx/reveal-4star.ogg',
+            'assets/gi/sfx/reveal-5star.ogg',
+            'assets/gi/sfx/ui-bookflip.mp3',
+            'assets/gi/sfx/ui-click.ogg',
+            'assets/gi/sfx/ui-click2.mp3',
+            'assets/gi/sfx/ui-close.ogg',
+            'assets/gi/sfx/ui-history.ogg',
+            'assets/gi/sfx/ui-modal.ogg',
+            'assets/gi/sfx/ui-obtain.ogg',
+            'assets/gi/sfx/ui-roll.ogg',
+          ],
+        },
+        {
+          label: '正在加载十连流星动画…',
+          kind: 'video',
+          urls: [
+            'assets/gi/videos/4star.mp4',
+            'assets/gi/videos/5star.mp4',
+          ],
+        },
+      ];
+
+      const BACKGROUND_VIDEO_URLS = [
+        'assets/gi/videos/5star-single.mp4',
+        'assets/gi/videos/4star-single.mp4',
+        'assets/gi/videos/3star-single.mp4',
+        'assets/gi/videos/5star-splashout.webm',
+        'assets/gi/videos/5star-splashout2.webm',
+        'assets/gi/videos/4star-splashout.webm',
+        'assets/gi/videos/4star-splashout2.webm',
+        'assets/gi/videos/3star-splashout.webm',
+        'assets/gi/videos/3star-splashout2.webm',
       ];
 
       let bgPreloadStarted = false;
       function startBackgroundPreload() {
         if (bgPreloadStarted) return;
         bgPreloadStarted = true;
-        const run = async () => {
-          for (const tier of PRELOAD_TIERS) {
-            await preloadUrls(tier, 4, 0);
-          }
+
+        const overlay = document.getElementById('preloadOverlay');
+        const barFill = document.getElementById('preloadBarFill');
+        const pctEl = document.getElementById('preloadPercent');
+        const countEl = document.getElementById('preloadCount');
+        const stageEl = document.getElementById('preloadStage');
+        const skipBtn = document.getElementById('btnSkipPreload');
+
+        let overlayDismissed = false;
+        const dismissOverlay = () => {
+          if (overlayDismissed || !overlay) return;
+          overlayDismissed = true;
+          overlay.classList.add('is-done');
+          setTimeout(() => overlay.classList.add('hidden'), 440);
         };
-        if (typeof requestIdleCallback === 'function') {
-          requestIdleCallback(() => run(), { timeout: 1200 });
-        } else {
-          setTimeout(run, 300);
+
+        if (skipBtn) {
+          skipBtn.addEventListener('click', dismissOverlay);
+          setTimeout(() => {
+            if (!overlayDismissed) skipBtn.classList.add('is-visible');
+          }, 3500);
         }
+
+        const total = STARTUP_PRELOAD_GROUPS.reduce((sum, g) => sum + g.urls.length, 0);
+        let done = 0;
+
+        const updateProgress = (stageText) => {
+          const pct = total > 0 ? Math.min(100, Math.round((done / total) * 100)) : 100;
+          if (barFill) barFill.style.width = `${pct}%`;
+          if (pctEl) pctEl.textContent = `${pct}%`;
+          if (countEl) countEl.textContent = `${done} / ${total}`;
+          if (stageEl && stageText) stageEl.textContent = stageText;
+        };
+
+        updateProgress(STARTUP_PRELOAD_GROUPS[0].label);
+
+        const run = async () => {
+          for (const group of STARTUP_PRELOAD_GROUPS) {
+            if (stageEl) stageEl.textContent = group.label;
+            let cursor = 0;
+            const concurrency = group.kind === 'video' ? 2 : 8;
+            const workerCount = Math.min(concurrency, group.urls.length);
+            await Promise.all(
+              Array.from({ length: workerCount }, async () => {
+                while (cursor < group.urls.length) {
+                  const url = group.urls[cursor++];
+                  await fetchAndCacheAsset(url, group.kind);
+                  done++;
+                  updateProgress();
+                }
+              })
+            );
+          }
+
+          if (stageEl) stageEl.textContent = '资源已就绪，即将进入祈愿…';
+          setTimeout(dismissOverlay, 220);
+
+          // Continuously stream remaining single-pull & splashout videos in the background
+          let vCursor = 0;
+          const vWorkers = Array.from({ length: 3 }, async () => {
+            while (vCursor < BACKGROUND_VIDEO_URLS.length) {
+              const url = BACKGROUND_VIDEO_URLS[vCursor++];
+              await fetchAndCacheAsset(url, 'video');
+            }
+          });
+          await Promise.all(vWorkers);
+        };
+
+        run();
       }
 
       let currentBatch = [];
@@ -3100,11 +3389,11 @@ function renderNierQuestionStep() {
       function playSplashLight(rarity) {
         stopSplashLight();
         splashLightVid.classList.remove('hidden');
-        splashLightVid.src = `assets/gi/videos/${rarity}star-splashout.webm`;
+        splashLightVid.src = getMediaSrc(`assets/gi/videos/${rarity}star-splashout.webm`);
         splashLightVid.currentTime = 0;
         splashLightVid.play().catch(() => {});
         splashSwitchTimer = setTimeout(() => {
-          splashLightVid.src = `assets/gi/videos/${rarity}star-splashout2.webm`;
+          splashLightVid.src = getMediaSrc(`assets/gi/videos/${rarity}star-splashout2.webm`);
           splashLightVid.currentTime = 0;
           splashLightVid.play().catch(() => {});
         }, 1050);
