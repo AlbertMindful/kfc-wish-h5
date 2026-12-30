@@ -2834,6 +2834,15 @@
         </div>`;
       }
 
+      const nierOverlayEl = document.getElementById('nierOverlay');
+      if (nierOverlayEl) {
+        nierOverlayEl.addEventListener('pointerdown', () => {
+          if (nierBgmActive && !muted && nierBgmAudioEl && nierBgmAudioEl.paused) {
+            nierBgmAudioEl.play().catch(() => {});
+          }
+        }, { passive: true });
+      }
+
       function openNierRescueFlow() {
         document.getElementById('nierOverlay').classList.remove('hidden');
         startNierBgm();
@@ -2932,6 +2941,7 @@
         nierTypeTimer = setTimeout(step, 80);
       }
 function renderNierQuestionStep() {
+        startNierBgm();
         const questions = wonKfc ? NIER_QUESTIONS_WON : NIER_QUESTIONS;
         const q = questions[nierIdx];
         const tag = document.getElementById('nierStepTag');
@@ -3001,6 +3011,7 @@ function renderNierQuestionStep() {
       }
 
       function renderQuickRescueStep() {
+        startNierBgm();
         const tag = document.getElementById('nierStepTag');
         const rem = Math.max(0, maxBudget - (totalPulls + fates));
         const nextGrant = Math.min(10, rem);
