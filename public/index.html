@@ -2707,7 +2707,10 @@
 
       async function syncState() {
         try {
-          const res = await fetch(`/api/state?playerId=${encodeURIComponent(playerId)}&playerName=${encodeURIComponent(playerName)}`);
+          const nameParam = hasSavedNickname && playerName && playerName !== '旅行者'
+            ? `&playerName=${encodeURIComponent(playerName)}`
+            : '';
+          const res = await fetch(`/api/state?playerId=${encodeURIComponent(playerId)}${nameParam}`);
           if (!res.ok) throw new Error();
           const data = await res.json();
           applyServerState(data);
@@ -4560,6 +4563,12 @@ function renderNierQuestionStep() {
         if (!val) {
           showToast('请先输入你的昵称哦~');
           input.focus();
+          return;
+        }
+        if (val === '旅行者') {
+          showToast('“旅行者”为无效名称，请输入你的真实昵称或群名片');
+          input.focus();
+          input.select();
           return;
         }
         playerName = val;

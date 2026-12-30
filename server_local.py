@@ -472,21 +472,27 @@ class WishHandler(BaseHTTPRequestHandler):
         if parsed.path == "/api/state":
             qs = urllib.parse.parse_qs(parsed.query)
             pid = (qs.get("playerId", [""])[0]).strip()[:64]
-            pname = (qs.get("playerName", ["旅行者"])[0]).strip()[:16] or "旅行者"
+            raw_name = (qs.get("playerName", [""])[0]).strip()[:16]
+            valid_name = raw_name if (raw_name and raw_name != "旅行者") else ""
             if not pid:
                 return self.send_json({"error": "missing playerId"}, 400)
             now = now_str()
             with get_db() as conn:
-                conn.execute(
-                    "INSERT OR IGNORE INTO players (player_id, player_name, fates, total_pulls, nier_claimed, nier_declined, donated_support, updated_at) VALUES (?, ?, ?, 0, 0, 0, 0, ?)",
-                    (pid, pname, DEFAULT_FATES, now),
-                )
-                if "playerName" in qs:
-                    conn.execute("UPDATE players SET player_name = ?, updated_at = ? WHERE player_id = ?", (pname, now, pid))
+                if valid_name:
+                    conn.execute(
+                        "INSERT OR IGNORE INTO players (player_id, player_name, fates, total_pulls, nier_claimed, nier_declined, donated_support, updated_at) VALUES (?, ?, ?, 0, 0, 0, 0, ?)",
+                        (pid, valid_name, DEFAULT_FATES, now),
+                    )
+                    conn.execute("UPDATE players SET player_name = ?, updated_at = ? WHERE player_id = ?", (valid_name, now, pid))
                 p = conn.execute(
                     "SELECT player_id, player_name, fates, total_pulls, nier_claimed, nier_declined, donated_support FROM players WHERE player_id = ?",
                     (pid,),
                 ).fetchone()
+                if not p:
+                    p = {
+                        "player_id": pid, "player_name": "", "fates": DEFAULT_FATES,
+                        "total_pulls": 0, "nier_claimed": 0, "nier_declined": 0, "donated_support": 0,
+                    }
                 kfc_hit = conn.execute("SELECT 1 FROM pull_history WHERE player_id = ? AND item_id = 'gold_kfc' LIMIT 1", (pid,)).fetchone()
                 helpers = get_helpers_for(conn, pid)
                 donor_cnt = conn.execute("SELECT COUNT(*) AS cnt FROM support_blessings").fetchone()["cnt"]
@@ -556,10 +562,12 @@ class WishHandler(BaseHTTPRequestHandler):
 
         if parsed.path == "/api/wish":
             pid = str(body.get("playerId", "")).strip()[:64]
-            pname = str(body.get("playerName", "旅行者")).strip()[:16] or "旅行者"
+            pname = str(body.get("playerName", "")).strip()[:16]
             count = 10 if body.get("count") == 10 else 1
             if not pid:
                 return self.send_json({"error": "missing playerId"}, 400)
+            if not pname or pname == "旅行者":
+                return self.send_json({"error": "invalid_nickname", "message": "“旅行者”为无效名称，请先设置你的真实昵称"}, 400)
 
             now = now_str()
             with get_db() as conn:

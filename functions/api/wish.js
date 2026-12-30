@@ -76,12 +76,15 @@ export async function onRequestPost({ request, env }) {
   }
 
   const playerId = String(body.playerId || '').trim().slice(0, 64);
-  const playerName = String(body.playerName || '旅行者').trim().slice(0, 16) || '旅行者';
+  const playerName = String(body.playerName || '').trim().slice(0, 16);
   const count = body.count === 10 ? 10 : 1;
   const defaultFates = parseInt(env.DEFAULT_FATES || '10', 10) || 10;
 
   if (!playerId) {
     return jsonResponse({ error: 'missing playerId' }, 400);
+  }
+  if (!playerName || playerName === '旅行者') {
+    return jsonResponse({ error: 'invalid_nickname', message: '“旅行者”为无效名称，请先设置你的真实昵称' }, 400);
   }
 
   const now = formatBeijingTime();
