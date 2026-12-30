@@ -469,7 +469,7 @@ export function genVerifyCode() {
 const FACE_STEMS = new Set([
   'raiden-shogun', 'tartaglia', 'nahida', 'zhongli', 'kaedehara-kazuha', 'hu-tao',
   'kamisato-ayaka', 'yelan', 'wanderer', 'xiao', 'venti', 'yae-miko', 'ganyu',
-  'alhaitham', 'nilou', 'yoimiya', 'eula', 'shenhe', 'barbara', 'noelle',
+  'alhaitham', 'nilou', 'yoimiya', 'eula', 'anastasya', 'danica', 'shenhe', 'barbara', 'noelle',
   'bennett', 'xingqiu', 'xiangling', 'fischl', 'sucrose', 'layla',
   'kuki-shinobu', 'faruzan', 'yaoyao', 'ningguang'
 ]);

@@ -373,7 +373,7 @@ def get_helpers_for(conn, pid: str):
 FACE_STEMS = {
     "raiden-shogun", "tartaglia", "nahida", "zhongli", "kaedehara-kazuha", "hu-tao",
     "kamisato-ayaka", "yelan", "wanderer", "xiao", "venti", "yae-miko", "ganyu",
-    "alhaitham", "nilou", "yoimiya", "eula", "shenhe", "barbara", "noelle",
+    "alhaitham", "nilou", "yoimiya", "eula", "anastasya", "danica", "shenhe", "barbara", "noelle",
     "bennett", "xingqiu", "xiangling", "fischl", "sucrose", "layla",
     "kuki-shinobu", "faruzan", "yaoyao", "ningguang"
 }

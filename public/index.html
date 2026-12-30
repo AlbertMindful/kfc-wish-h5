@@ -2705,17 +2705,31 @@
         renderMainUI();
       }
 
-      async function syncState() {
+      let syncInFlight = false;
+      let hasSyncedOnce = false;
+
+      async function syncState(silent = false) {
+        if (syncInFlight) return;
+        if (silent && isPulling) return;
+        syncInFlight = true;
         try {
+          const prevFates = fates;
           const nameParam = hasSavedNickname && playerName && playerName !== '旅行者'
             ? `&playerName=${encodeURIComponent(playerName)}`
             : '';
-          const res = await fetch(`/api/state?playerId=${encodeURIComponent(playerId)}${nameParam}`);
+          const res = await fetch(`/api/state?playerId=${encodeURIComponent(playerId)}${nameParam}`, { cache: 'no-store' });
           if (!res.ok) throw new Error();
           const data = await res.json();
           applyServerState(data);
+          if (silent && hasSyncedOnce && typeof data.fates === 'number' && data.fates > prevFates) {
+            showToast(`✦ 收到群主发放的 +${data.fates - prevFates} 纠缠之缘！`);
+            playUiSfx('obtain');
+          }
+          hasSyncedOnce = true;
         } catch (_) {
-          showToast('连接服务器失败，请刷新重试');
+          if (!silent) showToast('连接服务器失败，请刷新重试');
+        } finally {
+          syncInFlight = false;
         }
       }
 
@@ -3331,7 +3345,9 @@ function renderNierQuestionStep() {
             'assets/gi/chars/yoimiya.webp',
             'assets/gi/chars/zhongli.webp',
             'assets/gi/faces/alhaitham.webp',
+            'assets/gi/faces/anastasya.webp',
             'assets/gi/faces/barbara.webp',
+            'assets/gi/faces/danica.webp',
             'assets/gi/faces/bennett.webp',
             'assets/gi/faces/eula.webp',
             'assets/gi/faces/faruzan.webp',
@@ -3518,6 +3534,9 @@ function renderNierQuestionStep() {
         addReplayMarker('点击祈愿', count === 10 ? '十连祈愿' : '单抽祈愿');
         playUiSfx('roll');
         if (isPulling) return;
+        if (fates < count) {
+          await syncState(true);
+        }
         if (fates < count) {
           if (canRequestRescue()) {
             openNierRescueFlow();
@@ -3933,7 +3952,7 @@ function renderNierQuestionStep() {
 
       }
 
-      const WISH_BOX_POS = {"alhaitham": {"t": 90, "l": 80, "h": 200}, "wanderer": {"t": 73, "l": 60, "h": 185}, "nahida": {"l": 70, "t": 45}, "nilou": {"l": 70, "h": 200, "t": 66}, "yelan": {"h": 220, "t": 82, "l": 80}, "yae-miko": {"h": 210, "t": 87, "l": 10}, "shenhe": {"h": 190, "l": -15, "t": 78}, "raiden-shogun": {"t": 80, "l": 95, "h": 200}, "yoimiya": {"t": 66, "l": 40}, "kamisato-ayaka": {"l": 40}, "kaedehara-kazuha": {"h": 230, "t": 90, "l": 70}, "eula": {"t": 83, "h": 200}, "hu-tao": {"l": -110, "h": 200, "t": 70}, "xiao": {"t": 50}, "ganyu": {"t": 79, "h": 175, "l": 55}, "zhongli": {"t": 80, "l": 80, "h": 200}, "tartaglia": {"l": 120, "h": 225, "t": 75}, "venti": {"t": 70, "l": 90}, "anastasya": {"t": 62, "l": 50, "h": 145}, "danica": {"t": 50, "l": 50, "h": 100}, "yaoyao": {"t": 63, "l": 35, "h": 140}, "faruzan": {"t": 73, "l": 78, "h": 185}, "layla": {"h": 160, "t": 65}, "kuki-shinobu": {"h": 160, "t": 66, "l": 15}, "sucrose": {"h": 175, "t": 72}, "noelle": {"t": 70}, "bennett": {"l": -22, "t": 55, "h": 190}, "fischl": {"t": 65, "l": 10, "h": 170}, "xingqiu": {"h": 200, "t": 80, "l": 40}, "xiangling": {"l": 120, "t": 66, "h": 175}, "barbara": {"t": 75, "h": 155}};
+      const WISH_BOX_POS = {"alhaitham": {"t": 90, "l": 80, "h": 200}, "wanderer": {"t": 73, "l": 60, "h": 185}, "nahida": {"l": 70, "t": 45}, "nilou": {"l": 70, "h": 200, "t": 66}, "yelan": {"h": 220, "t": 82, "l": 80}, "yae-miko": {"h": 210, "t": 87, "l": 10}, "shenhe": {"h": 190, "l": -15, "t": 78}, "raiden-shogun": {"t": 80, "l": 95, "h": 200}, "yoimiya": {"t": 66, "l": 40}, "kamisato-ayaka": {"l": 40}, "kaedehara-kazuha": {"h": 230, "t": 90, "l": 70}, "eula": {"t": 83, "h": 200}, "hu-tao": {"l": -110, "h": 200, "t": 70}, "xiao": {"t": 50}, "ganyu": {"t": 79, "h": 175, "l": 55}, "zhongli": {"t": 80, "l": 80, "h": 200}, "tartaglia": {"l": 120, "h": 225, "t": 75}, "venti": {"t": 70, "l": 90}, "anastasya": {"t": 72, "l": 82, "h": 185}, "danica": {"t": 54, "l": -48, "h": 90}, "yaoyao": {"t": 63, "l": 35, "h": 140}, "faruzan": {"t": 73, "l": 78, "h": 185}, "layla": {"h": 160, "t": 65}, "kuki-shinobu": {"h": 160, "t": 66, "l": 15}, "sucrose": {"h": 175, "t": 72}, "noelle": {"t": 70}, "bennett": {"l": -22, "t": 55, "h": 190}, "fischl": {"t": 65, "l": 10, "h": 170}, "xingqiu": {"h": 200, "t": 80, "l": 40}, "xiangling": {"l": 120, "t": 66, "h": 175}, "barbara": {"t": 75, "h": 155}};
       function positionToStyle(pos) {
         if (!pos) return '';
         const map = { w: 'width', h: 'height', t: 'top', b: 'bottom', l: 'left', r: 'right' };
@@ -4136,6 +4155,8 @@ function renderNierQuestionStep() {
       function renderMainUI() {
         document.getElementById('nicknameDisplay').textContent = playerName;
         document.getElementById('fateCount').textContent = fates;
+        const invFateEl = document.getElementById('invFateCount');
+        if (invFateEl) invFateEl.textContent = fates;
         document.getElementById('costWish1').classList.toggle('red', fates < 1);
         document.getElementById('costWish10').classList.toggle('red', fates < 10);
         const btnDonate = document.getElementById('btnDonate');
@@ -4935,6 +4956,13 @@ function renderNierQuestionStep() {
 
       renderMainUI();
       syncState();
+      setInterval(() => {
+        if (!isPulling && document.visibilityState === 'visible') syncState(true);
+      }, 4000);
+      window.addEventListener('focus', () => syncState(true));
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') syncState(true);
+      });
       startBackgroundPreload();
 
       if (!hasSavedNickname) {
