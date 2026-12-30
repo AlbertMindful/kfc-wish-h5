@@ -240,7 +240,7 @@ CHARACTER_5_POOL = {
     },
     "columbina": {
         "id": "char_columbina", "charKey": "columbina", "rarity": 5, "type": "character", "isCharacter": True,
-        "name": "哥伦比娅", "shortName": "少女", "element": "hydro", "vision": "hydro", "title": "月吟幽羽 · 水",
+        "name": "哥伦比娅", "shortName": "哥伦比娅", "element": "hydro", "vision": "hydro", "title": "月吟幽羽 · 水",
         "desc": "“嗯……没关系的，声音轻一点也听得见哦。如果觉得累了，就闭上眼睛听我哼一会儿歌吧，等风停下来，我还在你身边。”",
         "winDesc": "“啊……真是明亮又温暖的光呢。今天你的愿望实现了吧？真好，那就去享受属于你的好时光，我会在这里轻轻地为你记住这一刻。”",
         "iconType": "char_hydro",
@@ -249,7 +249,7 @@ CHARACTER_5_POOL = {
     },
     "sandrone": {
         "id": "char_sandrone", "charKey": "sandrone", "rarity": 5, "type": "character", "isCharacter": True,
-        "name": "桑多涅", "shortName": "木偶", "element": "geo", "vision": "geo", "title": "机巧偶影 · 岩",
+        "name": "桑多涅", "shortName": "桑多涅", "element": "geo", "vision": "geo", "title": "机巧偶影 · 岩",
         "desc": "“啧，真是笨拙的结果呢。行了，别垂头丧气的了——既然我难得亲自在茶会时间陪你浪费，坐好把红茶喝完，下一回我倒要看看你还能不能这么倒霉。”",
         "winDesc": "“……哼，勉强算你今天运气及格吧。既然碰上了这种难得的好事，就快去把那顿大餐兑现了，别让我觉得刚才替你端起的茶白喝了。”",
         "iconType": "char_geo",
