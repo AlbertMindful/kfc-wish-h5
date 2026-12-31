@@ -13,6 +13,7 @@
   <title>祈愿 · 疯狂星期四</title>
     <link rel="preload" href="assets/gi/fonts/optimized_zh_web.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="assets/gi/fonts/optimized_global_web.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="assets/nier-lyric-serif.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="assets/gi/bg/wish-background.webp" as="image" />
   <link rel="preload" href="assets/banner.jpg" as="image" />
   <link rel="preload" href="assets/gi/ui/button.webp" as="image" />
@@ -42,6 +43,13 @@
     @font-face {
       font-family: "GenshinZH";
       src: url("assets/gi/fonts/optimized_zh_web.woff2") format("woff2");
+      font-weight: 100 900;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: "NierLyricSerif";
+      src: url("assets/nier-lyric-serif.woff2") format("woff2");
       font-weight: 100 900;
       font-style: normal;
       font-display: swap;
@@ -2041,13 +2049,13 @@
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-      font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
-      font-size: 13.5px;
-      font-weight: 500;
-      letter-spacing: 0.06em;
-      line-height: 1.4;
+      font-family: "NierLyricSerif", "Songti SC", "Noto Serif CJK SC", "STSong", serif;
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      line-height: 1.42;
       color: rgba(255, 252, 245, 0.96);
-      text-shadow: 0 1px 3px rgba(10, 14, 24, 0.9), 0 0 10px rgba(10, 14, 24, 0.68), 0 0 2px rgba(10, 14, 24, 0.96);
+      text-shadow: 0 1px 3px rgba(10, 14, 24, 0.92), 0 0 10px rgba(10, 14, 24, 0.7), 0 0 2px rgba(10, 14, 24, 0.96);
     }
     .nier-lyric-ch {
       display: inline-block;
@@ -2848,7 +2856,6 @@
         if (nierBgmUnlocked || !nierBgmAudioEl || nierBgmActive) return;
         try {
           if (nierBgmAudioEl.readyState === 0) nierBgmAudioEl.load();
-          const prevMuted = nierBgmAudioEl.muted;
           nierBgmAudioEl.muted = true;
           const p = nierBgmAudioEl.play();
           if (p && typeof p.then === 'function') {
@@ -2856,12 +2863,14 @@
               if (!nierBgmActive) {
                 try { nierBgmAudioEl.pause(); nierBgmAudioEl.currentTime = 0; } catch (_) {}
               }
-              nierBgmAudioEl.muted = prevMuted;
+              nierBgmAudioEl.muted = false;
               nierBgmUnlocked = true;
-            }).catch(() => { nierBgmAudioEl.muted = prevMuted; });
+            }).catch(() => {
+              if (!nierBgmActive) nierBgmAudioEl.muted = false;
+            });
           } else {
             if (!nierBgmActive) { nierBgmAudioEl.pause(); nierBgmAudioEl.currentTime = 0; }
-            nierBgmAudioEl.muted = prevMuted;
+            nierBgmAudioEl.muted = false;
             nierBgmUnlocked = true;
           }
         } catch (_) {}
@@ -3105,10 +3114,34 @@
         }
       }
 
+      let nierResumeTimer = null;
+      function scheduleNierResume(delayMs = 180) {
+        if (nierResumeTimer) clearTimeout(nierResumeTimer);
+        nierResumeTimer = setTimeout(() => {
+          nierResumeTimer = null;
+          if (!nierBgmActive || muted || quoteSilenceActive || !nierBgmAudioEl || nierBgmAudioEl.ended) return;
+          if (nierBgmAudioEl.paused) {
+            nierBgmAudioEl.muted = false;
+            nierBgmAudioEl.play().then(syncNierLyric).catch(() => {});
+          }
+        }, delayMs);
+      }
+
       if (nierBgmAudioEl) {
         nierBgmAudioEl.addEventListener('play', syncNierLyric);
         nierBgmAudioEl.addEventListener('playing', syncNierLyric);
-        nierBgmAudioEl.addEventListener('pause', syncNierLyric);
+        nierBgmAudioEl.addEventListener('pause', () => {
+          syncNierLyric();
+          // 防止 iOS/移动端播放抽卡视频或短音效时系统意外打断尼尔背景音
+          if (nierBgmActive && !muted && !quoteSilenceActive && !nierBgmAudioEl.ended) {
+            scheduleNierResume(220);
+          }
+        });
+        nierBgmAudioEl.addEventListener('stalled', () => {
+          if (nierBgmActive && !muted && !quoteSilenceActive && !nierBgmAudioEl.ended) {
+            scheduleNierResume(400);
+          }
+        });
         nierBgmAudioEl.addEventListener('seeked', syncNierLyric);
         nierBgmAudioEl.addEventListener('ended', () => {
           nierPlayedOnce = true;
@@ -3172,9 +3205,10 @@
             return;
           }
           const targetVol = duck ? 0.16 : 0.24;
+          nierBgmAudioEl.muted = false;
           if (nierBgmAudioEl.paused) {
             nierBgmAudioEl.volume = 0.02;
-            nierBgmAudioEl.play().catch(() => {});
+            nierBgmAudioEl.play().then(syncNierLyric).catch(() => {});
             fadeAudioTo(nierBgmAudioEl, targetVol, 1600, {
               from: 0.02,
               easing: 'cubicOut',
@@ -3185,9 +3219,11 @@
               easing: 'sineInOut',
               shouldCancel: () => !nierBgmActive || muted || quoteSilenceActive
             });
+            syncNierLyric();
           }
           return;
         }
+        hideNierLyric();
         if (!bgmAudioEl) return;
         if (muted) {
           cancelAudioFade(bgmAudioEl);
@@ -3444,6 +3480,9 @@
       function finishWishVideo() {
         try { wishVideo.pause(); wishVideo.removeAttribute('src'); wishVideo.load(); } catch (_) {}
         videoOverlay.classList.add('hidden');
+        if (nierBgmActive && !muted && !quoteSilenceActive && nierBgmAudioEl && nierBgmAudioEl.paused) {
+          syncBgmState(isPulling);
+        }
         triggerFlash();
         const cb = videoDoneCb;
         videoDoneCb = null;
@@ -5353,6 +5392,9 @@ function renderNierQuestionStep() {
           skipPending = true;
           try { wishVideo.pause(); wishVideo.removeAttribute('src'); wishVideo.load(); } catch (_) {}
           videoOverlay.classList.add('hidden');
+          if (nierBgmActive && !muted && !quoteSilenceActive && nierBgmAudioEl && nierBgmAudioEl.paused) {
+            syncBgmState(isPulling);
+          }
           videoDoneCb = null;
           const preloadWait = Promise.race([
             Promise.resolve(activeBatchPreload).catch(() => {}),

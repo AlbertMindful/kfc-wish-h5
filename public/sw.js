@@ -1,4 +1,4 @@
-const CACHE_NAME = 'kfc-wish-assets-v4';
+const CACHE_NAME = 'kfc-wish-assets-v5';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
@@ -24,8 +24,8 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
   if (!url.pathname.startsWith('/assets/')) return;
 
-  // Let browser handle HTTP Range requests natively (videos on Safari/iOS use blob: URLs from memory)
-  if (req.headers.has('range')) return;
+  // Let browser handle HTTP Range requests and large streaming audio/video natively
+  if (req.headers.has('range') || /\.(m4a|mp4|webm)$/i.test(url.pathname)) return;
 
   event.respondWith(
     caches.open(CACHE_NAME).then((cache) =>
