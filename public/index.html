@@ -2043,6 +2043,11 @@
       opacity: 1;
       transform: translateX(-50%) translateY(0);
     }
+    .nier-lyric-bar.is-fading-out {
+      opacity: 0;
+      transform: translateX(-50%) translateY(-2px);
+      transition: opacity 0.24s ease, transform 0.24s ease;
+    }
     .nier-lyric-text {
       display: inline-block;
       max-width: 100%;
@@ -3037,12 +3042,15 @@
       let nierLyricShownCount = 0;
       let nierLyricRafId = 0;
 
+      let nierLyricNextT = 0;
+      let nierLyricRawSpan = 0;
+
       function hideNierLyric() {
         if (nierLyricRafId) {
           cancelAnimationFrame(nierLyricRafId);
           nierLyricRafId = 0;
         }
-        if (nierLyricBarEl) nierLyricBarEl.classList.remove('is-visible');
+        if (nierLyricBarEl) nierLyricBarEl.classList.remove('is-visible', 'is-fading-out');
         nierLyricIdx = -1;
         nierLyricChars = [];
         nierLyricThresholds = [];
@@ -3054,18 +3062,32 @@
         const [startT, text] = NIER_LYRICS[idx];
         const nextT = idx + 1 < NIER_LYRICS.length ? NIER_LYRICS[idx + 1][0] : startT + 4.0;
         const rawSpan = Math.max(0.6, nextT - startT);
+        nierLyricNextT = nextT;
+        nierLyricRawSpan = rawSpan;
         const chars = Array.from(text);
-        const weights = chars.map((ch) => (/[，。？！、；…]/.test(ch) ? 1.55 : 1));
-        const totalWeight = weights.reduce((a, b) => a + b, 0) || 1;
+        const n = chars.length;
+        const commaCount = chars.filter((ch) => /[，、；]/.test(ch)).length;
+        // 按人声歌唱语速建模（中段流畅、逗号换气、句尾渐慢收音），避免机械等速打字
+        const idealSing = n * 0.145 + commaCount * 0.24;
         const singSpan = Math.min(
-          Math.max(0.45, rawSpan - 0.16),
-          Math.min(Math.max(rawSpan * 0.72, chars.length * 0.09), chars.length * 0.28 + 0.65)
+          Math.max(0.5, rawSpan - 0.32),
+          Math.max(idealSing * 0.84, Math.min(idealSing * 1.22, rawSpan * 0.58))
         );
+        const weights = chars.map((ch, i) => {
+          if (/[，、；]/.test(ch)) return 2.55;
+          if (/[…]/.test(ch)) return 1.85;
+          if (/[。？！]/.test(ch)) return 1.35;
+          let w = 0.92 + 0.08 * Math.sin(i * 1.7 + idx * 0.9);
+          if (i === 0) w *= 1.12;
+          if (i >= n - 2) w *= (i === n - 1 ? 1.48 : 1.22);
+          return w;
+        });
+        const totalWeight = weights.reduce((a, b) => a + b, 0) || 1;
         nierLyricTextEl.innerHTML = '';
         nierLyricChars = [];
         nierLyricThresholds = [];
         let acc = 0;
-        for (let i = 0; i < chars.length; i++) {
+        for (let i = 0; i < n; i++) {
           const span = document.createElement('span');
           span.className = 'nier-lyric-ch';
           span.textContent = chars[i];
@@ -3088,27 +3110,28 @@
         const now = nierBgmAudioEl.currentTime || 0;
         let activeIdx = 0;
         for (let i = NIER_LYRICS.length - 1; i >= 0; i--) {
-          if (now + 0.08 >= NIER_LYRICS[i][0]) {
+          if (now + 0.06 >= NIER_LYRICS[i][0]) {
             activeIdx = i;
             break;
           }
         }
         const text = NIER_LYRICS[activeIdx][1];
         if (!text) {
-          if (nierLyricBarEl.classList.contains('is-visible')) {
-            nierLyricBarEl.classList.remove('is-visible');
-          }
+          nierLyricBarEl.classList.remove('is-visible', 'is-fading-out');
           nierLyricIdx = activeIdx;
         } else {
           if (activeIdx !== nierLyricIdx) {
+            nierLyricBarEl.classList.remove('is-fading-out');
             buildNierLyricLine(activeIdx);
           }
+          const nearEnd = nierLyricRawSpan > 1.8 && (nierLyricNextT - now) < 0.24;
+          nierLyricBarEl.classList.toggle('is-fading-out', nearEnd);
           if (!nierLyricBarEl.classList.contains('is-visible')) {
             nierLyricBarEl.classList.add('is-visible');
           }
           let targetShown = 0;
           for (let i = 0; i < nierLyricThresholds.length; i++) {
-            if (now + 0.08 >= nierLyricThresholds[i]) targetShown = i + 1;
+            if (now + 0.06 >= nierLyricThresholds[i]) targetShown = i + 1;
             else break;
           }
           if (targetShown !== nierLyricShownCount) {
