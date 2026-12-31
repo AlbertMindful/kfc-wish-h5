@@ -5893,45 +5893,18 @@ function renderNierQuestionStep() {
         recording: false,
         stopFn: null,
         buffer: [],
-        allEvents: [],
         bufferBytes: 0,
         chunkIndex: 0,
         flushTimer: null,
       };
-
-      function downloadLocalReplayFile() {
-        if (!replayState.allEvents || !replayState.allEvents.length) return false;
-        try {
-          const safeName = (typeof playerName !== 'undefined' && playerName ? playerName : '旅行者')
-            .replace(/[\\/:*?"<>|\s]+/g, '_').slice(0, 18);
-          const now = new Date();
-          const pad = (n) => String(n).padStart(2, '0');
-          const stamp = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}-${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
-          const origin = location.origin && location.origin.startsWith('http') ? location.origin : 'https://kfc-wish-h5.pages.dev';
-          const eventsJson = JSON.stringify(replayState.allEvents).replace(/<\//g, '<\\/');
-          const htmlDoc = `<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>疯狂星期四祈愿回放 - ${safeName}</title><link rel="stylesheet" href="${origin}/assets/vendor/rrweb-player.min.css"><style>body{margin:0;min-height:100vh;background:#0e1422;color:#f4efe6;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;padding:12px;box-sizing:border-box;}#stage{max-width:100%;}h3{margin:0 0 10px;font-size:15px;font-weight:600;color:#f0d7a2;}</style></head><body><h3>疯狂星期四祈愿回放 · ${safeName}</h3><div id="stage"></div><script src="${origin}/assets/vendor/rrweb-player.umd.min.js"><\/script><script>const events=${eventsJson};const Ctor=window.rrwebPlayer&&(window.rrwebPlayer.default||window.rrwebPlayer);if(Ctor){new Ctor({target:document.getElementById('stage'),props:{events,width:Math.min(window.innerWidth-24,960),height:Math.min(window.innerHeight-110,540),autoPlay:true,showController:true}});}else{document.getElementById('stage').textContent='请联网打开此回放文件以加载播放器';}<\/script></body></html>`;
-          const blob = new Blob([htmlDoc], { type: 'text/html;charset=utf-8' });
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement('a');
-          a.href = url;
-          a.download = `疯狂星期四祈愿回放-${safeName}-${stamp}.html`;
-          document.body.appendChild(a);
-          a.click();
-          setTimeout(() => { a.remove(); URL.revokeObjectURL(url); }, 1500);
-          return true;
-        } catch (_) {
-          return false;
-        }
-      }
 
       const recPillEl = document.getElementById('btnRecIndicator');
       if (recPillEl) {
         recPillEl.addEventListener('click', () => {
           replayState.enabled = false;
           stopSessionReplay(true);
-          const ok = downloadLocalReplayFile();
           if (typeof showToast === 'function') {
-            showToast(ok ? '录屏已结束，回放文件已自动下载到手机' : '录屏已结束');
+            showToast('录屏已结束，回放已保存到云端');
           }
         });
       }
@@ -6024,7 +5997,6 @@ function renderNierQuestionStep() {
         replayState.stopFn = window.rrweb.record({
           emit(event) {
             replayState.buffer.push(event);
-            replayState.allEvents.push(event);
             try { replayState.bufferBytes += JSON.stringify(event).length; } catch (_) {}
             if (event.type === 2 || replayState.buffer.length >= 45 || replayState.bufferBytes >= 140000) {
               flushReplayBuffer(false);
