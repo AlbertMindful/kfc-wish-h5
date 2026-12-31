@@ -1,6 +1,8 @@
 import { formatBeijingTime, jsonResponse } from './_pool.js';
 
+let replaySchemaReady = false;
 async function ensureReplayTable(env) {
+  if (replaySchemaReady) return;
   await env.DB.prepare(
     `CREATE TABLE IF NOT EXISTS replay_chunks (
        id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -15,6 +17,7 @@ async function ensureReplayTable(env) {
   await env.DB.prepare(
     `CREATE INDEX IF NOT EXISTS idx_replay_session ON replay_chunks(session_id, chunk_index)`
   ).run();
+  replaySchemaReady = true;
 }
 
 export async function onRequestPost({ request, env }) {

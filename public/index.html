@@ -3605,17 +3605,25 @@
 
       let syncInFlight = false;
       let hasSyncedOnce = false;
+      let lastSilentSyncAt = 0;
 
-      async function syncState(silent = false) {
+      async function syncState(silent = false, forceFull = false) {
         if (syncInFlight) return;
         if (silent && isPulling) return;
+        const nowMs = Date.now();
+        if (silent && !forceFull && nowMs - lastSilentSyncAt < 8000) return;
         syncInFlight = true;
+        if (silent) lastSilentSyncAt = nowMs;
+        let needFullFollowup = false;
         try {
           const prevFates = fates;
-          const nameParam = hasSavedNickname && playerName && playerName !== '旅行者'
+          const prevPulls = totalPulls;
+          const useLite = silent && hasSyncedOnce && !forceFull;
+          const nameParam = !useLite && hasSavedNickname && playerName && playerName !== '旅行者'
             ? `&playerName=${encodeURIComponent(playerName)}`
             : '';
-          const res = await fetch(`/api/state?playerId=${encodeURIComponent(playerId)}${nameParam}`, { cache: 'no-store' });
+          const liteParam = useLite ? '&lite=1' : '';
+          const res = await fetch(`/api/state?playerId=${encodeURIComponent(playerId)}${nameParam}${liteParam}`, { cache: 'no-store' });
           if (!res.ok) throw new Error();
           const data = await res.json();
           applyServerState(data);
@@ -3623,11 +3631,17 @@
             showToast(`✦ 收到群主发放的 +${data.fates - prevFates} 纠缠之缘！`);
             playUiSfx('obtain');
           }
+          if (useLite && typeof data.totalPulls === 'number' && data.totalPulls !== prevPulls) {
+            needFullFollowup = true;
+          }
           hasSyncedOnce = true;
         } catch (_) {
           if (!silent) showToast('连接服务器失败，请刷新重试');
         } finally {
           syncInFlight = false;
+        }
+        if (needFullFollowup) {
+          syncState(true, true);
         }
       }
 
@@ -6010,7 +6024,7 @@ function renderNierQuestionStep() {
             input: 'last',
           },
         });
-        replayState.flushTimer = setInterval(() => flushReplayBuffer(false), 4500);
+        replayState.flushTimer = setInterval(() => flushReplayBuffer(false), 12000);
         addReplayMarker('进入页面', navigator.userAgent.includes('Mobile') ? '手机端' : '桌面端');
       }
 
@@ -6042,7 +6056,7 @@ function renderNierQuestionStep() {
       syncState();
       setInterval(() => {
         if (!isPulling && document.visibilityState === 'visible') syncState(true);
-      }, 4000);
+      }, 20000);
       window.addEventListener('focus', () => syncState(true));
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible') syncState(true);
