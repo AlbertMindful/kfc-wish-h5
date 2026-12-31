@@ -1323,8 +1323,13 @@
     .inv-show-art.weapon-art { height: 76%; filter: drop-shadow(0.6rem 0.6rem 0.16rem rgba(0,0,0,0.78)); }
     .inv-show-art.prize-art { height: 62%; border-radius: 16px; border: 3px solid #ffe494; box-shadow: 0 0 50px rgba(255,204,68,0.65); }
 
+    .inv-show-bottom-left {
+      position: fixed; left: 4.5%; bottom: 4.5%; z-index: 10; pointer-events: none;
+      display: flex; flex-direction: column; align-items: flex-start; gap: 12px;
+      max-width: min(460px, 62vw);
+      transition: opacity 0.2s;
+    }
     .inv-show-info {
-      position: fixed; left: 4.5%; bottom: 16%; z-index: 10;
       display: flex; align-items: center; gap: 12px; pointer-events: none;
       transition: opacity 0.2s;
     }
@@ -1335,7 +1340,7 @@
     }
     .inv-show-stars { color: #f7cf33; font-size: 20px; letter-spacing: 2px; text-shadow: 0 1px 4px rgba(0,0,0,0.8); }
     .inv-show-meta {
-      position: fixed; left: 4.5%; bottom: 4.5%; z-index: 10; pointer-events: none;
+      pointer-events: none;
       display: flex; flex-direction: column; gap: 4px; color: #f4efe6;
       text-shadow: 0 1px 5px rgba(0,0,0,0.85); transition: opacity 0.2s;
     }
@@ -1368,6 +1373,7 @@
       position: fixed; right: 4%; bottom: 4.5%; z-index: 12;
       padding: 4px 26px; font-size: 14px; transition: opacity 0.2s;
     }
+    .inv-show-overlay.ui-hidden .inv-show-bottom-left,
     .inv-show-overlay.ui-hidden .inv-show-info,
     .inv-show-overlay.ui-hidden .inv-show-meta,
     .inv-show-overlay.ui-hidden .inv-show-shot-btn,
@@ -1664,12 +1670,11 @@
       .inv-footer { padding: 6px max(18px, env(safe-area-inset-right)) 8px max(18px, env(safe-area-inset-left)); }
       .inv-sort-sel { padding: 4px 12px; font-size: 11.5px; }
       .inv-count { font-size: 12px; }
-      .inv-show-info { bottom: 18%; left: max(18px, env(safe-area-inset-left)); }
+      .inv-show-bottom-left { left: max(18px, env(safe-area-inset-left)); bottom: max(12px, env(safe-area-inset-bottom)); gap: 6px; max-width: min(360px, 58vw); }
       .inv-show-el { width: 42px; height: 42px; }
-      .inv-show-name { font-size: clamp(20px, 5.5vh, 30px); }
+      .inv-show-name { font-size: clamp(20px, 5.5dvh, 30px); }
       .inv-show-stars { font-size: 14px; }
-      .inv-show-meta { bottom: 4%; left: max(18px, env(safe-area-inset-left)); }
-      .inv-show-quote { max-width: 320px; font-size: 11.5px; line-height: 1.5; margin-bottom: 3px; }
+      .inv-show-quote { max-width: 100%; font-size: 11.5px; line-height: 1.48; margin-bottom: 2px; }
       .inv-show-meta-c { font-size: 13px; }
       .inv-show-meta-t { font-size: 11px; }
       .inv-show-controls { padding: 8px 5px; gap: 5px; right: max(12px, env(safe-area-inset-right)); }
@@ -1808,6 +1813,7 @@
       .inv-card { width: 76px; }
       .inv-card-name { font-size: 10px; }
       .inv-footer { padding: 4px max(14px, env(safe-area-inset-right)) 5px max(14px, env(safe-area-inset-left)); }
+      .inv-show-bottom-left { gap: 4px; max-width: min(290px, 54vw); bottom: max(8px, env(safe-area-inset-bottom)); }
       .inv-show-el { width: 34px; height: 34px; }
       .inv-show-name { font-size: clamp(16px, 6.5dvh, 22px); }
       .inv-show-quote { max-width: 260px; font-size: 10.5px; line-height: 1.35; }
@@ -2246,17 +2252,19 @@
       <img id="invShowArt" class="inv-show-art" alt="" />
     </div>
     <button id="btnCloseInvShow" type="button" class="ten-close-btn" title="关闭"><i class="gi-close"></i></button>
-    <div class="inv-show-info">
-      <img id="invShowEl" class="inv-show-el hidden" alt="" />
-      <div>
-        <div id="invShowName" class="inv-show-name"></div>
-        <div id="invShowStars" class="inv-show-stars"></div>
+    <div class="inv-show-bottom-left">
+      <div class="inv-show-info">
+        <img id="invShowEl" class="inv-show-el hidden" alt="" />
+        <div>
+          <div id="invShowName" class="inv-show-name"></div>
+          <div id="invShowStars" class="inv-show-stars"></div>
+        </div>
       </div>
-    </div>
-    <div class="inv-show-meta">
-      <div id="invShowQuote" class="inv-show-quote hidden"></div>
-      <div id="invShowConst" class="inv-show-meta-c"></div>
-      <div id="invShowTime" class="inv-show-meta-t"></div>
+      <div class="inv-show-meta">
+        <div id="invShowQuote" class="inv-show-quote hidden"></div>
+        <div id="invShowConst" class="inv-show-meta-c"></div>
+        <div id="invShowTime" class="inv-show-meta-t"></div>
+      </div>
     </div>
     <div class="inv-show-controls">
       <div class="inv-zoom-wrap" style="display:flex;flex-direction:column;align-items:center;gap:8px;">
