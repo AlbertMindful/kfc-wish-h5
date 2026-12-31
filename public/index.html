@@ -2026,7 +2026,7 @@
   <canvas id="bgCanvas"></canvas>
   <audio id="clickAudio" preload="auto" src="assets/button.mp3"></audio>
   <audio id="bgmAudio" loop preload="auto" src="assets/gi/sfx/wish-backsound.ogg"></audio>
-  <audio id="nierBgmAudio" loop preload="auto" src="assets/nier-weight-of-the-world.m4a"></audio>
+  <audio id="nierBgmAudio" preload="auto" src="assets/nier-weight-of-the-world.m4a"></audio>
 
   <div class="screen">
     <header class="topbar">
@@ -2673,6 +2673,8 @@
       const nierBgmAudioEl = document.getElementById('nierBgmAudio');
       let nierBgmActive = false;
       let nierBgmUnlocked = false;
+      let nierPlayedOnce = false;
+      let nierPendingStop = false;
       let quoteSilenceActive = false;
       const audioFadeState = new WeakMap();
 
@@ -2791,6 +2793,10 @@
         const immediate = !!(opts && opts.immediate);
         const alreadyActive = nierBgmActive;
         nierBgmActive = true;
+        nierPendingStop = false;
+        if (!alreadyActive) {
+          nierPlayedOnce = false;
+        }
         if (bgmAudioEl && !bgmAudioEl.paused && !muted && !quoteSilenceActive) {
           fadeAudioTo(bgmAudioEl, 0, immediate ? 500 : 1400, {
             easing: 'sineInOut',
@@ -2802,9 +2808,9 @@
           try { bgmAudioEl.pause(); } catch (_) {}
         }
         if (muted || quoteSilenceActive) return;
-        const targetVol = 0.24;
+        const targetVol = isPulling ? 0.16 : 0.24;
         if (alreadyActive && !nierBgmAudioEl.paused) {
-          if (immediate && nierBgmAudioEl.volume < 0.2) {
+          if (immediate && nierBgmAudioEl.volume < targetVol - 0.04) {
             fadeAudioTo(nierBgmAudioEl, targetVol, 700, {
               easing: 'cubicOut',
               shouldCancel: () => !nierBgmActive || muted || quoteSilenceActive
@@ -2816,7 +2822,7 @@
           if (nierBgmAudioEl.readyState === 0) nierBgmAudioEl.load();
           nierBgmAudioEl.muted = false;
           if (!alreadyActive) nierBgmAudioEl.currentTime = 0;
-          const startVol = immediate ? 0.12 : 0.02;
+          const startVol = immediate ? Math.min(0.12, targetVol) : 0.02;
           const fadeMs = immediate ? 900 : 2000;
           nierBgmAudioEl.volume = startVol;
           const p = nierBgmAudioEl.play();
@@ -2833,13 +2839,19 @@
 
       function stopNierBgm(fadeMs = 2800) {
         if (!nierBgmActive && (!nierBgmAudioEl || nierBgmAudioEl.paused)) return;
+        // 至少完整播放一遍才切回普通背景音乐
+        if (nierBgmActive && !nierPlayedOnce && nierBgmAudioEl && !muted) {
+          nierPendingStop = true;
+          return;
+        }
         nierBgmActive = false;
+        nierPendingStop = false;
         if (!nierBgmAudioEl || nierBgmAudioEl.paused || muted) {
           cancelAudioFade(nierBgmAudioEl);
           try {
             if (nierBgmAudioEl) { nierBgmAudioEl.pause(); nierBgmAudioEl.currentTime = 0; }
           } catch (_) {}
-          syncBgmState(false);
+          syncBgmState(isPulling);
           return;
         }
         fadeAudioTo(nierBgmAudioEl, 0, Math.max(1800, fadeMs), {
@@ -2848,10 +2860,46 @@
           onDone: () => {
             if (nierBgmActive) return;
             try { nierBgmAudioEl.pause(); nierBgmAudioEl.currentTime = 0; } catch (_) {}
-            syncBgmState(false);
+            syncBgmState(isPulling);
           }
         });
       }
+
+      if (nierBgmAudioEl) {
+        nierBgmAudioEl.addEventListener('ended', () => {
+          nierPlayedOnce = true;
+          if (!nierBgmActive || nierPendingStop) {
+            nierBgmActive = false;
+            nierPendingStop = false;
+            cancelAudioFade(nierBgmAudioEl);
+            try { nierBgmAudioEl.pause(); nierBgmAudioEl.currentTime = 0; } catch (_) {}
+            syncBgmState(isPulling);
+          } else if (!muted && !quoteSilenceActive) {
+            try {
+              nierBgmAudioEl.currentTime = 0;
+              nierBgmAudioEl.play().catch(() => {});
+            } catch (_) {}
+          }
+        });
+      }
+
+      function resetNierOnLeave() {
+        cancelAudioFade(nierBgmAudioEl);
+        nierBgmActive = false;
+        nierPlayedOnce = false;
+        nierPendingStop = false;
+        if (nierBgmAudioEl) {
+          try {
+            nierBgmAudioEl.pause();
+            nierBgmAudioEl.currentTime = 0;
+          } catch (_) {}
+        }
+      }
+      window.addEventListener('pagehide', resetNierOnLeave);
+      window.addEventListener('beforeunload', resetNierOnLeave);
+      window.addEventListener('pageshow', (e) => {
+        if (e && e.persisted) resetNierOnLeave();
+      });
 
       function syncBgmState(duck) {
         if (quoteSilenceActive) {
@@ -2917,14 +2965,15 @@
 
       function ensureBgmStarted() {
         unlockNierBgm();
+        if (quoteSilenceActive) return;
         if (bgmStarted) {
-          if (nierBgmActive && !muted && !quoteSilenceActive && nierBgmAudioEl && nierBgmAudioEl.paused) {
+          if (nierBgmActive && !muted && nierBgmAudioEl && nierBgmAudioEl.paused) {
             startNierBgm({ immediate: true });
           }
           return;
         }
         bgmStarted = true;
-        syncBgmState(false);
+        syncBgmState(isPulling);
       }
       document.addEventListener('pointerdown', ensureBgmStarted, { once: true });
       document.addEventListener('pointerdown', () => {
@@ -4215,11 +4264,11 @@ function renderNierQuestionStep() {
         }
         if (!keepSilence && quoteSilenceActive) {
           quoteSilenceActive = false;
-          syncBgmState(false);
+          syncBgmState(isPulling);
         }
       }
 
-      function finishQuoteIntro(token, ov, tx, onDone) {
+      function finishQuoteIntro(token, ov, tx, onDone, keepSilenceAfter = false) {
         if (token !== revealQuoteToken) return;
         if (revealQuoteRaf) { cancelAnimationFrame(revealQuoteRaf); revealQuoteRaf = null; }
         if (revealQuoteFadeTimer) { clearTimeout(revealQuoteFadeTimer); revealQuoteFadeTimer = null; }
@@ -4238,21 +4287,21 @@ function renderNierQuestionStep() {
             ov.classList.remove('fade-out', 'ready');
           }
           if (tx) tx.textContent = '';
-          if (quoteSilenceActive) {
+          if (!keepSilenceAfter && quoteSilenceActive) {
             quoteSilenceActive = false;
-            syncBgmState(false);
+            syncBgmState(isPulling);
           }
           if (typeof onDone === 'function') onDone();
         }, 620);
       }
 
-      function playQuoteIntro(text, onDone) {
+      function playQuoteIntro(text, onDone, keepSilenceAfter = false) {
         stopRevealQuote(true);
         const clean = String(text || '').trim().replace(/^[“”"'「」『』]+|[“”"'「」『』]+$/g, '');
         if (!clean) {
-          if (quoteSilenceActive) {
+          if (!keepSilenceAfter && quoteSilenceActive) {
             quoteSilenceActive = false;
-            syncBgmState(false);
+            syncBgmState(isPulling);
           }
           if (typeof onDone === 'function') onDone();
           return;
@@ -4279,7 +4328,7 @@ function renderNierQuestionStep() {
           tx.appendChild(sp);
           return sp;
         });
-        quoteIntroState = { token, clean, spans, ov, tx, onDone, typingDone: false, closing: false };
+        quoteIntroState = { token, clean, spans, ov, tx, onDone, keepSilenceAfter, typingDone: false, closing: false };
 
         const leadIn = 0.28;
         const baseStep = 1 / 7.8;
@@ -4357,7 +4406,7 @@ function renderNierQuestionStep() {
             return;
           }
           const cur = list.shift();
-          playQuoteIntro(getCharacterQuote(cur), runNext);
+          playQuoteIntro(getCharacterQuote(cur), runNext, list.length > 0);
         };
         runNext();
       }
@@ -4369,7 +4418,7 @@ function renderNierQuestionStep() {
           if (!quoteIntroState || !quoteIntroState.typingDone || quoteIntroState.closing) return;
           quoteIntroState.closing = true;
           playClickChime();
-          finishQuoteIntro(quoteIntroState.token, quoteIntroState.ov, quoteIntroState.tx, quoteIntroState.onDone);
+          finishQuoteIntro(quoteIntroState.token, quoteIntroState.ov, quoteIntroState.tx, quoteIntroState.onDone, quoteIntroState.keepSilenceAfter);
         });
       }
 
@@ -5714,17 +5763,21 @@ function renderNierQuestionStep() {
       }
     
       // Default sound ON: try starting BGM immediately, and seamlessly unlock on first user gesture if browser blocks autoplay
+      function removeGestureBgmListeners() {
+        ['pointerdown', 'click', 'keydown', 'touchstart'].forEach((evt) =>
+          window.removeEventListener(evt, tryStartBgmOnGesture, true)
+        );
+      }
       function tryStartBgmOnGesture() {
-        if (muted || !bgmAudioEl) return;
+        if (bgmStarted) { removeGestureBgmListeners(); return; }
+        if (muted || !bgmAudioEl || quoteSilenceActive || nierBgmActive || isPulling) return;
         bgmStarted = true;
         bgmAudioEl.volume = 0.14;
         const p = bgmAudioEl.play();
         if (p && p.then) {
-          p.then(() => {
-            ['pointerdown', 'click', 'keydown', 'touchstart'].forEach((evt) =>
-              window.removeEventListener(evt, tryStartBgmOnGesture, true)
-            );
-          }).catch(() => {});
+          p.then(removeGestureBgmListeners).catch(() => { bgmStarted = false; });
+        } else {
+          removeGestureBgmListeners();
         }
       }
       tryStartBgmOnGesture();
