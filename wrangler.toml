@@ -1,4 +1,4 @@
-name = "kfc-wish-h5"
+name = "kfc-wish-h5-v2"
 compatibility_date = "2026-01-01"
 pages_build_output_dir = "public"
 
@@ -7,7 +7,7 @@ pages_build_output_dir = "public"
 [[d1_databases]]
 binding = "DB"
 database_name = "kfc-wish-db"
-database_id = "9235d862-b507-48d4-8f28-395a811b2b36"
+database_id = "5a884803-00c6-4971-9df1-e2b077c59f97"
 
 [vars]
 DEFAULT_FATES = "10"
