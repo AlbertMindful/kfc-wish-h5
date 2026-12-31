@@ -1085,4 +1085,4 @@ if __name__ == "__main__":
     port = int(os.environ.get("PORT", "8080"))
     print(f"疯狂星期四祈愿本地服务已启动，端口：{port}")
     print(f"群主后台参数：?admin={ADMIN_KEY}")
-    ThreadingHTTPServer(("127.0.0.1", port), WishHandler).serve_forever()
+    ThreadingHTTPServer(("0.0.0.0", port), WishHandler).serve_forever()
