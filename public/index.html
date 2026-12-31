@@ -234,12 +234,13 @@
     .video-overlay { position: fixed; inset: 0; z-index: 50; background: #fff; display: flex; align-items: center; justify-content: center; }
     .video-overlay video { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 106%; height: 106%; object-fit: cover; }
     .skip-btn {
-      position: fixed; top: 2%; right: 2%; z-index: 58; padding: 6px 10px;
+      position: fixed; top: max(12px, env(safe-area-inset-top)); right: max(18px, env(safe-area-inset-right)); z-index: 85;
+      padding: 10px 16px; min-width: 76px; min-height: 44px;
       background: transparent; border: none; color: #fff;
       font-family: var(--font-display); font-size: 1.2rem; font-weight: normal;
-      letter-spacing: 0.02em; cursor: pointer;
+      letter-spacing: 0.02em; cursor: pointer; touch-action: manipulation;
       text-shadow: 0 1px 4px rgba(0, 0, 0, 0.55);
-      display: inline-flex; align-items: center; gap: 2px;
+      display: inline-flex; align-items: center; justify-content: center; gap: 2px;
       transition: transform 0.16s, opacity 0.16s;
     }
     .skip-btn:hover { opacity: 0.88; }
@@ -288,6 +289,45 @@
     }
     .gi-reveal-halo.anim {
       animation: giHaloSilhouette 1.38s forwards 1;
+    }
+    .gi-ripple-burst {
+      position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+      width: min(74vw, 74dvh); height: min(74vw, 74dvh);
+      pointer-events: none; z-index: 2;
+      --rip-c1: rgba(132, 214, 255, 0.85);
+      --rip-c2: rgba(74, 168, 255, 0.36);
+      --rip-glow: rgba(112, 202, 255, 0.28);
+    }
+    .gi-ripple-burst.r4 {
+      --rip-c1: rgba(214, 148, 255, 0.88);
+      --rip-c2: rgba(154, 78, 245, 0.38);
+      --rip-glow: rgba(188, 114, 255, 0.3);
+    }
+    .gi-ripple-burst.r5 {
+      --rip-c1: rgba(255, 224, 122, 0.92);
+      --rip-c2: rgba(246, 174, 48, 0.42);
+      --rip-glow: rgba(255, 204, 82, 0.34);
+    }
+    .gi-ripple-ring {
+      position: absolute; inset: 0; border-radius: 50%; opacity: 0;
+      border: 3px solid var(--rip-c1);
+      box-shadow: 0 0 22px var(--rip-glow), inset 0 0 18px var(--rip-c2);
+    }
+    .gi-ripple-ring.ring-2 {
+      border-width: 1.5px;
+      box-shadow: 0 0 14px var(--rip-c2);
+    }
+    .gi-ripple-burst.anim .ring-1 {
+      animation: giRippleWave 1.25s cubic-bezier(0.16, 0.84, 0.32, 1) forwards;
+    }
+    .gi-ripple-burst.anim .ring-2 {
+      animation: giRippleWave 1.35s cubic-bezier(0.16, 0.84, 0.32, 1) 0.18s forwards;
+    }
+    @keyframes giRippleWave {
+      0% { opacity: 0; transform: scale(0.32); }
+      18% { opacity: 0.92; }
+      70% { opacity: 0.55; }
+      100% { opacity: 0; transform: scale(1.18); }
     }
     @keyframes giHaloSilhouette {
       0% { opacity: 0; transform: translate(-50%, -50%) scale(0.75); }
@@ -1529,9 +1569,21 @@
       .gi-wish-btn__bot img { width: 12px; height: 12px; }
       .uid-watermark { position: fixed; right: max(18px, env(safe-area-inset-right)); bottom: max(2px, env(safe-area-inset-bottom)); font-size: 8px; line-height: 1; margin-top: 0; opacity: 0.68; }
 
-      .skip-btn { font-size: 0.95rem; top: 8px; right: max(14px, env(safe-area-inset-right)); }
+      .skip-btn { font-size: 0.95rem; top: max(10px, env(safe-area-inset-top)); right: max(22px, env(safe-area-inset-right)); padding: 10px 16px; }
 
       /* Single Reveal in Mobile Landscape */
+      .reveal-splatter { width: min(76vw, 76dvh); height: min(76vw, 76dvh); }
+      .gi-reveal-halo { width: min(50vw, 50dvh); height: min(50vw, 50dvh); }
+      .gi-ripple-burst { width: min(60vw, 60dvh); height: min(60vw, 60dvh); }
+      .gi-splash-art { height: 92%; }
+      .gi-weapon-bg { height: 70%; }
+      .gi-weapon-wrap.bow-parent .gi-weapon-bg { height: 74%; }
+      .gi-weapon-wrap.catalyst-parent .gi-weapon-bg { height: 72%; }
+      .gi-weapon-img.sword { height: 82%; }
+      .gi-weapon-img.bow { height: 76%; }
+      .gi-weapon-img.claymore { height: 80%; }
+      .gi-weapon-img.catalyst { height: 34%; }
+      .gi-weapon-img.polearm { top: 56%; left: 48%; height: 92%; }
       .gi-reveal-info {
         top: 56%; bottom: auto; left: max(22px, env(safe-area-inset-left));
         transform: translateY(-50%); gap: 8px;
@@ -1725,6 +1777,8 @@
       .uid-watermark { display: none; }
 
       /* Single Reveal, Quote Intro & KFC Prize in <= 270px */
+      .reveal-splatter { width: min(68vw, 68dvh); height: min(68vw, 68dvh); }
+      .gi-ripple-burst { width: min(52vw, 52dvh); height: min(52vw, 52dvh); }
       .gi-reveal-badge { width: 36px; height: 36px; }
       .gi-reveal-badge.weapon-ico { width: 28px; height: 28px; }
       .gi-reveal-name { font-size: clamp(16px, 6.2dvh, 22px); }
@@ -1972,13 +2026,14 @@
   <canvas id="bgCanvas"></canvas>
   <audio id="clickAudio" preload="auto" src="assets/button.mp3"></audio>
   <audio id="bgmAudio" loop preload="auto" src="assets/gi/sfx/wish-backsound.ogg"></audio>
+  <audio id="nierBgmAudio" loop preload="auto" src="assets/nier-weight-of-the-world.m4a"></audio>
 
   <div class="screen">
     <header class="topbar">
       <div class="brand">
         <img class="brand-logo" src="assets/gi/ui/brand.png" alt="祈愿" />
         <h1 class="brand-title font-serif-gi">祈愿</h1>
-        <button id="btnRecIndicator" type="button" class="rec-pill" title="点击可停止本轮操作回放录制">
+        <button id="btnRecIndicator" type="button" class="rec-pill" title="点击结束录屏并自动下载回放文件">
           <span class="rec-dot"></span><span>回放录制中</span>
         </button>
       </div>
@@ -2085,6 +2140,7 @@
     <div id="kfcSunburst" class="kfc-sunburst hidden"></div>
     <div id="kfcDanmakuLayer" class="kfc-danmaku-layer hidden"></div>
     <div id="revealHalo" class="gi-reveal-halo"></div>
+    <div id="revealRipple" class="gi-ripple-burst hidden"><span class="gi-ripple-ring ring-1"></span><span class="gi-ripple-ring ring-2"></span></div>
     <img id="revealElementBg" class="reveal-el-bg hidden" alt="" />
     <video id="splashLightVid" class="splash-vid hidden" autoplay muted playsinline></video>
 
@@ -2390,7 +2446,7 @@
         <div class="gi-dialog-body">
           <p style="font-size:13px;color:#6b6458;">祈愿历史与群友互助祝愿都会显示这个昵称</p>
           <input id="nicknameInput" class="input-gi" type="text" maxlength="16" placeholder="输入你的 QQ 群昵称" style="text-align:center;" />
-          <label class="rec-consent-row"><input id="chkReplayConsent" type="checkbox" checked /><span>允许录制本轮祈愿操作回放（供群主回顾分享，可随时点击左上角关闭）</span></label>
+    
         </div>
         <div class="gi-dialog-foot">
           <button id="btnSaveNickname" type="button" class="gi-btn-modal confirm"><span class="gi-btn-modal__ico">◯</span>确认</button>
@@ -2612,7 +2668,11 @@
       }
 
       const clickAudioEl = document.getElementById('clickAudio');
+      if (clickAudioEl) clickAudioEl.volume = 0.3;
       const bgmAudioEl = document.getElementById('bgmAudio');
+      const nierBgmAudioEl = document.getElementById('nierBgmAudio');
+      let nierBgmActive = false;
+      let nierBgmUnlocked = false;
       let quoteSilenceActive = false;
       const audioFadeState = new WeakMap();
 
@@ -2680,7 +2740,7 @@
         r3: new Audio('assets/gi/sfx/reveal-3star.ogg'),
         list: new Audio('assets/gi/sfx/result-list.ogg')
       };
-      Object.values(giSfx).forEach((a) => { a.preload = 'auto'; a.volume = 0.78; });
+      Object.values(giSfx).forEach((a) => { a.preload = 'auto'; a.volume = 0.36; });
       const uiSfx = {
         click: new Audio('assets/gi/sfx/ui-click.ogg'),
         click2: new Audio('assets/gi/sfx/ui-click2.mp3'),
@@ -2691,7 +2751,7 @@
         bookflip: new Audio('assets/gi/sfx/ui-bookflip.mp3'),
         history: new Audio('assets/gi/sfx/ui-history.ogg')
       };
-      Object.values(uiSfx).forEach((a) => { a.preload = 'auto'; a.volume = 0.72; });
+      Object.values(uiSfx).forEach((a) => { a.preload = 'auto'; a.volume = 0.32; });
       function playUiSfx(name) {
         if (muted) return;
         const a = uiSfx[name];
@@ -2703,15 +2763,133 @@
         } catch (_) {}
       }
 
-      function unlockNierBgm() {}
-      function startNierBgm() {}
-      function stopNierBgm() {}
+      function unlockNierBgm() {
+        if (nierBgmUnlocked || !nierBgmAudioEl || nierBgmActive) return;
+        try {
+          if (nierBgmAudioEl.readyState === 0) nierBgmAudioEl.load();
+          const prevMuted = nierBgmAudioEl.muted;
+          nierBgmAudioEl.muted = true;
+          const p = nierBgmAudioEl.play();
+          if (p && typeof p.then === 'function') {
+            p.then(() => {
+              if (!nierBgmActive) {
+                try { nierBgmAudioEl.pause(); nierBgmAudioEl.currentTime = 0; } catch (_) {}
+              }
+              nierBgmAudioEl.muted = prevMuted;
+              nierBgmUnlocked = true;
+            }).catch(() => { nierBgmAudioEl.muted = prevMuted; });
+          } else {
+            if (!nierBgmActive) { nierBgmAudioEl.pause(); nierBgmAudioEl.currentTime = 0; }
+            nierBgmAudioEl.muted = prevMuted;
+            nierBgmUnlocked = true;
+          }
+        } catch (_) {}
+      }
+
+      function startNierBgm(opts = {}) {
+        if (!nierBgmAudioEl) return;
+        const immediate = !!(opts && opts.immediate);
+        const alreadyActive = nierBgmActive;
+        nierBgmActive = true;
+        if (bgmAudioEl && !bgmAudioEl.paused && !muted && !quoteSilenceActive) {
+          fadeAudioTo(bgmAudioEl, 0, immediate ? 500 : 1400, {
+            easing: 'sineInOut',
+            shouldCancel: () => !nierBgmActive || muted || quoteSilenceActive,
+            onDone: () => { if (nierBgmActive) { try { bgmAudioEl.pause(); } catch (_) {} } }
+          });
+        } else if (bgmAudioEl) {
+          cancelAudioFade(bgmAudioEl);
+          try { bgmAudioEl.pause(); } catch (_) {}
+        }
+        if (muted || quoteSilenceActive) return;
+        const targetVol = 0.24;
+        if (alreadyActive && !nierBgmAudioEl.paused) {
+          if (immediate && nierBgmAudioEl.volume < 0.2) {
+            fadeAudioTo(nierBgmAudioEl, targetVol, 700, {
+              easing: 'cubicOut',
+              shouldCancel: () => !nierBgmActive || muted || quoteSilenceActive
+            });
+          }
+          return;
+        }
+        try {
+          if (nierBgmAudioEl.readyState === 0) nierBgmAudioEl.load();
+          nierBgmAudioEl.muted = false;
+          if (!alreadyActive) nierBgmAudioEl.currentTime = 0;
+          const startVol = immediate ? 0.12 : 0.02;
+          const fadeMs = immediate ? 900 : 2000;
+          nierBgmAudioEl.volume = startVol;
+          const p = nierBgmAudioEl.play();
+          if (p && typeof p.then === 'function') {
+            p.then(() => { nierBgmUnlocked = true; }).catch(() => {});
+          }
+          fadeAudioTo(nierBgmAudioEl, targetVol, fadeMs, {
+            from: startVol,
+            easing: 'cubicOut',
+            shouldCancel: () => !nierBgmActive || muted || quoteSilenceActive
+          });
+        } catch (_) {}
+      }
+
+      function stopNierBgm(fadeMs = 2800) {
+        if (!nierBgmActive && (!nierBgmAudioEl || nierBgmAudioEl.paused)) return;
+        nierBgmActive = false;
+        if (!nierBgmAudioEl || nierBgmAudioEl.paused || muted) {
+          cancelAudioFade(nierBgmAudioEl);
+          try {
+            if (nierBgmAudioEl) { nierBgmAudioEl.pause(); nierBgmAudioEl.currentTime = 0; }
+          } catch (_) {}
+          syncBgmState(false);
+          return;
+        }
+        fadeAudioTo(nierBgmAudioEl, 0, Math.max(1800, fadeMs), {
+          easing: 'sineInOut',
+          shouldCancel: () => nierBgmActive,
+          onDone: () => {
+            if (nierBgmActive) return;
+            try { nierBgmAudioEl.pause(); nierBgmAudioEl.currentTime = 0; } catch (_) {}
+            syncBgmState(false);
+          }
+        });
+      }
 
       function syncBgmState(duck) {
         if (quoteSilenceActive) {
           // 出打字机台词时保持突然寂静的演出感：立刻停掉并取消淡入淡出
           cancelAudioFade(bgmAudioEl);
+          cancelAudioFade(nierBgmAudioEl);
           if (bgmAudioEl) { try { bgmAudioEl.pause(); } catch (_) {} }
+          if (nierBgmAudioEl) { try { nierBgmAudioEl.pause(); } catch (_) {} }
+          return;
+        }
+        if (nierBgmActive && nierBgmAudioEl) {
+          if (bgmAudioEl && !bgmAudioEl.paused) {
+            fadeAudioTo(bgmAudioEl, 0, 900, {
+              easing: 'sineInOut',
+              shouldCancel: () => !nierBgmActive || muted || quoteSilenceActive,
+              onDone: () => { if (nierBgmActive) { try { bgmAudioEl.pause(); } catch (_) {} } }
+            });
+          }
+          if (muted) {
+            cancelAudioFade(nierBgmAudioEl);
+            try { nierBgmAudioEl.pause(); } catch (_) {}
+            return;
+          }
+          const targetVol = duck ? 0.16 : 0.24;
+          if (nierBgmAudioEl.paused) {
+            nierBgmAudioEl.volume = 0.02;
+            nierBgmAudioEl.play().catch(() => {});
+            fadeAudioTo(nierBgmAudioEl, targetVol, 1600, {
+              from: 0.02,
+              easing: 'cubicOut',
+              shouldCancel: () => !nierBgmActive || muted || quoteSilenceActive
+            });
+          } else {
+            fadeAudioTo(nierBgmAudioEl, targetVol, duck ? 800 : 1200, {
+              easing: 'sineInOut',
+              shouldCancel: () => !nierBgmActive || muted || quoteSilenceActive
+            });
+          }
           return;
         }
         if (!bgmAudioEl) return;
@@ -2720,29 +2898,41 @@
           try { bgmAudioEl.pause(); } catch (_) {}
           return;
         }
-        const targetVol = duck ? 0.18 : 0.25;
+        const targetVol = duck ? 0.08 : 0.14;
         if (bgmStarted && bgmAudioEl.paused) {
           bgmAudioEl.volume = 0.01;
           bgmAudioEl.play().catch(() => {});
-          fadeAudioTo(bgmAudioEl, targetVol, 2400, {
+          fadeAudioTo(bgmAudioEl, targetVol, 2200, {
             from: 0.01,
             easing: 'cubicOut',
-            shouldCancel: () => muted || quoteSilenceActive
+            shouldCancel: () => nierBgmActive || muted || quoteSilenceActive
           });
         } else if (!bgmAudioEl.paused) {
           fadeAudioTo(bgmAudioEl, targetVol, duck ? 900 : 1400, {
             easing: 'sineInOut',
-            shouldCancel: () => muted || quoteSilenceActive
+            shouldCancel: () => nierBgmActive || muted || quoteSilenceActive
           });
         }
       }
 
       function ensureBgmStarted() {
-        if (bgmStarted) return;
+        unlockNierBgm();
+        if (bgmStarted) {
+          if (nierBgmActive && !muted && !quoteSilenceActive && nierBgmAudioEl && nierBgmAudioEl.paused) {
+            startNierBgm({ immediate: true });
+          }
+          return;
+        }
         bgmStarted = true;
         syncBgmState(false);
       }
       document.addEventListener('pointerdown', ensureBgmStarted, { once: true });
+      document.addEventListener('pointerdown', () => {
+        if (!nierBgmUnlocked) unlockNierBgm();
+        if (nierBgmActive && !muted && !quoteSilenceActive && nierBgmAudioEl && nierBgmAudioEl.paused) {
+          startNierBgm({ immediate: true });
+        }
+      }, { passive: true });
 
       function playClickChime() {
         ensureBgmStarted();
@@ -2769,7 +2959,7 @@
           const g = ctx.createGain();
           osc.type = 'square';
           osc.frequency.setValueAtTime(high ? 660 : 320, now);
-          g.gain.setValueAtTime(0.03, now);
+          g.gain.setValueAtTime(0.015, now);
           g.gain.exponentialRampToValueAtTime(0.0001, now + 0.12);
           osc.connect(g); g.connect(ctx.destination);
           osc.start(now); osc.stop(now + 0.13);
@@ -2794,7 +2984,7 @@
           filter.frequency.setValueAtTime(isPod ? 2400 : 1650, now);
           filter.Q.setValueAtTime(2.6, now);
           g.gain.setValueAtTime(0.001, now);
-          g.gain.linearRampToValueAtTime(isPod ? 0.028 : 0.034, now + 0.003);
+          g.gain.linearRampToValueAtTime(isPod ? 0.014 : 0.018, now + 0.003);
           g.gain.exponentialRampToValueAtTime(0.0001, now + 0.028);
           osc.connect(filter); filter.connect(g); g.connect(ctx.destination);
           osc.start(now); osc.stop(now + 0.032);
@@ -2818,7 +3008,7 @@
             const t = now + i * (rarity === 5 ? 0.055 : 0.045);
             osc.frequency.setValueAtTime(freq, t);
             g.gain.setValueAtTime(0.001, t);
-            g.gain.linearRampToValueAtTime(rarity === 5 ? 0.075 : 0.045, t + 0.02);
+            g.gain.linearRampToValueAtTime(rarity === 5 ? 0.038 : 0.024, t + 0.02);
             g.gain.exponentialRampToValueAtTime(0.0001, t + (rarity === 5 ? 1.15 : 0.52));
             osc.connect(g); g.connect(ctx.destination);
             osc.start(t); osc.stop(t + 1.2);
@@ -2941,6 +3131,7 @@
         triggerFlash();
         videoOverlay.classList.remove('hidden');
         wishVideo.muted = muted;
+        wishVideo.volume = 0.38;
         wishVideo.src = getMediaSrc(src);
         wishVideo.currentTime = 0;
 
@@ -3124,6 +3315,9 @@
       const nierOverlayEl = document.getElementById('nierOverlay');
       if (nierOverlayEl) {
         nierOverlayEl.addEventListener('pointerdown', () => {
+          if (nierBgmActive && !muted && nierBgmAudioEl && nierBgmAudioEl.paused) {
+            nierBgmAudioEl.play().catch(() => {});
+          }
         }, { passive: true });
       }
 
@@ -3158,6 +3352,7 @@
       }
 
       function typeNierTerminal({ lines, extraHtml, onReady, endBeepHigh = true }) {
+        startNierBgm({ immediate: true });
         stopNierTyping();
         const token = nierTypeToken;
         const log = document.getElementById('nierLog');
@@ -3905,19 +4100,17 @@ function renderNierQuestionStep() {
         if (splashSwitchTimer) { clearTimeout(splashSwitchTimer); splashSwitchTimer = null; }
         try { splashLightVid.pause(); splashLightVid.removeAttribute('src'); splashLightVid.load(); } catch (_) {}
         splashLightVid.classList.add('hidden');
+        const rip = document.getElementById('revealRipple');
+        if (rip) { rip.className = 'gi-ripple-burst hidden'; }
       }
 
       function playSplashLight(rarity) {
         stopSplashLight();
-        splashLightVid.classList.remove('hidden');
-        splashLightVid.src = getMediaSrc(`assets/gi/videos/${rarity}star-splashout.webm`);
-        splashLightVid.currentTime = 0;
-        splashLightVid.play().catch(() => {});
-        splashSwitchTimer = setTimeout(() => {
-          splashLightVid.src = getMediaSrc(`assets/gi/videos/${rarity}star-splashout2.webm`);
-          splashLightVid.currentTime = 0;
-          splashLightVid.play().catch(() => {});
-        }, 1050);
+        const rip = document.getElementById('revealRipple');
+        if (!rip) return;
+        rip.className = `gi-ripple-burst r${rarity}`;
+        void rip.offsetWidth;
+        rip.classList.add('anim');
       }
 
       function snapRevealToEnd() {
@@ -4840,8 +5033,23 @@ function renderNierQuestionStep() {
 
       document.getElementById('btnWish1').addEventListener('click', () => doWish(1));
       document.getElementById('btnWish10').addEventListener('click', () => doWish(10));
-      document.getElementById('btnSkipAnim').addEventListener('click', (e) => {
-        e.stopPropagation();
+      function bindFastSkip(btn, handler) {
+        if (!btn) return;
+        let lastFire = 0;
+        const fire = (e) => {
+          const now = Date.now();
+          if (now - lastFire < 350) return;
+          lastFire = now;
+          if (e) {
+            if (e.type === 'touchend') e.preventDefault();
+            e.stopPropagation();
+          }
+          handler();
+        };
+        btn.addEventListener('touchend', fire, { passive: false });
+        btn.addEventListener('click', fire);
+      }
+      bindFastSkip(document.getElementById('btnSkipAnim'), () => {
         if (skipPending) return;
         playUiSfx('click');
         if (currentBatch && currentBatch.length > 1) {
@@ -4849,7 +5057,11 @@ function renderNierQuestionStep() {
           try { wishVideo.pause(); wishVideo.removeAttribute('src'); wishVideo.load(); } catch (_) {}
           videoOverlay.classList.add('hidden');
           videoDoneCb = null;
-          activeBatchPreload.then(() => {
+          const preloadWait = Promise.race([
+            Promise.resolve(activeBatchPreload).catch(() => {}),
+            new Promise((r) => setTimeout(r, 800))
+          ]);
+          preloadWait.then(() => {
             skipPending = false;
             skipToNextOrSummary(0);
           });
@@ -4861,8 +5073,7 @@ function renderNierQuestionStep() {
         if (e.target.closest('#btnSkipReveal, #goldCertCard')) return;
         advanceReveal();
       });
-      document.getElementById('btnSkipReveal').addEventListener('click', (e) => {
-        e.stopPropagation();
+      bindFastSkip(document.getElementById('btnSkipReveal'), () => {
         playUiSfx('click');
         skipToNextOrSummary(currentRevealIdx + 1);
       });
@@ -5294,37 +5505,53 @@ function renderNierQuestionStep() {
         }
       })();
 
-      // ===== Consensual Session Replay Recorder (rrweb + custom markers) =====
+      // ===== Automatic Session Replay Recorder (rrweb + local auto-download + cloud archive) =====
       const replayState = {
         sessionId: 's_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8),
-        enabled: localStorage.getItem('kfc_replay_optout') !== '1',
+        enabled: true,
         recording: false,
         stopFn: null,
         buffer: [],
+        allEvents: [],
         bufferBytes: 0,
         chunkIndex: 0,
         flushTimer: null,
       };
 
-      const recPillEl = document.getElementById('btnRecIndicator');
-      const chkReplayEl = document.getElementById('chkReplayConsent');
-      if (chkReplayEl) {
-        chkReplayEl.checked = replayState.enabled;
-        chkReplayEl.addEventListener('change', () => {
-          replayState.enabled = chkReplayEl.checked;
-          localStorage.setItem('kfc_replay_optout', replayState.enabled ? '0' : '1');
-          if (replayState.enabled) startSessionReplay();
-          else stopSessionReplay(true);
-        });
+      function downloadLocalReplayFile() {
+        if (!replayState.allEvents || !replayState.allEvents.length) return false;
+        try {
+          const safeName = (typeof playerName !== 'undefined' && playerName ? playerName : '旅行者')
+            .replace(/[\\/:*?"<>|\s]+/g, '_').slice(0, 18);
+          const now = new Date();
+          const pad = (n) => String(n).padStart(2, '0');
+          const stamp = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}-${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
+          const origin = location.origin && location.origin.startsWith('http') ? location.origin : 'https://kfc-wish-h5.pages.dev';
+          const eventsJson = JSON.stringify(replayState.allEvents).replace(/<\//g, '<\\/');
+          const htmlDoc = `<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>疯狂星期四祈愿回放 - ${safeName}</title><link rel="stylesheet" href="${origin}/assets/vendor/rrweb-player.min.css"><style>body{margin:0;min-height:100vh;background:#0e1422;color:#f4efe6;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;padding:12px;box-sizing:border-box;}#stage{max-width:100%;}h3{margin:0 0 10px;font-size:15px;font-weight:600;color:#f0d7a2;}</style></head><body><h3>疯狂星期四祈愿回放 · ${safeName}</h3><div id="stage"></div><script src="${origin}/assets/vendor/rrweb-player.umd.min.js"><\/script><script>const events=${eventsJson};const Ctor=window.rrwebPlayer&&(window.rrwebPlayer.default||window.rrwebPlayer);if(Ctor){new Ctor({target:document.getElementById('stage'),props:{events,width:Math.min(window.innerWidth-24,960),height:Math.min(window.innerHeight-110,540),autoPlay:true,showController:true}});}else{document.getElementById('stage').textContent='请联网打开此回放文件以加载播放器';}<\/script></body></html>`;
+          const blob = new Blob([htmlDoc], { type: 'text/html;charset=utf-8' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `疯狂星期四祈愿回放-${safeName}-${stamp}.html`;
+          document.body.appendChild(a);
+          a.click();
+          setTimeout(() => { a.remove(); URL.revokeObjectURL(url); }, 1500);
+          return true;
+        } catch (_) {
+          return false;
+        }
       }
 
+      const recPillEl = document.getElementById('btnRecIndicator');
       if (recPillEl) {
         recPillEl.addEventListener('click', () => {
           replayState.enabled = false;
-          localStorage.setItem('kfc_replay_optout', '1');
-          if (chkReplayEl) chkReplayEl.checked = false;
           stopSessionReplay(true);
-          if (typeof showToast === 'function') showToast('已停止本轮操作回放录制');
+          const ok = downloadLocalReplayFile();
+          if (typeof showToast === 'function') {
+            showToast(ok ? '录屏已结束，回放文件已自动下载到手机' : '录屏已结束');
+          }
         });
       }
 
@@ -5416,6 +5643,7 @@ function renderNierQuestionStep() {
         replayState.stopFn = window.rrweb.record({
           emit(event) {
             replayState.buffer.push(event);
+            replayState.allEvents.push(event);
             try { replayState.bufferBytes += JSON.stringify(event).length; } catch (_) {}
             if (event.type === 2 || replayState.buffer.length >= 45 || replayState.bufferBytes >= 140000) {
               flushReplayBuffer(false);
@@ -5489,7 +5717,7 @@ function renderNierQuestionStep() {
       function tryStartBgmOnGesture() {
         if (muted || !bgmAudioEl) return;
         bgmStarted = true;
-        bgmAudioEl.volume = 0.25;
+        bgmAudioEl.volume = 0.14;
         const p = bgmAudioEl.play();
         if (p && p.then) {
           p.then(() => {
