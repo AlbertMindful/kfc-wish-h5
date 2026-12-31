@@ -1513,14 +1513,14 @@
       .plate__stars { font-size: 10.5px; margin-top: 1px; }
       .plate__sub { font-size: 9px; padding: 1px 6px; margin-top: 1px; }
 
-      .footer-bar { flex: 0 0 auto; flex-direction: row; flex-wrap: nowrap; align-items: center; justify-content: space-between; gap: 8px; padding-bottom: 4px; }
+      .footer-bar { flex: 0 0 auto; flex-direction: row; flex-wrap: nowrap; align-items: center; justify-content: space-between; gap: 8px; padding-bottom: 12px; }
       .footer-left, .footer-right { width: auto; flex-wrap: nowrap; gap: 6px; justify-content: flex-start; }
       .gi-pill { padding: 3px 13px; font-size: 11.5px; border-width: 2px; }
       .gi-wish-btn { width: clamp(128px, 20vw, 166px); max-width: none; }
       .gi-wish-btn__top { font-size: 11.5px; line-height: 1.08; }
       .gi-wish-btn__bot { font-size: 10px; line-height: 1.05; gap: 3px; }
       .gi-wish-btn__bot img { width: 12px; height: 12px; }
-      .uid-watermark { position: fixed; right: max(12px, env(safe-area-inset-right)); bottom: max(1px, env(safe-area-inset-bottom)); font-size: 8.5px; line-height: 1; margin-top: 0; opacity: 0.72; }
+      .uid-watermark { position: fixed; right: max(18px, env(safe-area-inset-right)); bottom: max(2px, env(safe-area-inset-bottom)); font-size: 8px; line-height: 1; margin-top: 0; opacity: 0.68; }
 
       .skip-btn { font-size: 0.95rem; top: 8px; right: max(14px, env(safe-area-inset-right)); }
 
@@ -1664,12 +1664,55 @@
       .plate__name { font-size: clamp(13px, 4.2dvh, 18px); }
       .plate__stars { font-size: 9.5px; }
       .plate__sub { font-size: 8.5px; padding: 1px 5px; }
-      .footer-bar { padding-bottom: 2px; }
+      .footer-bar { padding-bottom: 10px; }
       .gi-pill { padding: 2px 11px; font-size: 11px; }
       .gi-wish-btn { width: clamp(120px, 19vw, 152px); }
       .gi-wish-btn__top { font-size: 11px; }
       .gi-wish-btn__bot { font-size: 9.5px; }
       .ten-wishlist, .ten-shadows { height: min(64dvh, 220px); }
+    }
+
+    /* Extreme Ultra-Short Landscape (mobile browsers with both top + bottom toolbars, <= 270px) */
+    @media (orientation: landscape) and (max-height: 270px) {
+      .screen {
+        gap: 2px;
+        padding: max(3px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(2px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+      }
+      .topbar { gap: 5px; }
+      .brand { gap: 5px; }
+      .brand-logo { width: 17px; height: 17px; }
+      .brand-title { font-size: 13px; }
+      .rec-pill { padding: 1px 7px; font-size: 9.5px; }
+      .cur-capsule { padding: 1.5px 8px 1.5px 6px; font-size: 10px; gap: 4px; }
+      .cur-capsule img { width: 14px; height: 14px; }
+      .icon-btn { width: 23px; height: 23px; }
+      .main-area { padding: 0; }
+      .gi-banner-poster { height: 100%; max-height: 100%; aspect-ratio: 2.35 / 1; border-radius: 6px; }
+      .ribbon-wrap { position: absolute; top: 4px; left: 0; padding: 0; }
+      .ribbon { padding: 1px 8px 1px 6px; font-size: 8.5px; }
+      .banner-mid { padding: 12px 12px 0; max-width: 60%; }
+      .banner-title { font-size: clamp(13px, 6.2dvh, 17px); margin-bottom: 1px; }
+      .banner-rule { gap: 1px; padding-left: 5px; border-left-width: 2px; }
+      .banner-rule-head { display: none; }
+      .banner-rule-strip { font-size: 8.5px; padding: 1px 5px; }
+      .banner-foot { padding: 0 10px 3px; gap: 4px; }
+      .banner-foot-left { flex-direction: row; align-items: center; gap: 6px; }
+      .countdown-label { display: none; }
+      .countdown-val { font-size: 9px; }
+      .gi-banner-details-btn { padding: 1px 8px; font-size: 8.5px; border-width: 1.5px; }
+      .plate__name { font-size: clamp(11px, 4.6dvh, 14px); }
+      .plate__up { font-size: 8px; padding: 0 3px; }
+      .plate__stars { font-size: 8.5px; margin-top: 0; }
+      .plate__sub { font-size: 7.5px; padding: 0.5px 4px; margin-top: 0; }
+      .footer-bar { padding-bottom: 0; gap: 5px; }
+      .footer-left, .footer-right { gap: 4px; }
+      .gi-pill { padding: 1.5px 9px; font-size: 10px; border-width: 1.5px; }
+      .gi-wish-btn { width: clamp(104px, 16.5vw, 132px); }
+      .gi-wish-btn__top { font-size: 9.5px; line-height: 1.02; }
+      .gi-wish-btn__bot { font-size: 8.5px; line-height: 1; gap: 2px; }
+      .gi-wish-btn__bot img { width: 10px; height: 10px; }
+      .uid-watermark { display: none; }
+      .ten-wishlist, .ten-shadows { height: min(68dvh, 170px); }
     }
 
     /* ===== Full-Screen Startup Asset Preload Overlay ===== */
@@ -1877,6 +1920,10 @@
         <button id="btnMute" type="button" class="cur-capsule icon-btn" title="音效">
           <svg id="iconSoundOn" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
           <svg id="iconSoundOff" class="hidden" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 5L6 9H2v6h4l5 4V5z"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
+        </button>
+        <button id="btnFullscreen" type="button" class="cur-capsule icon-btn hidden" title="全屏" aria-label="切换全屏">
+          <svg id="iconFsEnter" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+          <svg id="iconFsExit" class="hidden" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
         </button>
       </div>
     </header>
@@ -5023,6 +5070,45 @@ function renderNierQuestionStep() {
         syncBgmState(false);
         renderMainUI();
       });
+      const btnFullscreen = document.getElementById('btnFullscreen');
+      const iconFsEnter = document.getElementById('iconFsEnter');
+      const iconFsExit = document.getElementById('iconFsExit');
+      const fsRoot = document.documentElement;
+      const canFullscreen = Boolean(
+        (document.fullscreenEnabled || document.webkitFullscreenEnabled) &&
+        (fsRoot.requestFullscreen || fsRoot.webkitRequestFullscreen)
+      );
+      const getFsElement = () => document.fullscreenElement || document.webkitFullscreenElement || null;
+      const syncFullscreenBtn = () => {
+        if (!btnFullscreen) return;
+        const active = Boolean(getFsElement());
+        if (iconFsEnter) iconFsEnter.classList.toggle('hidden', active);
+        if (iconFsExit) iconFsExit.classList.toggle('hidden', !active);
+        btnFullscreen.title = active ? '退出全屏' : '全屏';
+      };
+      if (btnFullscreen && canFullscreen) {
+        btnFullscreen.classList.remove('hidden');
+        syncFullscreenBtn();
+        btnFullscreen.addEventListener('click', async () => {
+          try {
+            if (getFsElement()) {
+              if (document.exitFullscreen) await document.exitFullscreen();
+              else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+            } else {
+              if (fsRoot.requestFullscreen) await fsRoot.requestFullscreen({ navigationUI: 'hide' });
+              else if (fsRoot.webkitRequestFullscreen) fsRoot.webkitRequestFullscreen();
+              try {
+                if (screen.orientation && screen.orientation.lock) {
+                  await screen.orientation.lock('landscape');
+                }
+              } catch (_) {}
+            }
+          } catch (_) {}
+          syncFullscreenBtn();
+        });
+        document.addEventListener('fullscreenchange', syncFullscreenBtn);
+        document.addEventListener('webkitfullscreenchange', syncFullscreenBtn);
+      }
       document.getElementById('btnAdmin').addEventListener('click', () => {
         document.getElementById('adminModal').classList.remove('hidden');
         callAdmin('status');
