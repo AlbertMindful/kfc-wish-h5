@@ -2012,6 +2012,76 @@
       accent-color: #b89552;
       cursor: pointer;
     }
+
+    /* Pure-transparent top synced lyric banner (NieR BGM) */
+    .nier-lyric-bar {
+      position: fixed;
+      top: max(10px, env(safe-area-inset-top));
+      left: 50%;
+      transform: translateX(-50%) translateY(-4px);
+      z-index: 98;
+      pointer-events: none;
+      user-select: none;
+      background: transparent;
+      border: none;
+      box-shadow: none;
+      max-width: min(54vw, 560px);
+      padding: 2px 6px;
+      text-align: center;
+      opacity: 0;
+      transition: opacity 0.38s ease, transform 0.38s ease;
+    }
+    .nier-lyric-bar.is-visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+    .nier-lyric-text {
+      display: inline-block;
+      max-width: 100%;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      font-size: 13.5px;
+      font-weight: 500;
+      letter-spacing: 0.06em;
+      line-height: 1.4;
+      color: rgba(255, 252, 245, 0.96);
+      text-shadow: 0 1px 3px rgba(10, 14, 24, 0.9), 0 0 10px rgba(10, 14, 24, 0.68), 0 0 2px rgba(10, 14, 24, 0.96);
+    }
+    .nier-lyric-ch {
+      display: inline-block;
+      opacity: 0;
+      transform: translateY(3px);
+      filter: blur(1.4px);
+      transition: opacity 0.26s ease-out, transform 0.26s ease-out, filter 0.26s ease-out;
+      will-change: opacity, transform, filter;
+    }
+    .nier-lyric-ch.is-shown {
+      opacity: 1;
+      transform: translateY(0);
+      filter: blur(0);
+    }
+    @media (orientation: landscape) and (max-height: 560px) {
+      .nier-lyric-bar {
+        top: max(6px, env(safe-area-inset-top));
+        max-width: min(46vw, 400px);
+      }
+      .nier-lyric-text {
+        font-size: 11.5px;
+        letter-spacing: 0.05em;
+      }
+    }
+    @media (orientation: landscape) and (max-height: 270px) {
+      .nier-lyric-bar {
+        top: max(3px, env(safe-area-inset-top));
+        max-width: min(42vw, 320px);
+      }
+      .nier-lyric-text {
+        font-size: 10px;
+        letter-spacing: 0.04em;
+      }
+    }
   </style>
 </head>
 <body>
@@ -2501,6 +2571,7 @@
   </div>
 
   <div id="toast" class="toast"></div>
+  <div id="nierLyricBar" class="nier-lyric-bar" aria-hidden="true"><span id="nierLyricText" class="nier-lyric-text"></span></div>
 
   <!-- Full-Screen Startup Asset Preload Overlay -->
   <div id="preloadOverlay" class="preload-overlay" role="status" aria-live="polite">
@@ -2873,9 +2944,175 @@
         });
       }
 
+      // Weight of the World (English Version) — 同步中文歌词（按乐句节奏逐字显现）
+      const NIER_LYRICS = [
+        [0.0, ''],
+        [27.11, '我感觉自己正渐渐失去希望'],
+        [30.73, '无论这具身躯，还是我的灵魂'],
+        [33.18, '头顶的天空，显得如此不祥'],
+        [40.35, '当时间戛然而止'],
+        [43.42, '死寂开始肆意蔓延'],
+        [46.02, '我的哭喊微弱得无人察觉'],
+        [52.08, '神啊，请告诉我，这是你对我的惩罚吗？'],
+        [58.99, '这就是我为过往犯错付出的代价吗？'],
+        [65.80, '这便是我的救赎之歌'],
+        [72.03, '此刻我比以往任何时候都更需要你'],
+        [78.06, '你现在能听见吗？'],
+        [81.46, '所以我们要放声呐喊'],
+        [84.89, '哪怕话语显得毫无意义'],
+        [88.02, '仿佛背负着整个世界的重量'],
+        [94.48, '我多希望，无论用什么方式'],
+        [97.98, '能将我们每一个人拯救'],
+        [100.96, '可现实是，我终究只是一个女孩'],
+        [107.03, '也许只要一直相信，我的梦想终会成真'],
+        [117.03, '终会成真……'],
+        [121.20, ''],
+        [134.75, '当所有的欢笑渐渐消散'],
+        [137.57, '生命的痕迹被冲刷殆尽'],
+        [140.05, '我却依然能感受到一丝微风轻拂'],
+        [147.39, '无论我如何虔诚祈祷'],
+        [150.58, '警示的征兆依然挥之不去'],
+        [152.94, '活着本身，已成了我的敌人'],
+        [159.06, '神啊，请告诉我，这是你对我的惩罚吗？'],
+        [165.90, '这就是我为过往犯错付出的代价吗？'],
+        [172.57, '这便是我的救赎之歌'],
+        [178.98, '此刻我比以往任何时候都更需要你'],
+        [185.21, '你现在能听见吗？'],
+        [188.47, '所以我们要放声呐喊'],
+        [191.80, '哪怕话语显得毫无意义'],
+        [195.55, '仿佛背负着整个世界的重量'],
+        [200.94, '我多希望，无论用什么方式'],
+        [204.95, '能将我们每一个人拯救'],
+        [208.17, '可现实是，我终究只是一个女孩'],
+        [214.17, '也许只要一直相信，我的梦想终会成真'],
+        [223.94, '终会成真……'],
+        [228.50, ''],
+        [257.97, '所以我们要放声呐喊'],
+        [260.07, '哪怕话语显得毫无意义'],
+        [263.18, '仿佛背负着整个世界的重量'],
+        [269.43, '我多希望，无论用什么方式'],
+        [272.93, '能将我们每一个人拯救'],
+        [276.28, '可现实是，我终究只是一个女孩'],
+        [282.26, '即便如此，我们依然要放声呐喊'],
+        [285.92, '哪怕话语显得毫无意义'],
+        [289.17, '仿佛背负着整个世界的重量'],
+        [295.62, '我期盼着，无论用什么方式'],
+        [298.96, '能将我们每一个人拯救'],
+        [302.10, '可现实是，我终究只是一个女孩'],
+        [308.07, '也许只要一直相信，我的梦想终会成真'],
+        [317.83, '终会成真……'],
+        [321.50, '']
+      ];
+      const nierLyricBarEl = document.getElementById('nierLyricBar');
+      const nierLyricTextEl = document.getElementById('nierLyricText');
+      let nierLyricIdx = -1;
+      let nierLyricChars = [];
+      let nierLyricThresholds = [];
+      let nierLyricShownCount = 0;
+      let nierLyricRafId = 0;
+
+      function hideNierLyric() {
+        if (nierLyricRafId) {
+          cancelAnimationFrame(nierLyricRafId);
+          nierLyricRafId = 0;
+        }
+        if (nierLyricBarEl) nierLyricBarEl.classList.remove('is-visible');
+        nierLyricIdx = -1;
+        nierLyricChars = [];
+        nierLyricThresholds = [];
+        nierLyricShownCount = 0;
+      }
+
+      function buildNierLyricLine(idx) {
+        if (!nierLyricTextEl) return;
+        const [startT, text] = NIER_LYRICS[idx];
+        const nextT = idx + 1 < NIER_LYRICS.length ? NIER_LYRICS[idx + 1][0] : startT + 4.0;
+        const rawSpan = Math.max(0.6, nextT - startT);
+        const chars = Array.from(text);
+        const weights = chars.map((ch) => (/[，。？！、；…]/.test(ch) ? 1.55 : 1));
+        const totalWeight = weights.reduce((a, b) => a + b, 0) || 1;
+        const singSpan = Math.min(
+          Math.max(0.45, rawSpan - 0.16),
+          Math.min(Math.max(rawSpan * 0.72, chars.length * 0.09), chars.length * 0.28 + 0.65)
+        );
+        nierLyricTextEl.innerHTML = '';
+        nierLyricChars = [];
+        nierLyricThresholds = [];
+        let acc = 0;
+        for (let i = 0; i < chars.length; i++) {
+          const span = document.createElement('span');
+          span.className = 'nier-lyric-ch';
+          span.textContent = chars[i];
+          nierLyricTextEl.appendChild(span);
+          nierLyricChars.push(span);
+          nierLyricThresholds.push(startT + (acc / totalWeight) * singSpan);
+          acc += weights[i];
+        }
+        nierLyricShownCount = 0;
+        nierLyricIdx = idx;
+      }
+
+      function updateNierLyricFrame() {
+        nierLyricRafId = 0;
+        if (!nierLyricBarEl || !nierLyricTextEl) return;
+        if (!nierBgmActive || !nierBgmAudioEl || nierBgmAudioEl.paused || muted || quoteSilenceActive) {
+          hideNierLyric();
+          return;
+        }
+        const now = nierBgmAudioEl.currentTime || 0;
+        let activeIdx = 0;
+        for (let i = NIER_LYRICS.length - 1; i >= 0; i--) {
+          if (now + 0.08 >= NIER_LYRICS[i][0]) {
+            activeIdx = i;
+            break;
+          }
+        }
+        const text = NIER_LYRICS[activeIdx][1];
+        if (!text) {
+          if (nierLyricBarEl.classList.contains('is-visible')) {
+            nierLyricBarEl.classList.remove('is-visible');
+          }
+          nierLyricIdx = activeIdx;
+        } else {
+          if (activeIdx !== nierLyricIdx) {
+            buildNierLyricLine(activeIdx);
+          }
+          if (!nierLyricBarEl.classList.contains('is-visible')) {
+            nierLyricBarEl.classList.add('is-visible');
+          }
+          let targetShown = 0;
+          for (let i = 0; i < nierLyricThresholds.length; i++) {
+            if (now + 0.08 >= nierLyricThresholds[i]) targetShown = i + 1;
+            else break;
+          }
+          if (targetShown !== nierLyricShownCount) {
+            for (let i = 0; i < nierLyricChars.length; i++) {
+              nierLyricChars[i].classList.toggle('is-shown', i < targetShown);
+            }
+            nierLyricShownCount = targetShown;
+          }
+        }
+        nierLyricRafId = requestAnimationFrame(updateNierLyricFrame);
+      }
+
+      function syncNierLyric() {
+        if (!nierBgmActive || !nierBgmAudioEl || nierBgmAudioEl.paused || muted || quoteSilenceActive) {
+          hideNierLyric();
+          return;
+        }
+        if (!nierLyricRafId) {
+          nierLyricRafId = requestAnimationFrame(updateNierLyricFrame);
+        }
+      }
+
       if (nierBgmAudioEl) {
+        nierBgmAudioEl.addEventListener('play', syncNierLyric);
+        nierBgmAudioEl.addEventListener('playing', syncNierLyric);
+        nierBgmAudioEl.addEventListener('pause', syncNierLyric);
+        nierBgmAudioEl.addEventListener('seeked', syncNierLyric);
         nierBgmAudioEl.addEventListener('ended', () => {
           nierPlayedOnce = true;
+          hideNierLyric();
           if (!nierBgmActive || nierPendingStop) {
             nierBgmActive = false;
             nierPendingStop = false;
@@ -2896,6 +3133,7 @@
         nierBgmActive = false;
         nierPlayedOnce = false;
         nierPendingStop = false;
+        hideNierLyric();
         if (nierBgmAudioEl) {
           try {
             nierBgmAudioEl.pause();
@@ -2916,6 +3154,7 @@
           cancelAudioFade(nierBgmAudioEl);
           if (bgmAudioEl) { try { bgmAudioEl.pause(); } catch (_) {} }
           if (nierBgmAudioEl) { try { nierBgmAudioEl.pause(); } catch (_) {} }
+          hideNierLyric();
           return;
         }
         if (nierBgmActive && nierBgmAudioEl) {
@@ -2929,6 +3168,7 @@
           if (muted) {
             cancelAudioFade(nierBgmAudioEl);
             try { nierBgmAudioEl.pause(); } catch (_) {}
+            hideNierLyric();
             return;
           }
           const targetVol = duck ? 0.16 : 0.24;
