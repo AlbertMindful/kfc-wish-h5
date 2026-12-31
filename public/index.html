@@ -4013,7 +4013,7 @@ function renderNierQuestionStep() {
          WISH EXECUTION & AUTHENTIC GENSHIN REVEAL ENGINE
          ================================================================ */
       // ===== Full-Asset Preloader, CacheStorage & Media Blob Cache =====
-      const ASSET_CACHE_NAME = 'kfc-wish-assets-v4';
+      const ASSET_CACHE_NAME = 'kfc-wish-assets-v5';
       const preloadedImages = new Map();
       const preloadPromises = new Map();
       const mediaBlobUrls = new Map();
@@ -4022,7 +4022,9 @@ function renderNierQuestionStep() {
       let assetCachePromise = null;
 
       if ('serviceWorker' in navigator) {
-        navigator.serviceWorker.register('sw.js').catch(() => {});
+        navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' })
+          .then((reg) => { try { reg.update(); } catch (_) {} })
+          .catch(() => {});
       }
 
       function getAssetCache() {
