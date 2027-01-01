@@ -522,8 +522,8 @@ export const GENERAL_5_KEYS = [
 
 export function getExclusiveKeyForPlayer(playerName) {
   const norm = String(playerName || '').trim().toLowerCase();
-  if (norm === '酋长') return 'raiden';
-  if (norm === 'likailove') return 'childe';
+  if (norm === '酋长' || norm === '加冕' || norm === '相濡以沫') return 'raiden';
+  if (norm === 'likailove' || norm === 'ining' || norm === 'eelisi') return 'childe';
   return null;
 }
 
