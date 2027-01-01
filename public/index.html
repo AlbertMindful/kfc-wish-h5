@@ -2906,16 +2906,17 @@
       const splashLightVid = document.getElementById('splashLightVid');
       const skyVid = document.getElementById('skyVid');
       const _ua = navigator.userAgent || '';
-      // 华米OV（华为/荣耀、小米/红米、OPPO/一加/真我、vivo/iQOO）及常见国产系统浏览器会强行劫持 <video> 到系统全屏播放器
-      const isOemVideoHijackBrowser =
-        /HeyTapBrowser|OppoBrowser|OPPOBrowser|OnePlusBrowser|RealmeBrowser|VivoBrowser|MiuiBrowser|MiBrowser|HuaweiBrowser|HonorBrowser|ArkWeb|UCBrowser|Quark|baiduboxapp|BaiduHD|SogouMobileBrowser|360browser|MZBrowser/i.test(_ua)
-        || (/(HUAWEI|HONOR|OPPO|VIVO|XIAOMI|REDMI|ONEPLUS|REALME|IQOO)/i.test(_ua)
-            && !/MicroMessenger|QQ\/|EdgA|Firefox|SamsungBrowser/i.test(_ua)
-            && (/Browser\//i.test(_ua) || !/Chrome\/\d+/i.test(_ua)));
+      const _forceVideoParam = new URLSearchParams(location.search).get('video') === '1';
+      const isMobileDevice = /Android|iPhone|iPad|iPod|HarmonyOS|OpenHarmony|Mobile/i.test(_ua);
+      // 所有 Android / 鸿蒙浏览器（华米OV 等厂商浏览器常伪装成普通 Chrome UA）都会劫持 <video> 到系统全屏播放器并抢占音频焦点
+      // 因此在所有 Android / 鸿蒙设备及国产劫持浏览器上彻底移除 <video>，改用纯 Canvas 星穹流星 + Web Audio 音效
+      const isOemVideoHijackBrowser = !_forceVideoParam && (
+        /Android|HarmonyOS|OpenHarmony|HeyTapBrowser|OppoBrowser|OPPOBrowser|OnePlusBrowser|RealmeBrowser|VivoBrowser|MiuiBrowser|MiBrowser|HuaweiBrowser|HonorBrowser|ArkWeb|UCBrowser|Quark|baiduboxapp|BaiduHD|SogouMobileBrowser|360browser|MZBrowser/i.test(_ua)
+      );
       if (isOemVideoHijackBrowser) {
         if (skyVid && skyVid.parentNode) skyVid.parentNode.removeChild(skyVid);
         if (splashLightVid && splashLightVid.parentNode) splashLightVid.parentNode.removeChild(splashLightVid);
-        if (wishVideo) wishVideo.classList.add('hidden');
+        if (wishVideo && wishVideo.parentNode) wishVideo.parentNode.removeChild(wishVideo);
       } else if (skyVid) {
         skyVid.src = 'assets/gi/videos/bg.webm';
         const sp = skyVid.play();
@@ -3518,7 +3519,7 @@
         }
         hideNierLyric();
         if (!bgmStarted) return;
-        const targetVol = duck ? 0.08 : 0.14;
+        const targetVol = duck ? (isMobileDevice ? 0.12 : 0.08) : (isMobileDevice ? 0.22 : 0.14);
         playBgmTrack('bgm', {
           targetVol,
           startVol: 0.01,
@@ -3544,7 +3545,7 @@
           return;
         }
         if (!bgmStarted || (bgmAudioEl && (activeBgmTrack !== 'bgm' || bgmAudioEl.paused))) {
-          const targetVol = isPulling ? 0.08 : 0.14;
+          const targetVol = isPulling ? (isMobileDevice ? 0.12 : 0.08) : (isMobileDevice ? 0.22 : 0.14);
           playBgmTrack('bgm', {
             targetVol,
             startVol: bgmStarted ? 0.02 : targetVol,
@@ -4103,8 +4104,10 @@
         videoDoneCb = null;
         if (cb) cb();
       }
-      wishVideo.addEventListener('ended', finishWishVideo);
-      wishVideo.addEventListener('error', finishWishVideo);
+      if (wishVideo) {
+        wishVideo.addEventListener('ended', finishWishVideo);
+        wishVideo.addEventListener('error', finishWishVideo);
+      }
 
       let pendingSupportFates = 0;
       let supportLogShowing = false;
@@ -6873,40 +6876,29 @@ function renderNierQuestionStep() {
         setTimeout(() => document.getElementById('nicknameInput').focus(), 80);
       }
     
-      // Default sound ON: try starting normal BGM immediately if browser permits autoplay;
-      // otherwise seamlessly start ONLY the active BGM track on the first user gesture
-      function removeGestureBgmListeners() {
-        ['pointerdown', 'touchstart', 'touchend', 'click', 'keydown'].forEach((evt) =>
-          window.removeEventListener(evt, tryStartBgmOnGesture, true)
-        );
-      }
-      function tryStartBgmOnGesture() {
-        if (bgmStarted) { removeGestureBgmListeners(); return; }
-        if (muted || !bgmAudioEl || quoteSilenceActive || nierBgmActive || isNyWinBlocking() || isPulling) return;
+      // Default sound ON: try starting normal BGM immediately if browser permits autoplay (or WeChat ready);
+      // otherwise ensureBgmStarted() on pointerdown/touchend/click unlocks the single bgmAudio cleanly with zero race
+      function tryInitialAutoplay() {
+        if (bgmStarted || muted || !bgmAudioEl || quoteSilenceActive || nierBgmActive || isNyWinBlocking() || isPulling) return;
         activeBgmTrack = 'bgm';
         bgmAudioEl.loop = true;
         bgmAudioEl.muted = false;
-        bgmAudioEl.volume = 0.14;
+        bgmAudioEl.volume = isMobileDevice ? 0.22 : 0.14;
         const p = bgmAudioEl.play();
         if (p && p.then) {
           p.then(() => {
             bgmStarted = true;
-            removeGestureBgmListeners();
             if (typeof emitReplayBgmState === 'function') emitReplayBgmState('bgm', bgmAudioEl, true);
           }).catch(() => {
             bgmStarted = false;
           });
         } else {
           bgmStarted = true;
-          removeGestureBgmListeners();
           if (typeof emitReplayBgmState === 'function') emitReplayBgmState('bgm', bgmAudioEl, true);
         }
       }
-      tryStartBgmOnGesture();
-      document.addEventListener('WeixinJSBridgeReady', tryStartBgmOnGesture, false);
-      ['pointerdown', 'touchstart', 'touchend', 'click', 'keydown'].forEach((evt) =>
-        window.addEventListener(evt, tryStartBgmOnGesture, true)
-      );
+      tryInitialAutoplay();
+      document.addEventListener('WeixinJSBridgeReady', tryInitialAutoplay, false);
 
 })();
   </script>
