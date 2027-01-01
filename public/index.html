@@ -240,7 +240,8 @@
 
     /* Meteor Video Overlay */
     .video-overlay { position: fixed; inset: 0; z-index: 50; background: #fff; display: flex; align-items: center; justify-content: center; }
-    .video-overlay video { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 106%; height: 106%; object-fit: cover; }
+    .video-overlay video, .video-overlay canvas { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 106%; height: 106%; object-fit: cover; }
+    .video-overlay canvas { width: 100%; height: 100%; background: #040714; }
     .skip-btn {
       position: fixed; top: max(12px, env(safe-area-inset-top)); right: max(18px, env(safe-area-inset-right)); z-index: 85;
       padding: 10px 16px; min-width: 76px; min-height: 44px;
@@ -2222,7 +2223,7 @@
 
   <div class="sky">
     <img class="sky__img" src="assets/gi/bg/wish-background.webp" alt="" />
-    <video class="sky__vid" autoplay loop muted playsinline webkit-playsinline x5-playsinline x5-video-player-type="h5" x5-video-player-fullscreen="false" src="assets/gi/videos/bg.webm"></video>
+    <video id="skyVid" class="sky__vid" loop muted playsinline webkit-playsinline x5-playsinline x5-video-player-type="h5" x5-video-player-fullscreen="false" t7-video-player-type="inline" x-webkit-airplay="deny" disableRemotePlayback></video>
     <div class="sky__haze"></div>
   </div>
   <canvas id="bgCanvas"></canvas>
@@ -2323,7 +2324,8 @@
 
   <!-- Official Genshin Meteor Video Overlay -->
   <div id="videoOverlay" class="video-overlay hidden">
-    <video id="wishVideo" playsinline webkit-playsinline x5-playsinline x5-video-player-type="h5" x5-video-player-fullscreen="false" preload="auto"></video>
+    <video id="wishVideo" playsinline webkit-playsinline x5-playsinline x5-video-player-type="h5" x5-video-player-fullscreen="false" t7-video-player-type="inline" x-webkit-airplay="deny" disableRemotePlayback controlslist="nodownload nofullscreen noremoteplayback" preload="auto"></video>
+    <canvas id="meteorCanvas" class="hidden"></canvas>
     <button id="btnSkipAnim" type="button" class="skip-btn">跳过 <i class="gi-caret-up"></i></button>
   </div>
 
@@ -2899,8 +2901,26 @@
         st.raf = requestAnimationFrame(step);
       }
       const wishVideo = document.getElementById('wishVideo');
+      const meteorCanvas = document.getElementById('meteorCanvas');
       const videoOverlay = document.getElementById('videoOverlay');
       const splashLightVid = document.getElementById('splashLightVid');
+      const skyVid = document.getElementById('skyVid');
+      const _ua = navigator.userAgent || '';
+      // 华米OV（华为/荣耀、小米/红米、OPPO/一加/真我、vivo/iQOO）及常见国产系统浏览器会强行劫持 <video> 到系统全屏播放器
+      const isOemVideoHijackBrowser =
+        /HeyTapBrowser|OppoBrowser|OPPOBrowser|OnePlusBrowser|RealmeBrowser|VivoBrowser|MiuiBrowser|MiBrowser|HuaweiBrowser|HonorBrowser|ArkWeb|UCBrowser|Quark|baiduboxapp|BaiduHD|SogouMobileBrowser|360browser|MZBrowser/i.test(_ua)
+        || (/(HUAWEI|HONOR|OPPO|VIVO|XIAOMI|REDMI|ONEPLUS|REALME|IQOO)/i.test(_ua)
+            && !/MicroMessenger|QQ\/|EdgA|Firefox|SamsungBrowser/i.test(_ua)
+            && (/Browser\//i.test(_ua) || !/Chrome\/\d+/i.test(_ua)));
+      if (isOemVideoHijackBrowser) {
+        if (skyVid && skyVid.parentNode) skyVid.parentNode.removeChild(skyVid);
+        if (splashLightVid && splashLightVid.parentNode) splashLightVid.parentNode.removeChild(splashLightVid);
+        if (wishVideo) wishVideo.classList.add('hidden');
+      } else if (skyVid) {
+        skyVid.src = 'assets/gi/videos/bg.webm';
+        const sp = skyVid.play();
+        if (sp && sp.catch) sp.catch(() => {});
+      }
       let audioCtx = null;
       let bgmStarted = false;
 
@@ -3432,9 +3452,11 @@
       }
 
       document.addEventListener('visibilitychange', () => {
-        if (!document.hidden && activeBgmTrack === 'nier' && nierBgmActive && !isNyWinBlocking() && !muted && !quoteSilenceActive) {
-          if (bgmAudioEl && !bgmAudioEl.paused) {
+        if (!document.hidden && !muted && !quoteSilenceActive) {
+          if (activeBgmTrack === 'nier' && nierBgmActive && !isNyWinBlocking() && bgmAudioEl && !bgmAudioEl.paused) {
             syncNierLyric();
+          } else if (bgmStarted && bgmAudioEl && bgmAudioEl.paused) {
+            syncBgmState(isPulling);
           }
         }
       });
@@ -3521,16 +3543,24 @@
           }
           return;
         }
-        if (!bgmStarted) {
-          bgmStarted = true;
-          syncBgmState(isPulling);
-        } else if (bgmAudioEl && (activeBgmTrack !== 'bgm' || bgmAudioEl.paused)) {
-          syncBgmState(isPulling);
+        if (!bgmStarted || (bgmAudioEl && (activeBgmTrack !== 'bgm' || bgmAudioEl.paused))) {
+          const targetVol = isPulling ? 0.08 : 0.14;
+          playBgmTrack('bgm', {
+            targetVol,
+            startVol: bgmStarted ? 0.02 : targetVol,
+            fadeMs: bgmStarted ? 1200 : 16,
+            easing: 'cubicOut'
+          });
         }
       }
-      document.addEventListener('pointerdown', () => {
-        ensureBgmStarted();
-      }, { passive: true });
+      ['pointerdown', 'touchend', 'click'].forEach((evt) => {
+        document.addEventListener(evt, ensureBgmStarted, { passive: true });
+      });
+      window.addEventListener('focus', () => {
+        if (bgmStarted && !muted && !quoteSilenceActive && bgmAudioEl && bgmAudioEl.paused) {
+          syncBgmState(isPulling);
+        }
+      });
 
       const webAudioBuffers = new Map();
       const webAudioLoading = new Set();
@@ -3779,8 +3809,243 @@
         requestAnimationFrame(tickBg);
       }
 
-      /* Meteor Video Playback */
+      /* Meteor Video Playback (with Canvas 2D meteor fallback for Huawei/Xiaomi/OPPO/vivo OEM browsers) */
       let videoDoneCb = null;
+      let canvasMeteorRaf = 0;
+
+      function stopCanvasMeteor() {
+        if (canvasMeteorRaf) {
+          cancelAnimationFrame(canvasMeteorRaf);
+          canvasMeteorRaf = 0;
+        }
+        if (meteorCanvas) meteorCanvas.classList.add('hidden');
+      }
+
+      function playCanvasMeteor(highestRarity, isTenPull, meteorAudioUrl) {
+        stopCanvasMeteor();
+        if (!meteorCanvas) { finishWishVideo(); return; }
+        if (wishVideo) wishVideo.classList.add('hidden');
+        meteorCanvas.classList.remove('hidden');
+
+        // 同步播放分离后的流星音效（Web Audio，不抢占背景音乐焦点）
+        if (!muted) {
+          if (webAudioBuffers.get(meteorAudioUrl)) {
+            const node = playWebAudioBuffer(meteorAudioUrl, 0.38);
+            if (node) activeMeteorSrc = node;
+          } else {
+            preloadWebAudioBuffer(meteorAudioUrl).then(() => {
+              if (!muted && canvasMeteorRaf && webAudioBuffers.get(meteorAudioUrl)) {
+                const node = playWebAudioBuffer(meteorAudioUrl, 0.38);
+                if (node) activeMeteorSrc = node;
+              }
+            }).catch(() => {});
+          }
+        }
+
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const W = Math.max(320, window.innerWidth);
+        const H = Math.max(320, window.innerHeight);
+        meteorCanvas.width = Math.round(W * dpr);
+        meteorCanvas.height = Math.round(H * dpr);
+        const ctx = meteorCanvas.getContext('2d');
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        const stars = Array.from({ length: 85 }, () => ({
+          x: Math.random() * W,
+          y: Math.random() * H,
+          r: 0.7 + Math.random() * 1.8,
+          phase: Math.random() * Math.PI * 2,
+          speed: 1.5 + Math.random() * 2.5
+        }));
+
+        const palette = highestRarity === 5
+          ? { core: '#fffdf2', mid: '#ffdf6b', outer: '#ff9a2e', glow: 'rgba(255,196,74,', ring: '#ffe484' }
+          : highestRarity === 4
+            ? { core: '#fcf6ff', mid: '#d699ff', outer: '#8c3dff', glow: 'rgba(182,102,255,', ring: '#d8a6ff' }
+            : { core: '#f4fbff', mid: '#7fd0ff', outer: '#2d8cff', glow: 'rgba(92,188,255,', ring: '#8fd8ff' };
+
+        const companions = isTenPull
+          ? Array.from({ length: 9 }, (_, idx) => ({
+              delay: 0.08 + idx * 0.055,
+              offsetX: (Math.random() - 0.5) * W * 0.28,
+              offsetY: (Math.random() - 0.5) * H * 0.22,
+              isPurple: idx === 1 || idx === 6
+            }))
+          : [];
+
+        const sparks = [];
+        const duration = 3200;
+        const startAt = performance.now();
+
+        const drawFrame = (now) => {
+          const elapsed = now - startAt;
+          const p = Math.min(1, elapsed / duration);
+
+          // 夜空渐变
+          const bg = ctx.createLinearGradient(0, 0, 0, H);
+          bg.addColorStop(0, '#04081a');
+          bg.addColorStop(0.55, '#0b1533');
+          bg.addColorStop(1, '#142042');
+          ctx.fillStyle = bg;
+          ctx.fillRect(0, 0, W, H);
+
+          // 闪烁星辰
+          for (const s of stars) {
+            const alpha = 0.25 + 0.65 * (0.5 + 0.5 * Math.sin(elapsed * 0.002 * s.speed + s.phase));
+            ctx.fillStyle = `rgba(225,238,255,${alpha.toFixed(2)})`;
+            ctx.beginPath();
+            ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          // 主流星轨迹（弧线滑落）
+          const flyT = Math.min(1, p / 0.78);
+          const easeT = flyT < 0.5 ? 2 * flyT * flyT : 1 - Math.pow(-2 * flyT + 2, 2) / 2;
+          const sx = W * 0.10, sy = H * 0.14;
+          const cx = W * 0.58, cy = H * 0.22;
+          const ex = W * 0.76, ey = H * 0.72;
+          const inv = 1 - easeT;
+          const mx = inv * inv * sx + 2 * inv * easeT * cx + easeT * easeT * ex;
+          const my = inv * inv * sy + 2 * inv * easeT * cy + easeT * easeT * ey;
+
+          // 颜色在飞行 32% 后由星蓝蜕变为金/紫
+          const colorShift = highestRarity >= 4 ? Math.max(0, Math.min(1, (flyT - 0.28) / 0.22)) : 0;
+          const trailGlow = colorShift > 0.35 ? palette.glow : 'rgba(110,198,255,';
+          const trailMid = colorShift > 0.35 ? palette.mid : '#8cd7ff';
+
+          // 十连伴星
+          for (const c of companions) {
+            const ct = Math.max(0, Math.min(1, (flyT - c.delay) / (1 - c.delay)));
+            if (ct <= 0 || ct >= 0.98) continue;
+            const cinv = 1 - ct;
+            const cmx = cinv * cinv * (sx + c.offsetX) + 2 * cinv * ct * (cx + c.offsetX * 0.5) + ct * ct * (ex + c.offsetX * 0.3);
+            const cmy = cinv * cinv * (sy + c.offsetY) + 2 * cinv * ct * (cy + c.offsetY * 0.5) + ct * ct * (ey + c.offsetY * 0.3);
+            const prevT = Math.max(0, ct - 0.12);
+            const pinv = 1 - prevT;
+            const pmx = pinv * pinv * (sx + c.offsetX) + 2 * pinv * prevT * (cx + c.offsetX * 0.5) + prevT * prevT * (ex + c.offsetX * 0.3);
+            const pmy = pinv * pinv * (sy + c.offsetY) + 2 * pinv * prevT * (cy + c.offsetY * 0.5) + prevT * prevT * (ey + c.offsetY * 0.3);
+            const cg = ctx.createLinearGradient(pmx, pmy, cmx, cmy);
+            cg.addColorStop(0, 'rgba(255,255,255,0)');
+            cg.addColorStop(1, c.isPurple ? 'rgba(195,125,255,0.85)' : 'rgba(130,210,255,0.8)');
+            ctx.strokeStyle = cg;
+            ctx.lineWidth = 3;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(pmx, pmy);
+            ctx.lineTo(cmx, cmy);
+            ctx.stroke();
+          }
+
+          if (flyT < 0.98) {
+            // 拖尾
+            const t0 = Math.max(0, easeT - 0.22);
+            const inv0 = 1 - t0;
+            const tx0 = inv0 * inv0 * sx + 2 * inv0 * t0 * cx + t0 * t0 * ex;
+            const ty0 = inv0 * inv0 * sy + 2 * inv0 * t0 * cy + t0 * t0 * ey;
+
+            const grad = ctx.createLinearGradient(tx0, ty0, mx, my);
+            grad.addColorStop(0, `${trailGlow}0)`);
+            grad.addColorStop(0.55, `${trailGlow}0.45)`);
+            grad.addColorStop(1, '#ffffff');
+            ctx.strokeStyle = grad;
+            ctx.lineWidth = 10 + colorShift * 6;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(tx0, ty0);
+            ctx.lineTo(mx, my);
+            ctx.stroke();
+
+            // 生成拖尾星屑
+            for (let k = 0; k < 3; k++) {
+              sparks.push({
+                x: mx + (Math.random() - 0.5) * 14,
+                y: my + (Math.random() - 0.5) * 14,
+                vx: (Math.random() - 0.5) * 2.2,
+                vy: (Math.random() - 0.5) * 2.2,
+                life: 1,
+                size: 1.5 + Math.random() * 2.6,
+                gold: colorShift > 0.35
+              });
+            }
+
+            // 主星核光晕
+            const haloR = 46 + colorShift * 34;
+            const halo = ctx.createRadialGradient(mx, my, 2, mx, my, haloR);
+            halo.addColorStop(0, '#ffffff');
+            halo.addColorStop(0.32, trailMid);
+            halo.addColorStop(0.7, `${trailGlow}0.35)`);
+            halo.addColorStop(1, `${trailGlow}0)`);
+            ctx.fillStyle = halo;
+            ctx.beginPath();
+            ctx.arc(mx, my, haloR, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 十字星芒
+            ctx.save();
+            ctx.translate(mx, my);
+            ctx.fillStyle = '#ffffff';
+            const flareLen = 26 + colorShift * 24;
+            for (let a = 0; a < 2; a++) {
+              ctx.rotate(Math.PI / 2);
+              ctx.beginPath();
+              ctx.ellipse(0, 0, flareLen, 2.6, 0, 0, Math.PI * 2);
+              ctx.fill();
+            }
+            ctx.restore();
+          }
+
+          // 更新并绘制星屑
+          for (let i = sparks.length - 1; i >= 0; i--) {
+            const sp = sparks[i];
+            sp.x += sp.vx;
+            sp.y += sp.vy;
+            sp.life -= 0.032;
+            if (sp.life <= 0) { sparks.splice(i, 1); continue; }
+            ctx.fillStyle = sp.gold ? `${palette.glow}${sp.life.toFixed(2)})` : `rgba(140,215,255,${sp.life.toFixed(2)})`;
+            ctx.beginPath();
+            ctx.arc(sp.x, sp.y, sp.size * sp.life, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          // 撞击星爆冲击波 (0.72 -> 1.0)
+          if (p > 0.72) {
+            const bt = Math.min(1, (p - 0.72) / 0.28);
+            const maxR = Math.hypot(W, H) * 0.75;
+            const burstR = 30 + maxR * Math.pow(bt, 0.65);
+            const burst = ctx.createRadialGradient(ex, ey, 4, ex, ey, burstR);
+            burst.addColorStop(0, `rgba(255,255,255,${Math.min(1, 0.85 + bt * 0.15).toFixed(2)})`);
+            burst.addColorStop(0.45, `${palette.glow}${(0.75 * (1 - bt * 0.35)).toFixed(2)})`);
+            burst.addColorStop(1, `${palette.glow}0)`);
+            ctx.fillStyle = burst;
+            ctx.beginPath();
+            ctx.arc(ex, ey, burstR, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.strokeStyle = palette.ring;
+            ctx.globalAlpha = Math.max(0, 0.85 * (1 - bt));
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.arc(ex, ey, burstR * 0.55, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.globalAlpha = 1;
+
+            if (p > 0.84) {
+              const flashA = Math.min(1, (p - 0.84) / 0.16);
+              ctx.fillStyle = `rgba(255,255,255,${flashA.toFixed(2)})`;
+              ctx.fillRect(0, 0, W, H);
+            }
+          }
+
+          if (p < 1) {
+            canvasMeteorRaf = requestAnimationFrame(drawFrame);
+          } else {
+            canvasMeteorRaf = 0;
+            finishWishVideo();
+          }
+        };
+        canvasMeteorRaf = requestAnimationFrame(drawFrame);
+      }
+
       function playWishVideo(highestRarity, isTenPull, onDone) {
         videoDoneCb = onDone;
         let key = '3star-single';
@@ -3793,6 +4058,15 @@
         triggerFlash();
         stopMeteorSfx();
         videoOverlay.classList.remove('hidden');
+
+        // 华米OV及国产系统浏览器走纯 Canvas 星穹流星动画 + Web Audio 音效，彻底避免系统播放器劫持与 BGM 中断
+        if (isOemVideoHijackBrowser) {
+          playCanvasMeteor(highestRarity, isTenPull, meteorAudioUrl);
+          return;
+        }
+
+        if (meteorCanvas) meteorCanvas.classList.add('hidden');
+        if (wishVideo) wishVideo.classList.remove('hidden');
 
         // 优先用 Web Audio 播放分离后的流星音轨并保持 <video> 静音，避免移动端音频焦点抢占导致 BGM 卡顿
         const usedWebAudio = !muted && !!webAudioBuffers.get(meteorAudioUrl);
@@ -3817,10 +4091,11 @@
       }
 
       function finishWishVideo() {
+        stopCanvasMeteor();
         stopMeteorSfx();
-        try { wishVideo.pause(); wishVideo.currentTime = 0; } catch (_) {}
+        try { if (wishVideo) { wishVideo.pause(); wishVideo.currentTime = 0; } } catch (_) {}
         videoOverlay.classList.add('hidden');
-        if (nierBgmActive && !isNyWinBlocking() && !muted && !quoteSilenceActive && bgmAudioEl && (activeBgmTrack !== 'nier' || bgmAudioEl.paused)) {
+        if (bgmStarted && !muted && !quoteSilenceActive && bgmAudioEl && bgmAudioEl.paused) {
           syncBgmState(isPulling);
         }
         triggerFlash();
@@ -4803,8 +5078,10 @@ function renderNierQuestionStep() {
 
       function stopSplashLight() {
         if (splashSwitchTimer) { clearTimeout(splashSwitchTimer); splashSwitchTimer = null; }
-        try { splashLightVid.pause(); splashLightVid.removeAttribute('src'); splashLightVid.load(); } catch (_) {}
-        splashLightVid.classList.add('hidden');
+        if (splashLightVid) {
+          try { splashLightVid.pause(); splashLightVid.removeAttribute('src'); splashLightVid.load(); } catch (_) {}
+          splashLightVid.classList.add('hidden');
+        }
         const rip = document.getElementById('revealRipple');
         if (rip) { rip.className = 'gi-ripple-burst hidden'; }
       }
@@ -5895,8 +6172,9 @@ function renderNierQuestionStep() {
         playUiSfx('click');
         if (currentBatch && currentBatch.length > 1) {
           skipPending = true;
+          stopCanvasMeteor();
           stopMeteorSfx();
-          try { wishVideo.pause(); wishVideo.currentTime = 0; } catch (_) {}
+          try { if (wishVideo) { wishVideo.pause(); wishVideo.currentTime = 0; } } catch (_) {}
           videoOverlay.classList.add('hidden');
           if (nierBgmActive && !isNyWinBlocking() && !muted && !quoteSilenceActive && bgmAudioEl && (activeBgmTrack !== 'nier' || bgmAudioEl.paused)) {
             syncBgmState(isPulling);
@@ -6598,7 +6876,7 @@ function renderNierQuestionStep() {
       // Default sound ON: try starting normal BGM immediately if browser permits autoplay;
       // otherwise seamlessly start ONLY the active BGM track on the first user gesture
       function removeGestureBgmListeners() {
-        ['pointerdown', 'click', 'keydown', 'touchstart'].forEach((evt) =>
+        ['pointerdown', 'touchstart', 'touchend', 'click', 'keydown'].forEach((evt) =>
           window.removeEventListener(evt, tryStartBgmOnGesture, true)
         );
       }
@@ -6626,7 +6904,7 @@ function renderNierQuestionStep() {
       }
       tryStartBgmOnGesture();
       document.addEventListener('WeixinJSBridgeReady', tryStartBgmOnGesture, false);
-      ['pointerdown', 'click', 'keydown', 'touchstart'].forEach((evt) =>
+      ['pointerdown', 'touchstart', 'touchend', 'click', 'keydown'].forEach((evt) =>
         window.addEventListener(evt, tryStartBgmOnGesture, true)
       );
 
