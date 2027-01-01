@@ -2930,14 +2930,15 @@
       }
 
       function unlockNierBgm() {
-        if (nierBgmUnlocked || !nierBgmAudioEl || nierBgmActive || isNyWinBlocking()) return;
+        if (nierBgmUnlocked || !nierBgmAudioEl || nierBgmActive || isNyWinBlocking() || quoteSilenceActive) return;
         try {
           if (nierBgmAudioEl.readyState === 0) nierBgmAudioEl.load();
           nierBgmAudioEl.muted = true;
+          nierBgmAudioEl.volume = 0;
           const p = nierBgmAudioEl.play();
           if (p && typeof p.then === 'function') {
             p.then(() => {
-              if (!nierBgmActive || isNyWinBlocking()) {
+              if (!nierBgmActive || isNyWinBlocking() || quoteSilenceActive) {
                 try { nierBgmAudioEl.pause(); nierBgmAudioEl.currentTime = 0; } catch (_) {}
               }
               nierBgmAudioEl.muted = false;
@@ -2946,18 +2947,20 @@
               nierBgmAudioEl.muted = false;
             });
           } else {
-            if (!nierBgmActive || isNyWinBlocking()) { nierBgmAudioEl.pause(); nierBgmAudioEl.currentTime = 0; }
+            if (!nierBgmActive || isNyWinBlocking() || quoteSilenceActive) { nierBgmAudioEl.pause(); nierBgmAudioEl.currentTime = 0; }
             nierBgmAudioEl.muted = false;
             nierBgmUnlocked = true;
           }
         } catch (_) {}
       }
 
-      function unlockNyWinBgm() {
+      function unlockNyWinBgm(force = false) {
         if (nyWinUnlocked || !nyWinAudioEl || isNyWinBlocking()) return;
+        if (!force && quoteSilenceActive) return;
         try {
           if (nyWinAudioEl.readyState === 0) nyWinAudioEl.load();
           nyWinAudioEl.muted = true;
+          nyWinAudioEl.volume = 0;
           const p = nyWinAudioEl.play();
           if (p && typeof p.then === 'function') {
             p.then(() => {
@@ -2979,6 +2982,7 @@
 
       function startNyWinBgm() {
         if (!nyWinAudioEl) return;
+        if (quoteSilenceActive || quoteIntroState) return;
         nyWinBgmActive = true;
         nyWinFadingOut = false;
         clearNierResumeTimer();
@@ -3543,8 +3547,16 @@
       }
       document.addEventListener('pointerdown', ensureBgmStarted, { once: true });
       document.addEventListener('pointerdown', () => {
-        if (!nierBgmUnlocked) unlockNierBgm();
-        if (!nyWinUnlocked) unlockNyWinBgm();
+        if (!quoteSilenceActive) {
+          if (!nierBgmUnlocked) unlockNierBgm();
+          if (!nyWinUnlocked) unlockNyWinBgm();
+        }
+        if (nyWinBgmActive && !muted && !quoteSilenceActive && !quoteIntroState && nyWinAudioEl && nyWinAudioEl.paused) {
+          nyWinAudioEl.muted = false;
+          nyWinAudioEl.volume = 0.42;
+          nyWinAudioEl.play().catch(() => {});
+          return;
+        }
         if (nierBgmActive && !isNyWinBlocking() && !muted && !quoteSilenceActive && nierBgmAudioEl && nierBgmAudioEl.paused) {
           startNierBgm({ immediate: true });
         }
@@ -5020,6 +5032,9 @@ function renderNierQuestionStep() {
           if (!quoteIntroState || !quoteIntroState.typingDone || quoteIntroState.closing) return;
           quoteIntroState.closing = true;
           playClickChime();
+          if (quoteIntroState.keepSilenceAfter && !nyWinUnlocked) {
+            unlockNyWinBgm(true);
+          }
           finishQuoteIntro(quoteIntroState.token, quoteIntroState.ov, quoteIntroState.tx, quoteIntroState.onDone, quoteIntroState.keepSilenceAfter);
         });
       }
@@ -5173,7 +5188,7 @@ function renderNierQuestionStep() {
         if (!item) return;
         if ((item.id === 'gold_ny2027' || isNewFiveStarQuoteItem(item)) && !item._quoteShown) {
           item._quoteShown = true;
-          playQuoteIntro(getCharacterQuote(item), () => renderSingleRevealCore(idx));
+          playQuoteIntro(getCharacterQuote(item), () => renderSingleRevealCore(idx), item.id === 'gold_ny2027');
           return;
         }
         renderSingleRevealCore(idx);
@@ -5199,6 +5214,7 @@ function renderNierQuestionStep() {
         overlay.classList.remove('hidden');
         const isKfcAbstract = item.id === 'gold_ny2027';
         if (isKfcAbstract) {
+          quoteSilenceActive = false;
           item._kfcShown = true;
           triggerFlash();
           startNyWinBgm();
@@ -5377,7 +5393,7 @@ function renderNierQuestionStep() {
           currentRevealIdx = kfcIdx;
           if (!currentBatch[kfcIdx]._quoteShown) {
             currentBatch[kfcIdx]._quoteShown = true;
-            playQuoteIntro(NY2027_LUCK_QUOTE, () => renderSingleRevealCore(kfcIdx));
+            playQuoteIntro(NY2027_LUCK_QUOTE, () => renderSingleRevealCore(kfcIdx), true);
           } else {
             renderSingleRevealCore(kfcIdx);
           }
