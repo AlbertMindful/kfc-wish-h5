@@ -336,21 +336,61 @@
         timer: null,
       };
 
-      // Web Audio 预解码点击音效（零延迟、不打断 BGM）
+      // Web Audio 预解码点击音效 + 本地 Blob 兜底（零延迟、绝不因 suspended 静音）
       let replaySfxCtx = null;
       let replayClickBuf = null;
       let replayClickRaw = null;
+      let replayClickBlobUrl = 'assets/gi/sfx/ui-click.m4a';
       let lastReplayClickSfxAt = 0;
       fetch('assets/gi/sfx/ui-click.m4a')
         .then((r) => (r.ok ? r.arrayBuffer() : null))
         .then((ab) => {
           if (!ab) return;
           replayClickRaw = ab;
+          try { replayClickBlobUrl = URL.createObjectURL(new Blob([ab], { type: 'audio/mp4' })); } catch (_) {}
           if (replaySfxCtx && !replayClickBuf) {
             replaySfxCtx.decodeAudioData(ab.slice(0)).then((buf) => { replayClickBuf = buf; }).catch(() => {});
           }
         })
         .catch(() => {});
+
+      // 流星动画独立音轨（预加载本地 Blob，切进抽卡动画立即同步发声）
+      const replayMeteorSfxUrls = {
+        '3star-single': 'assets/gi/sfx/meteor-3star-single.m4a',
+        '4star-single': 'assets/gi/sfx/meteor-4star-single.m4a',
+        '5star-single': 'assets/gi/sfx/meteor-5star-single.m4a',
+        '4star': 'assets/gi/sfx/meteor-4star.m4a',
+        '5star': 'assets/gi/sfx/meteor-5star.m4a',
+      };
+      const replayMeteorBlobUrls = { ...replayMeteorSfxUrls };
+      Object.entries(replayMeteorSfxUrls).forEach(([k, u]) => {
+        fetch(u)
+          .then((r) => (r.ok ? r.blob() : null))
+          .then((b) => { if (b) replayMeteorBlobUrls[k] = URL.createObjectURL(b); })
+          .catch(() => {});
+      });
+      const replayMeteorAudio = Object.assign(new Audio(), { preload: 'auto', volume: 0.44 });
+      let replayMeteorOverlayWasVisible = false;
+
+      function stopReplayMeteorSfx() {
+        try {
+          if (!replayMeteorAudio.paused) replayMeteorAudio.pause();
+          replayMeteorAudio.currentTime = 0;
+        } catch (_) {}
+      }
+
+      function startReplayMeteorSfx(srcHint) {
+        const m = String(srcHint || '').match(/(3star-single|4star-single|5star-single|4star|5star)/);
+        const key = m ? m[1] : '5star';
+        const url = replayMeteorBlobUrls[key] || replayMeteorSfxUrls['5star'];
+        try {
+          if (replayMeteorAudio.src !== url) replayMeteorAudio.src = url;
+          replayMeteorAudio.currentTime = 0;
+          replayMeteorAudio.muted = false;
+          replayMeteorAudio.volume = 0.44;
+          replayMeteorAudio.play().catch(() => {});
+        } catch (_) {}
+      }
 
       function ensureReplaySfxCtx() {
         if (!replaySfxCtx) {
@@ -368,21 +408,33 @@
         return replaySfxCtx;
       }
 
+      // 在任意用户交互手势里直接解锁 AudioContext，避免被 Chrome 自动播放策略挂起
+      ['pointerdown', 'click'].forEach((evt) => {
+        document.addEventListener(evt, () => { ensureReplaySfxCtx(); }, { capture: true, passive: true });
+      });
+
       function playReplayClickSfx() {
         if (!replayAudioState.playing) return;
         const now = Date.now();
         if (now - lastReplayClickSfxAt < 65) return;
         lastReplayClickSfxAt = now;
         const ctx = ensureReplaySfxCtx();
-        if (!ctx || !replayClickBuf || ctx.state !== 'running') return;
+        if (ctx && replayClickBuf && ctx.state === 'running') {
+          try {
+            const srcNode = ctx.createBufferSource();
+            srcNode.buffer = replayClickBuf;
+            const gain = ctx.createGain();
+            gain.gain.value = 0.58;
+            srcNode.connect(gain);
+            gain.connect(ctx.destination);
+            srcNode.start(0);
+            return;
+          } catch (_) {}
+        }
         try {
-          const srcNode = ctx.createBufferSource();
-          srcNode.buffer = replayClickBuf;
-          const gain = ctx.createGain();
-          gain.gain.value = 0.45;
-          srcNode.connect(gain);
-          gain.connect(ctx.destination);
-          srcNode.start(0);
+          const a = new Audio(replayClickBlobUrl);
+          a.volume = 0.58;
+          a.play().catch(() => {});
         } catch (_) {}
       }
 
@@ -393,6 +445,8 @@
             if (resetTime) a.currentTime = 0;
           } catch (_) {}
         });
+        stopReplayMeteorSfx();
+        replayMeteorOverlayWasVisible = false;
         replayAudioState.activeTrack = 'none';
         if (resetTime) replayAudioState.lastEventIdx = -1;
       }
@@ -435,12 +489,26 @@
         }
 
         if (!overlayVisible) {
+          if (replayMeteorOverlayWasVisible) {
+            replayMeteorOverlayWasVisible = false;
+            stopReplayMeteorSfx();
+          }
           if (wishVid) {
             delete wishVid.dataset.replayFixed;
             if (!wishVid.paused) { try { wishVid.pause(); } catch (_) {} }
           }
           if (meteorImg) delete meteorImg.dataset.replayFixed;
           return;
+        }
+
+        const meteorSrcHint = (meteorImg && !meteorImg.classList.contains('hidden'))
+          ? (meteorImg.getAttribute('data-replay-src') || meteorImg.getAttribute('src') || '')
+          : (wishVid ? (wishVid.getAttribute('data-replay-src') || wishVid.getAttribute('src') || '') : '');
+        if (!replayMeteorOverlayWasVisible && isPlaying) {
+          replayMeteorOverlayWasVisible = true;
+          startReplayMeteorSfx(meteorSrcHint);
+        } else if (!isPlaying && !replayMeteorAudio.paused) {
+          try { replayMeteorAudio.pause(); } catch (_) {}
         }
 
         if (meteorImg && !meteorImg.classList.contains('hidden')) {
