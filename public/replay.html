@@ -336,6 +336,56 @@
         timer: null,
       };
 
+      // Web Audio 预解码点击音效（零延迟、不打断 BGM）
+      let replaySfxCtx = null;
+      let replayClickBuf = null;
+      let replayClickRaw = null;
+      let lastReplayClickSfxAt = 0;
+      fetch('assets/gi/sfx/ui-click.m4a')
+        .then((r) => (r.ok ? r.arrayBuffer() : null))
+        .then((ab) => {
+          if (!ab) return;
+          replayClickRaw = ab;
+          if (replaySfxCtx && !replayClickBuf) {
+            replaySfxCtx.decodeAudioData(ab.slice(0)).then((buf) => { replayClickBuf = buf; }).catch(() => {});
+          }
+        })
+        .catch(() => {});
+
+      function ensureReplaySfxCtx() {
+        if (!replaySfxCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) replaySfxCtx = new AC();
+        }
+        if (replaySfxCtx && replaySfxCtx.state === 'suspended') {
+          replaySfxCtx.resume().catch(() => {});
+        }
+        if (replaySfxCtx && !replayClickBuf && replayClickRaw) {
+          const raw = replayClickRaw;
+          replayClickRaw = null;
+          replaySfxCtx.decodeAudioData(raw.slice(0)).then((buf) => { replayClickBuf = buf; }).catch(() => {});
+        }
+        return replaySfxCtx;
+      }
+
+      function playReplayClickSfx() {
+        if (!replayAudioState.playing) return;
+        const now = Date.now();
+        if (now - lastReplayClickSfxAt < 65) return;
+        lastReplayClickSfxAt = now;
+        const ctx = ensureReplaySfxCtx();
+        if (!ctx || !replayClickBuf || ctx.state !== 'running') return;
+        try {
+          const srcNode = ctx.createBufferSource();
+          srcNode.buffer = replayClickBuf;
+          const gain = ctx.createGain();
+          gain.gain.value = 0.45;
+          srcNode.connect(gain);
+          gain.connect(ctx.destination);
+          srcNode.start(0);
+        } catch (_) {}
+      }
+
       function stopAllReplayAudio(resetTime = false) {
         Object.values(replayAudioTracks).forEach((a) => {
           try {
@@ -600,7 +650,7 @@
                 const state = payload && payload.payload ? payload.payload : payload;
                 replayAudioState.playing = state === 'playing';
                 if (!replayAudioState.playing) stopAllReplayAudio(false);
-                else syncReplayAudioTick();
+                else { ensureReplaySfxCtx(); syncReplayAudioTick(); }
               });
             }
             const rep = typeof playerInstance.getReplayer === 'function' ? playerInstance.getReplayer() : null;
@@ -628,7 +678,7 @@
               };
               const mo = new MutationObserver(() => {
                 const pressed = mouseEl.classList.contains('active') || mouseEl.classList.contains('touch-active');
-                if (pressed && !wasPressed) spawnRipple();
+                if (pressed && !wasPressed) { spawnRipple(); playReplayClickSfx(); }
                 wasPressed = pressed;
               });
               mo.observe(mouseEl, { attributes: true, attributeFilter: ['class'] });
