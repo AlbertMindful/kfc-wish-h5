@@ -289,17 +289,49 @@
       let playerInstance = null;
 
       // ===== Clean Synchronized BGM Engine for Replay (silences broken rrweb iframe <audio>) =====
-      const replayAudioTracks = {
-        bgm: Object.assign(new Audio('assets/gi/sfx/wish-backsound.m4a'), { loop: true, preload: 'auto', volume: 0.14 }),
-        nier: Object.assign(new Audio('assets/nier-weight-of-the-world.m4a?v=2'), { loop: false, preload: 'auto', volume: 0.24 }),
-        nywin: Object.assign(new Audio('assets/ny2027-win.m4a'), { loop: false, preload: 'auto', volume: 0.42 }),
+      const replayAudioUrls = {
+        bgm: 'assets/gi/sfx/wish-backsound.m4a',
+        nier: 'assets/nier-weight-of-the-world.m4a?v=2',
+        nywin: 'assets/ny2027-win.m4a',
       };
+      const replayAudioTracks = {
+        bgm: Object.assign(new Audio(replayAudioUrls.bgm), { loop: true, preload: 'auto', volume: 0.14 }),
+        nier: Object.assign(new Audio(replayAudioUrls.nier), { loop: false, preload: 'auto', volume: 0.24 }),
+        nywin: Object.assign(new Audio(replayAudioUrls.nywin), { loop: false, preload: 'auto', volume: 0.42 }),
+      };
+      // 将回放音轨预加载为本地 Blob URL，确保任意时刻 seek 毫秒级生效、绝不因 HTTP Range 异常重置到 0s
+      Object.entries(replayAudioUrls).forEach(([k, url]) => {
+        fetch(url)
+          .then((r) => (r.ok ? r.blob() : null))
+          .then((blob) => {
+            if (!blob) return;
+            const blobUrl = URL.createObjectURL(blob);
+            const el = replayAudioTracks[k];
+            if (!el) return;
+            const wasPlaying = !el.paused;
+            const prevT = el.currentTime || 0;
+            el.src = blobUrl;
+            el.load();
+            if (prevT > 0.1) {
+              el.addEventListener('loadedmetadata', () => {
+                try {
+                  if (Number.isFinite(el.duration) && el.duration > prevT) el.currentTime = prevT;
+                  if (wasPlaying && replayAudioState.playing && replayAudioState.activeTrack === k) el.play().catch(() => {});
+                } catch (_) {}
+              }, { once: true });
+            } else if (wasPlaying && replayAudioState.playing && replayAudioState.activeTrack === k) {
+              el.play().catch(() => {});
+            }
+          })
+          .catch(() => {});
+      });
       const replayAudioState = {
         playing: false,
         activeTrack: 'none',
         bgmEvents: [],
         lastEventIdx: -1,
-        lastSeekAt: 0,
+        lastCurMs: -1,
+        lastTickMs: 0,
         speed: 1,
         timer: null,
       };
@@ -390,6 +422,13 @@
           targetTrack = inferTrackFromIframeDom();
         }
 
+        const nowMs = Date.now();
+        const timelineJumped = replayAudioState.lastCurMs >= 0 && replayAudioState.lastTickMs > 0
+          ? Math.abs((curMs - replayAudioState.lastCurMs) - (nowMs - replayAudioState.lastTickMs) * repSpeed) > 650
+          : false;
+        replayAudioState.lastCurMs = curMs;
+        replayAudioState.lastTickMs = nowMs;
+
         const trackChanged = targetTrack !== replayAudioState.activeTrack;
         if (trackChanged) {
           Object.entries(replayAudioTracks).forEach(([k, a]) => {
@@ -401,7 +440,6 @@
             }
           });
           replayAudioState.activeTrack = targetTrack;
-          replayAudioState.lastSeekAt = 0;
         }
 
         if (targetTrack !== 'none') {
@@ -412,6 +450,7 @@
               const clampedRate = Math.min(4, Math.max(0.5, repSpeed));
               if (curEl.playbackRate !== clampedRate) curEl.playbackRate = clampedRate;
               const dur = Number.isFinite(curEl.duration) && curEl.duration > 0 ? curEl.duration : 0;
+              const seekableEnd = curEl.seekable && curEl.seekable.length > 0 ? curEl.seekable.end(curEl.seekable.length - 1) : 0;
               if (typeof expectedSec === 'number' && Number.isFinite(expectedSec)) {
                 if (!curEl.loop && dur > 0 && expectedSec >= dur) {
                   if (!curEl.paused) curEl.pause();
@@ -419,16 +458,13 @@
                 }
                 const desiredT = dur > 0 ? (curEl.loop ? expectedSec % dur : Math.min(expectedSec, Math.max(0, dur - 0.05))) : expectedSec;
                 const drift = Math.abs((curEl.currentTime || 0) - desiredT);
-                const nowMs = Date.now();
-                // 避免在 seeking 尚未完成时重复 seek 打断加载导致静音
-                const canSeek = curEl.readyState >= 1 && !curEl.seeking && (trackChanged || eventChanged || (drift > 0.65 && nowMs - replayAudioState.lastSeekAt > 900));
-                if (canSeek && drift > 0.25) {
+                // 仅在切歌、bgm_state 锚点更新、或用户拖动进度条/跳段时才 seek，正常播放期间绝不循环 seek 鬼畜
+                const shouldSeek = (trackChanged || eventChanged || timelineJumped) && drift > 0.35;
+                if (shouldSeek && curEl.readyState >= 1 && !curEl.seeking && (seekableEnd <= 0 || desiredT <= seekableEnd + 0.5)) {
                   curEl.currentTime = desiredT;
-                  replayAudioState.lastSeekAt = nowMs;
                 }
               } else if (targetTrack === 'nywin' && (trackChanged || eventChanged) && curEl.readyState >= 1 && !curEl.seeking) {
                 curEl.currentTime = 0;
-                replayAudioState.lastSeekAt = Date.now();
               }
               if (curEl.paused && !curEl.ended) {
                 curEl.play().catch(() => {});
@@ -442,6 +478,8 @@
         if (replayAudioState.timer) { clearInterval(replayAudioState.timer); replayAudioState.timer = null; }
         stopAllReplayAudio(true);
         replayAudioState.playing = false;
+        replayAudioState.lastCurMs = -1;
+        replayAudioState.lastTickMs = 0;
         replayAudioState.speed = 1;
         replayAudioState.bgmEvents = (events || [])
           .filter((ev) => ev.type === 5 && ev.data && ev.data.tag === 'bgm_state' && ev.data.payload)
