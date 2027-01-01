@@ -2833,7 +2833,7 @@
       const bgmAudioEl = document.getElementById('bgmAudio');
       const BGM_TRACKS = {
         bgm: { src: 'assets/gi/sfx/wish-backsound.m4a', loop: true },
-        nier: { src: 'assets/nier-weight-of-the-world.m4a', loop: false },
+        nier: { src: 'assets/nier-weight-of-the-world.m4a?v=2', loop: false },
         nywin: { src: 'assets/ny2027-win.m4a', loop: false }
       };
       let activeBgmTrack = 'bgm';
@@ -3908,7 +3908,7 @@
           return;
         }
         const myToken = ++meteorWebpPlayToken;
-        const webpUrl = `assets/gi/videos/${key}.webp`;
+        const webpUrl = `assets/gi/videos/${key}.webp?v=720p`;
         const durMs = METEOR_WEBP_DURATION[key] || 6050;
         meteorImg.classList.remove('hidden');
 
@@ -3961,7 +3961,7 @@
               stopWebpMeteor();
               playCanvasMeteor(highestRarity, isTenPull, meteorAudioUrl);
             };
-            meteorImg.src = `${webpUrl}?t=${Date.now()}`;
+            meteorImg.src = `${webpUrl}&t=${Date.now()}`;
           });
       }
 
@@ -5128,16 +5128,16 @@ function renderNierQuestionStep() {
           label: '正在加载十连流星动画…',
           kind: isOemVideoHijackBrowser ? 'image' : 'video',
           urls: isOemVideoHijackBrowser
-            ? ['assets/gi/videos/4star.webp', 'assets/gi/videos/5star.webp']
+            ? ['assets/gi/videos/4star.webp?v=720p', 'assets/gi/videos/5star.webp?v=720p']
             : ['assets/gi/videos/4star.mp4', 'assets/gi/videos/5star.mp4'],
         },
       ];
 
       const BACKGROUND_VIDEO_URLS = isOemVideoHijackBrowser
         ? [
-            'assets/gi/videos/5star-single.webp',
-            'assets/gi/videos/4star-single.webp',
-            'assets/gi/videos/3star-single.webp',
+            'assets/gi/videos/5star-single.webp?v=720p',
+            'assets/gi/videos/4star-single.webp?v=720p',
+            'assets/gi/videos/3star-single.webp?v=720p',
           ]
         : [
             'assets/gi/videos/5star-single.mp4',
@@ -7029,7 +7029,7 @@ function renderNierQuestionStep() {
       });
       startBackgroundPreload();
       setTimeout(() => {
-        ['assets/gi/sfx/wish-backsound.m4a', 'assets/nier-weight-of-the-world.m4a', 'assets/ny2027-win.m4a'].forEach((u) => {
+        ['assets/gi/sfx/wish-backsound.m4a', 'assets/nier-weight-of-the-world.m4a?v=2', 'assets/ny2027-win.m4a'].forEach((u) => {
           if (mediaBlobUrls.has(u)) return;
           fetch(u)
             .then((r) => (r.ok ? r.blob() : null))
@@ -7043,7 +7043,7 @@ function renderNierQuestionStep() {
       }, 1500);
       if (isOemVideoHijackBrowser) {
         ['5star', '4star', '5star-single', '4star-single', '3star-single'].forEach((k) => {
-          fetchMeteorWebpBlob(`assets/gi/videos/${k}.webp`).catch(() => {});
+          fetchMeteorWebpBlob(`assets/gi/videos/${k}.webp?v=720p`).catch(() => {});
         });
       }
 
