@@ -3280,11 +3280,94 @@
       let nierLyricNextT = 0;
       let nierLyricRawSpan = 0;
 
+      let nierClockAudioT = -1;
+      let nierClockPerfMs = 0;
+      let nierClockLastRawT = -1;
+      let nierClockSmoothT = 0;
+      let nierSmoothedLatency = -1;
+
+      function resetNierLyricClock() {
+        nierClockAudioT = -1;
+        nierClockPerfMs = 0;
+        nierClockLastRawT = -1;
+        nierClockSmoothT = 0;
+      }
+
+      function getActualAudioOutputLatency() {
+        const DESKTOP_BASELINE_LATENCY = 0.02;
+        let measured = 0;
+        let baseLat = 0;
+        if (audioCtx) {
+          const outLat = (typeof audioCtx.outputLatency === 'number' && Number.isFinite(audioCtx.outputLatency) && audioCtx.outputLatency > 0)
+            ? audioCtx.outputLatency : 0;
+          baseLat = (typeof audioCtx.baseLatency === 'number' && Number.isFinite(audioCtx.baseLatency) && audioCtx.baseLatency > 0)
+            ? audioCtx.baseLatency : 0;
+          let tsLat = 0;
+          if (typeof audioCtx.getOutputTimestamp === 'function' && audioCtx.state === 'running') {
+            try {
+              const ts = audioCtx.getOutputTimestamp();
+              if (ts && ts.contextTime > 0 && ts.performanceTime > 0) {
+                const heardCtxT = ts.contextTime + (performance.now() - ts.performanceTime) / 1000;
+                const diff = audioCtx.currentTime - heardCtxT;
+                if (Number.isFinite(diff) && diff > 0 && diff < 0.8) tsLat = diff;
+              }
+            } catch (_) {}
+          }
+          if (outLat > 0 || tsLat > 0) {
+            measured = Math.max(outLat + baseLat, tsLat);
+          }
+        }
+        let targetLatency = 0;
+        if (measured > 0) {
+          targetLatency = Math.max(0, Math.min(0.65, measured - DESKTOP_BASELINE_LATENCY));
+        } else if (isMobileDevice) {
+          // 极少数旧款安卓 WebView 隐藏了 outputLatency 且 getOutputTimestamp 返回 0 时的兜底
+          targetLatency = Math.max(0.10, baseLat);
+        }
+        if (nierSmoothedLatency < 0) {
+          nierSmoothedLatency = targetLatency;
+        } else {
+          nierSmoothedLatency += (targetLatency - nierSmoothedLatency) * 0.12;
+        }
+        return nierSmoothedLatency;
+      }
+
+      function getSmoothNierAudioTime() {
+        const rawT = bgmAudioEl ? (bgmAudioEl.currentTime || 0) : 0;
+        const perfNow = performance.now();
+        const rate = (bgmAudioEl && bgmAudioEl.playbackRate) ? bgmAudioEl.playbackRate : 1;
+        if (nierClockAudioT < 0) {
+          nierClockAudioT = rawT;
+          nierClockPerfMs = perfNow;
+          nierClockLastRawT = rawT;
+          nierClockSmoothT = rawT;
+          return rawT;
+        }
+        if (rawT !== nierClockLastRawT) {
+          if (rawT < nierClockLastRawT - 0.12 || Math.abs(rawT - nierClockSmoothT) > 0.35) {
+            // 发生实际 seek 或大幅跳变时硬重置锚点
+            nierClockAudioT = rawT;
+            nierClockPerfMs = perfNow;
+            nierClockLastRawT = rawT;
+            nierClockSmoothT = rawT;
+            return rawT;
+          }
+          nierClockAudioT = rawT;
+          nierClockPerfMs = perfNow;
+          nierClockLastRawT = rawT;
+        }
+        const predicted = nierClockAudioT + ((perfNow - nierClockPerfMs) / 1000) * rate;
+        const clamped = Math.min(predicted, rawT + 0.28);
+        nierClockSmoothT = Math.max(nierClockSmoothT, clamped);
+        return nierClockSmoothT;
+      }
+
       function hideNierLyric() {
         if (nierLyricRafId) {
           cancelAnimationFrame(nierLyricRafId);
           nierLyricRafId = 0;
         }
+        resetNierLyricClock();
         if (nierLyricBarEl) nierLyricBarEl.classList.remove('is-visible', 'is-fading-out');
         if (nierLyricTextEl) nierLyricTextEl.innerHTML = '';
         nierLyricIdx = -1;
@@ -3343,8 +3426,7 @@
           hideNierLyric();
           return;
         }
-        const mobileAudioLatencySec = isMobileDevice ? 0.18 : 0;
-        const now = Math.max(0, (bgmAudioEl.currentTime || 0) - mobileAudioLatencySec);
+        const now = Math.max(0, getSmoothNierAudioTime() - getActualAudioOutputLatency());
         let activeIdx = 0;
         for (let i = NIER_LYRICS.length - 1; i >= 0; i--) {
           if (now + 0.06 >= NIER_LYRICS[i][0]) {
@@ -3386,6 +3468,7 @@
           hideNierLyric();
           return;
         }
+        if (typeof ensureAudioCtx === 'function') ensureAudioCtx();
         if (!nierLyricRafId) {
           nierLyricRafId = requestAnimationFrame(updateNierLyricFrame);
         }
@@ -3417,24 +3500,34 @@
 
       if (bgmAudioEl) {
         bgmAudioEl.addEventListener('play', () => {
-          if (activeBgmTrack === 'nier') syncNierLyric();
+          if (activeBgmTrack === 'nier') {
+            resetNierLyricClock();
+            syncNierLyric();
+          }
         });
         bgmAudioEl.addEventListener('playing', () => {
-          if (activeBgmTrack === 'nier') syncNierLyric();
+          if (activeBgmTrack === 'nier') {
+            resetNierLyricClock();
+            syncNierLyric();
+          }
         });
         bgmAudioEl.addEventListener('seeked', () => {
-          if (activeBgmTrack === 'nier') syncNierLyric();
+          if (activeBgmTrack === 'nier') {
+            resetNierLyricClock();
+            syncNierLyric();
+          }
         });
         bgmAudioEl.addEventListener('timeupdate', () => {
           if (activeBgmTrack !== 'nier' || !nierBgmActive || isNyWinBlocking() || muted || quoteSilenceActive || bgmAudioEl.paused) return;
           if (!nierLyricRafId) syncNierLyric();
           if (bgmAudioEl.volume < 0.04 && !audioFadeState.has(bgmAudioEl)) {
             bgmAudioEl.muted = false;
-            bgmAudioEl.volume = isPulling ? 0.16 : 0.24;
+            bgmAudioEl.volume = isPulling ? (isMobileDevice ? 0.20 : 0.16) : (isMobileDevice ? 0.30 : 0.24);
           }
         });
         bgmAudioEl.addEventListener('pause', () => {
           if (activeBgmTrack !== 'nier') return;
+          resetNierLyricClock();
           syncNierLyric();
           // 防止 iOS/移动端播放短音效时系统意外打断尼尔背景音（好运来播放期间禁止自动恢复）
           if (nierBgmActive && !isNyWinBlocking() && !muted && !quoteSilenceActive && !bgmAudioEl.ended) {
