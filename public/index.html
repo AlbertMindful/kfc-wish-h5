@@ -2228,7 +2228,7 @@
   </div>
   <canvas id="bgCanvas"></canvas>
   <audio id="clickAudio" preload="auto" src="assets/button.mp3"></audio>
-  <audio id="bgmAudio" loop preload="auto" crossorigin="anonymous" src="assets/gi/sfx/wish-backsound.m4a"></audio>
+  <audio id="bgmAudio" loop preload="auto" src="assets/gi/sfx/wish-backsound.m4a"></audio>
 
   <div class="screen">
     <header class="topbar">
@@ -2911,9 +2911,7 @@
       const _forceVideoParam = new URLSearchParams(location.search).get('video') === '1';
       const isMobileDevice = /Android|iPhone|iPad|iPod|HarmonyOS|OpenHarmony|Mobile/i.test(_ua);
       const isAndroidOrHarmony = /Android|HarmonyOS|OpenHarmony/i.test(_ua);
-      let bgmMediaSourceNode = null;
-      let bgmWebAudioRouted = false;
-      let bgmRouteAttachPending = false;
+      const _lyricOffsetParam = parseFloat(new URLSearchParams(location.search).get('offset'));
       // 所有 Android / 鸿蒙浏览器（华米OV 等厂商浏览器常伪装成普通 Chrome UA）都会劫持 <video> 到系统全屏播放器并抢占音频焦点
       // 因此在所有 Android / 鸿蒙设备及国产劫持浏览器上彻底移除 <video>，改用纯 Canvas 星穹流星 + Web Audio 音效
       const isOemVideoHijackBrowser = !_forceVideoParam && (
@@ -3006,7 +3004,6 @@
       function playBgmTrack(track, opts = {}) {
         if (!bgmAudioEl || !BGM_TRACKS[track]) return;
         if (!isTrackAllowed(track)) return;
-        if (typeof attachBgmToWebAudio === 'function') attachBgmToWebAudio();
         const spec = BGM_TRACKS[track];
         const targetVol = typeof opts.targetVol === 'number' ? opts.targetVol : 0.14;
         const fadeMs = typeof opts.fadeMs === 'number' ? opts.fadeMs : 800;
@@ -3324,15 +3321,19 @@
       }
 
       function getActualAudioOutputLatency() {
+        if (Number.isFinite(_lyricOffsetParam) && _lyricOffsetParam >= 0 && _lyricOffsetParam <= 1.2) {
+          return _lyricOffsetParam;
+        }
         const DESKTOP_BASELINE_LATENCY = 0.02;
+        const ANDROID_MEDIA_DEEP_BUFFER = 0.28;
         const { outLat, baseLat, tsLat } = readRawAudioLatencyTelemetry();
         const measured = (outLat > 0 || tsLat > 0) ? Math.max(outLat + baseLat, tsLat) : 0;
         let targetLatency = 0;
-        if (isAndroidOrHarmony && !bgmWebAudioRouted) {
-          // 尚未接入 Web Audio 低延迟通路时，安卓 <audio> 走 MediaCodec Deep-Buffer，叠加固有深缓冲差值
-          targetLatency = Math.min(0.65, (measured > 0 ? Math.max(0, measured - DESKTOP_BASELINE_LATENCY) : baseLat) + 0.22);
+        if (isAndroidOrHarmony) {
+          // 原生 <audio> 保持零延迟秒切歌，补偿 = 安卓 MediaCodec Deep-Buffer 固有缓冲 + 实测硬件/蓝牙延迟
+          const hwDelta = measured > 0 ? Math.max(0, measured - DESKTOP_BASELINE_LATENCY) : baseLat;
+          targetLatency = Math.min(0.75, ANDROID_MEDIA_DEEP_BUFFER + hwDelta);
         } else if (measured > 0) {
-          // 已统一接入 Web Audio AAudio 低延迟通路（或桌面/iOS），直接使用实测硬件输出延迟
           targetLatency = Math.max(0, Math.min(0.65, measured - DESKTOP_BASELINE_LATENCY));
         } else if (isMobileDevice) {
           targetLatency = Math.max(0.10, baseLat);
@@ -3348,7 +3349,7 @@
       function getNierAudioDiag() {
         const { outLat, baseLat, tsLat } = readRawAudioLatencyTelemetry();
         return {
-          routed: bgmWebAudioRouted ? 1 : 0,
+          routed: 0,
           ctxState: audioCtx ? audioCtx.state : 'none',
           outLat: Number(outLat.toFixed(3)),
           baseLat: Number(baseLat.toFixed(3)),
@@ -3493,8 +3494,7 @@
           hideNierLyric();
           return;
         }
-        if (typeof attachBgmToWebAudio === 'function') attachBgmToWebAudio();
-        else if (typeof ensureAudioCtx === 'function') ensureAudioCtx();
+        if (typeof ensureAudioCtx === 'function') ensureAudioCtx();
         if (!nierLyricRafId) {
           nierLyricRafId = requestAnimationFrame(updateNierLyricFrame);
         }
@@ -3717,33 +3717,7 @@
         return audioCtx;
       }
 
-      function attachBgmToWebAudio() {
-        if (!isAndroidOrHarmony || !bgmAudioEl || bgmWebAudioRouted) return;
-        const ctx = ensureAudioCtx();
-        if (!ctx || typeof ctx.createMediaElementSource !== 'function') return;
-        const doAttach = () => {
-          if (bgmWebAudioRouted || !bgmAudioEl || !audioCtx || audioCtx.state !== 'running') return;
-          try {
-            bgmMediaSourceNode = audioCtx.createMediaElementSource(bgmAudioEl);
-            bgmMediaSourceNode.connect(audioCtx.destination);
-            bgmWebAudioRouted = true;
-            // 通路切换后重置平滑延迟，立即以新通路的真实硬件延迟为准
-            nierSmoothedLatency = -1;
-            resetNierLyricClock();
-          } catch (_) {}
-        };
-        if (ctx.state === 'running') {
-          doAttach();
-        } else if (!bgmRouteAttachPending) {
-          bgmRouteAttachPending = true;
-          ctx.resume().then(() => {
-            bgmRouteAttachPending = false;
-            doAttach();
-          }).catch(() => {
-            bgmRouteAttachPending = false;
-          });
-        }
-      }
+
 
       function preloadWebAudioBuffer(url) {
         if (!url || webAudioBuffers.has(url) || webAudioLoading.has(url)) return;
