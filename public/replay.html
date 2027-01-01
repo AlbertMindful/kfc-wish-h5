@@ -291,7 +291,7 @@
       // ===== Clean Synchronized BGM Engine for Replay (silences broken rrweb iframe <audio>) =====
       const replayAudioTracks = {
         bgm: Object.assign(new Audio('assets/gi/sfx/wish-backsound.m4a'), { loop: true, preload: 'auto', volume: 0.14 }),
-        nier: Object.assign(new Audio('assets/nier-weight-of-the-world.m4a'), { loop: true, preload: 'auto', volume: 0.24 }),
+        nier: Object.assign(new Audio('assets/nier-weight-of-the-world.m4a?v=2'), { loop: false, preload: 'auto', volume: 0.24 }),
         nywin: Object.assign(new Audio('assets/ny2027-win.m4a'), { loop: false, preload: 'auto', volume: 0.42 }),
       };
       const replayAudioState = {
@@ -299,6 +299,7 @@
         activeTrack: 'none',
         bgmEvents: [],
         lastEventIdx: -1,
+        speed: 1,
         timer: null,
       };
 
@@ -358,9 +359,11 @@
         }
         const replayer = typeof playerInstance.getReplayer === 'function' ? playerInstance.getReplayer() : null;
         const curMs = replayer && typeof replayer.getCurrentTime === 'function' ? replayer.getCurrentTime() : 0;
+        const repSpeed = (replayer && replayer.config && Number(replayer.config.speed)) || replayAudioState.speed || 1;
 
         let targetTrack = 'none';
-        let targetSeekSec = null;
+        let expectedSec = null;
+        let eventChanged = false;
 
         if (replayAudioState.bgmEvents.length > 0) {
           let matchedIdx = -1;
@@ -373,10 +376,11 @@
           if (matchedIdx !== -1) {
             const ev = replayAudioState.bgmEvents[matchedIdx];
             targetTrack = ev.track;
+            const elapsedSec = Math.max(0, (curMs - ev.offset) / 1000);
+            expectedSec = (ev.t || 0) + elapsedSec;
             if (matchedIdx !== replayAudioState.lastEventIdx) {
               replayAudioState.lastEventIdx = matchedIdx;
-              const elapsedSec = Math.max(0, (curMs - ev.offset) / 1000);
-              targetSeekSec = (ev.t || 0) + elapsedSec;
+              eventChanged = true;
             }
           }
         } else {
@@ -393,21 +397,33 @@
             }
           });
           replayAudioState.activeTrack = targetTrack;
-          const nextEl = replayAudioTracks[targetTrack];
-          if (nextEl) {
-            try {
-              if (targetTrack === 'nywin' && targetSeekSec === null) nextEl.currentTime = 0;
-              else if (typeof targetSeekSec === 'number' && Number.isFinite(targetSeekSec)) {
-                const dur = Number.isFinite(nextEl.duration) && nextEl.duration > 0 ? nextEl.duration : 0;
-                nextEl.currentTime = dur > 0 ? (nextEl.loop ? targetSeekSec % dur : Math.min(targetSeekSec, dur - 0.1)) : targetSeekSec;
-              }
-              nextEl.play().catch(() => {});
-            } catch (_) {}
-          }
-        } else if (targetTrack !== 'none') {
+        }
+
+        if (targetTrack !== 'none') {
           const curEl = replayAudioTracks[targetTrack];
-          if (curEl && curEl.paused && !curEl.ended) {
-            curEl.play().catch(() => {});
+          if (curEl) {
+            try {
+              const clampedRate = Math.min(4, Math.max(0.5, repSpeed));
+              if (curEl.playbackRate !== clampedRate) curEl.playbackRate = clampedRate;
+              const dur = Number.isFinite(curEl.duration) && curEl.duration > 0 ? curEl.duration : 0;
+              if (typeof expectedSec === 'number' && Number.isFinite(expectedSec)) {
+                if (!curEl.loop && dur > 0 && expectedSec >= dur) {
+                  if (!curEl.paused) curEl.pause();
+                  return;
+                }
+                const desiredT = dur > 0 ? (curEl.loop ? expectedSec % dur : Math.min(expectedSec, Math.max(0, dur - 0.05))) : expectedSec;
+                const drift = Math.abs((curEl.currentTime || 0) - desiredT);
+                // 拖动进度条、skip inactive 跳过空闲段、切歌锚点更新或倍速漂移时立即校准音频进度
+                if (eventChanged || drift > 0.35) {
+                  curEl.currentTime = desiredT;
+                }
+              } else if (targetTrack === 'nywin' && eventChanged) {
+                curEl.currentTime = 0;
+              }
+              if (curEl.paused && !curEl.ended) {
+                curEl.play().catch(() => {});
+              }
+            } catch (_) {}
           }
         }
       }
@@ -416,6 +432,7 @@
         if (replayAudioState.timer) { clearInterval(replayAudioState.timer); replayAudioState.timer = null; }
         stopAllReplayAudio(true);
         replayAudioState.playing = false;
+        replayAudioState.speed = 1;
         replayAudioState.bgmEvents = (events || [])
           .filter((ev) => ev.type === 5 && ev.data && ev.data.tag === 'bgm_state' && ev.data.payload)
           .map((ev) => ({
@@ -423,7 +440,7 @@
             track: ev.data.payload.track || 'none',
             t: Number(ev.data.payload.t) || 0,
           }));
-        replayAudioState.timer = setInterval(syncReplayAudioTick, 160);
+        replayAudioState.timer = setInterval(syncReplayAudioTick, 100);
       }
       let activeRecorder = null;
       let activeStream = null;
@@ -525,6 +542,7 @@
                 height: stageH,
                 autoPlay: false,
                 showController: true,
+                skipInactive: false,
                 mouseTail: false,
                 speedOption: [1, 2, 4, 8],
               },
