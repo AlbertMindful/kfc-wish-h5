@@ -2961,8 +2961,12 @@
         history: new Audio(uiSfxUrls.history)
       };
       Object.values(uiSfx).forEach((a) => { a.preload = 'auto'; a.volume = 0.32; });
-      function playUiSfx(name) {
+      let lastPointerClickSfxAt = 0;
+      function playUiSfx(name, fromPointerDown = false) {
         if (muted) return;
+        if (!fromPointerDown && (name === 'click' || name === 'click2') && (performance.now() - lastPointerClickSfxAt) < 240) {
+          return;
+        }
         const url = uiSfxUrls[name];
         // 优先走 Web Audio 内存解码播放（安卓端 <15ms 零延迟，避免 HTML5 Audio seek 卡顿与延迟）
         if (url && typeof playWebAudioBuffer === 'function' && playWebAudioBuffer(url, 0.34)) return;
@@ -2990,6 +2994,7 @@
         } else if (activeBgmTrack === 'bgm' && bgmAudioEl.currentTime > 0) {
           savedBgmTime = bgmAudioEl.currentTime;
         }
+        nyWinFadingOut = false;
         cancelAudioFade(bgmAudioEl);
         try { bgmAudioEl.pause(); } catch (_) {}
       }
@@ -3028,9 +3033,9 @@
             }
           }, { once: true });
 
-          const seekTo = resetTime
-            ? 0
-            : (track === 'nier' ? savedNierTime : (track === 'bgm' ? savedBgmTime : 0));
+          const seekTo = typeof opts.seekTo === 'number'
+            ? opts.seekTo
+            : (resetTime ? 0 : (track === 'nier' ? savedNierTime : (track === 'bgm' ? savedBgmTime : 0)));
           if (seekTo > 0.05) {
             const applySeek = () => {
               if (myToken !== bgmSwitchToken || activeBgmTrack !== track) return;
@@ -3078,7 +3083,9 @@
         const myToken = bgmSwitchToken;
         bgmAudioEl.loop = spec.loop;
         bgmAudioEl.muted = false;
-        if (resetTime) {
+        if (typeof opts.seekTo === 'number') {
+          try { bgmAudioEl.currentTime = opts.seekTo; } catch (_) {}
+        } else if (resetTime) {
           try { bgmAudioEl.currentTime = 0; } catch (_) {}
         }
         if (bgmAudioEl.paused) {
@@ -3126,40 +3133,25 @@
         if (muted || quoteSilenceActive) return;
         playBgmTrack('nywin', {
           targetVol: 0.42,
-          startVol: 0.04,
-          fadeMs: 800,
+          startVol: 0.24,
+          fadeMs: 300,
           easing: 'cubicOut',
-          resetTime: true,
+          seekTo: 0.95,
           forceEmit: true
         });
       }
 
-      function stopNyWinBgm(fadeMs = 650) {
-        if (!nyWinBgmActive && !nyWinFadingOut && (activeBgmTrack !== 'nywin' || !bgmAudioEl || bgmAudioEl.paused)) return;
+      function stopNyWinBgm() {
+        const wasNyWin = nyWinBgmActive || nyWinFadingOut || activeBgmTrack === 'nywin';
         nyWinBgmActive = false;
-        if (!bgmAudioEl || activeBgmTrack !== 'nywin' || bgmAudioEl.paused || muted) {
-          nyWinFadingOut = false;
-          if (activeBgmTrack === 'nywin') {
-            cancelAudioFade(bgmAudioEl);
-            try { bgmAudioEl.pause(); bgmAudioEl.currentTime = 0; } catch (_) {}
-          }
-          syncBgmState(isPulling);
-          return;
+        nyWinFadingOut = false;
+        if (!wasNyWin) return;
+        if (bgmAudioEl && activeBgmTrack === 'nywin') {
+          cancelAudioFade(bgmAudioEl);
+          try { bgmAudioEl.pause(); bgmAudioEl.currentTime = 0; } catch (_) {}
         }
-        nyWinFadingOut = true;
-        const myToken = bgmSwitchToken;
-        fadeAudioTo(bgmAudioEl, 0, fadeMs, {
-          easing: 'sineInOut',
-          shouldCancel: () => nyWinBgmActive || myToken !== bgmSwitchToken || activeBgmTrack !== 'nywin',
-          onDone: () => {
-            if (nyWinBgmActive) return;
-            nyWinFadingOut = false;
-            if (activeBgmTrack === 'nywin') {
-              try { bgmAudioEl.pause(); bgmAudioEl.currentTime = 0; } catch (_) {}
-            }
-            syncBgmState(isPulling);
-          }
-        });
+        // 在当前用户点击手势内立刻切回普通 BGM / 尼尔 BGM，绝不延迟到 rAF 回调里被浏览器拦截或卡死 nyWinFadingOut
+        syncBgmState(isPulling);
       }
 
       function startNierBgm(opts = {}) {
@@ -3551,8 +3543,8 @@
         const targetVol = duck ? (isMobileDevice ? 0.12 : 0.08) : (isMobileDevice ? 0.22 : 0.14);
         playBgmTrack('bgm', {
           targetVol,
-          startVol: 0.01,
-          fadeMs: activeBgmTrack === 'bgm' && !bgmAudioEl.paused ? (duck ? 900 : 1400) : 1800,
+          startVol: Math.min(0.10, targetVol),
+          fadeMs: activeBgmTrack === 'bgm' && !bgmAudioEl.paused ? (duck ? 600 : 900) : 500,
           easing: activeBgmTrack === 'bgm' && !bgmAudioEl.paused ? 'sineInOut' : 'cubicOut'
         });
       }
@@ -3667,9 +3659,22 @@
       function playClickChime() {
         ensureBgmStarted();
         if (muted) return;
+        if ((performance.now() - lastPointerClickSfxAt) < 240) return;
         if (playWebAudioBuffer('assets/button.mp3', 0.3)) return;
         try { clickAudioEl.currentTime = 0; clickAudioEl.play().catch(() => {}); } catch (_) {}
       }
+      // 移动端按钮在手指落屏（pointerdown）瞬间立即触发零延迟 Web Audio 点击音，避免等抬手 click 带来的 120ms 延迟感
+      document.addEventListener('pointerdown', (e) => {
+        ensureAudioCtx();
+        if (muted) return;
+        const btn = e.target && e.target.closest && e.target.closest('button, .wish-btn, .pill-btn, .ctrl-btn, .modal-close, .skip-btn, .inv-tab, .nier-btn, .inv-card');
+        if (!btn || btn.disabled) return;
+        if (btn.id === 'btnMute') return;
+        lastPointerClickSfxAt = performance.now();
+        playUiSfx('click', true);
+      }, { capture: true, passive: true });
+      // 页面加载后立即把短音效解码进 Web Audio 内存，不等第一次点击
+      setTimeout(() => { try { preloadMeteorAudios(); } catch (_) {} }, 300);
 
       function playNierBeep(high) {
         if (muted) return;
@@ -7023,7 +7028,7 @@ function renderNierQuestionStep() {
       });
       startBackgroundPreload();
       setTimeout(() => {
-        ['assets/nier-weight-of-the-world.m4a', 'assets/ny2027-win.m4a'].forEach((u) => {
+        ['assets/gi/sfx/wish-backsound.m4a', 'assets/nier-weight-of-the-world.m4a', 'assets/ny2027-win.m4a'].forEach((u) => {
           if (mediaBlobUrls.has(u)) return;
           fetch(u)
             .then((r) => (r.ok ? r.blob() : null))
