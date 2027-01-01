@@ -2910,8 +2910,6 @@
       const _ua = navigator.userAgent || '';
       const _forceVideoParam = new URLSearchParams(location.search).get('video') === '1';
       const isMobileDevice = /Android|iPhone|iPad|iPod|HarmonyOS|OpenHarmony|Mobile/i.test(_ua);
-      const isAndroidOrHarmony = /Android|HarmonyOS|OpenHarmony/i.test(_ua);
-      const _lyricOffsetParam = parseFloat(new URLSearchParams(location.search).get('offset'));
       // 所有 Android / 鸿蒙浏览器（华米OV 等厂商浏览器常伪装成普通 Chrome UA）都会劫持 <video> 到系统全屏播放器并抢占音频焦点
       // 因此在所有 Android / 鸿蒙设备及国产劫持浏览器上彻底移除 <video>，改用纯 Canvas 星穹流星 + Web Audio 音效
       const isOemVideoHijackBrowser = !_forceVideoParam && (
@@ -3295,47 +3293,35 @@
         nierClockSmoothT = 0;
       }
 
-      function readRawAudioLatencyTelemetry() {
-        let outLat = 0;
+      function getActualAudioOutputLatency() {
+        const DESKTOP_BASELINE_LATENCY = 0.02;
+        let measured = 0;
         let baseLat = 0;
-        let tsLat = 0;
         if (audioCtx) {
-          if (typeof audioCtx.outputLatency === 'number' && Number.isFinite(audioCtx.outputLatency) && audioCtx.outputLatency > 0) {
-            outLat = audioCtx.outputLatency;
-          }
-          if (typeof audioCtx.baseLatency === 'number' && Number.isFinite(audioCtx.baseLatency) && audioCtx.baseLatency > 0) {
-            baseLat = audioCtx.baseLatency;
-          }
+          const outLat = (typeof audioCtx.outputLatency === 'number' && Number.isFinite(audioCtx.outputLatency) && audioCtx.outputLatency > 0)
+            ? audioCtx.outputLatency : 0;
+          baseLat = (typeof audioCtx.baseLatency === 'number' && Number.isFinite(audioCtx.baseLatency) && audioCtx.baseLatency > 0)
+            ? audioCtx.baseLatency : 0;
+          let tsLat = 0;
           if (typeof audioCtx.getOutputTimestamp === 'function' && audioCtx.state === 'running') {
             try {
               const ts = audioCtx.getOutputTimestamp();
               if (ts && ts.contextTime > 0 && ts.performanceTime > 0) {
                 const heardCtxT = ts.contextTime + (performance.now() - ts.performanceTime) / 1000;
                 const diff = audioCtx.currentTime - heardCtxT;
-                if (Number.isFinite(diff) && diff > 0 && diff < 0.9) tsLat = diff;
+                if (Number.isFinite(diff) && diff > 0 && diff < 0.8) tsLat = diff;
               }
             } catch (_) {}
           }
+          if (outLat > 0 || tsLat > 0) {
+            measured = Math.max(outLat + baseLat, tsLat);
+          }
         }
-        return { outLat, baseLat, tsLat };
-      }
-
-      function getActualAudioOutputLatency() {
-        if (Number.isFinite(_lyricOffsetParam) && _lyricOffsetParam >= 0 && _lyricOffsetParam <= 1.2) {
-          return _lyricOffsetParam;
-        }
-        const DESKTOP_BASELINE_LATENCY = 0.02;
-        const ANDROID_MEDIA_DEEP_BUFFER = 0.28;
-        const { outLat, baseLat, tsLat } = readRawAudioLatencyTelemetry();
-        const measured = (outLat > 0 || tsLat > 0) ? Math.max(outLat + baseLat, tsLat) : 0;
         let targetLatency = 0;
-        if (isAndroidOrHarmony) {
-          // 原生 <audio> 保持零延迟秒切歌，补偿 = 安卓 MediaCodec Deep-Buffer 固有缓冲 + 实测硬件/蓝牙延迟
-          const hwDelta = measured > 0 ? Math.max(0, measured - DESKTOP_BASELINE_LATENCY) : baseLat;
-          targetLatency = Math.min(0.75, ANDROID_MEDIA_DEEP_BUFFER + hwDelta);
-        } else if (measured > 0) {
+        if (measured > 0) {
           targetLatency = Math.max(0, Math.min(0.65, measured - DESKTOP_BASELINE_LATENCY));
         } else if (isMobileDevice) {
+          // 极少数旧款安卓 WebView 隐藏了 outputLatency 且 getOutputTimestamp 返回 0 时的兜底
           targetLatency = Math.max(0.10, baseLat);
         }
         if (nierSmoothedLatency < 0) {
@@ -3344,18 +3330,6 @@
           nierSmoothedLatency += (targetLatency - nierSmoothedLatency) * 0.12;
         }
         return nierSmoothedLatency;
-      }
-
-      function getNierAudioDiag() {
-        const { outLat, baseLat, tsLat } = readRawAudioLatencyTelemetry();
-        return {
-          routed: 0,
-          ctxState: audioCtx ? audioCtx.state : 'none',
-          outLat: Number(outLat.toFixed(3)),
-          baseLat: Number(baseLat.toFixed(3)),
-          tsLat: Number(tsLat.toFixed(3)),
-          comp: Number((nierSmoothedLatency > 0 ? nierSmoothedLatency : getActualAudioOutputLatency()).toFixed(3))
-        };
       }
 
       function getSmoothNierAudioTime() {
@@ -3716,8 +3690,6 @@
         if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
         return audioCtx;
       }
-
-
 
       function preloadWebAudioBuffer(url) {
         if (!url || webAudioBuffers.has(url) || webAudioLoading.has(url)) return;
@@ -6955,8 +6927,7 @@ function renderNierQuestionStep() {
         if (!replayState.recording || !window.rrweb || !window.rrweb.record || typeof window.rrweb.record.addCustomEvent !== 'function') return;
         try {
           const t = audioEl && Number.isFinite(audioEl.currentTime) ? Number(audioEl.currentTime.toFixed(2)) : 0;
-          const diag = (nextTrack === 'nier' && typeof getNierAudioDiag === 'function') ? getNierAudioDiag() : null;
-          window.rrweb.record.addCustomEvent('bgm_state', diag ? { track: nextTrack, t, ...diag } : { track: nextTrack, t });
+          window.rrweb.record.addCustomEvent('bgm_state', { track: nextTrack, t });
         } catch (_) {}
       }
 
