@@ -2222,12 +2222,12 @@
 
   <div class="sky">
     <img class="sky__img" src="assets/gi/bg/wish-background.webp" alt="" />
-    <video class="sky__vid" autoplay loop muted playsinline src="assets/gi/videos/bg.webm"></video>
+    <video class="sky__vid" autoplay loop muted playsinline webkit-playsinline x5-playsinline x5-video-player-type="h5" x5-video-player-fullscreen="false" src="assets/gi/videos/bg.webm"></video>
     <div class="sky__haze"></div>
   </div>
   <canvas id="bgCanvas"></canvas>
   <audio id="clickAudio" preload="auto" src="assets/button.mp3"></audio>
-  <audio id="bgmAudio" loop preload="auto" src="assets/gi/sfx/wish-backsound.ogg"></audio>
+  <audio id="bgmAudio" loop preload="auto" src="assets/gi/sfx/wish-backsound.m4a"></audio>
 
   <div class="screen">
     <header class="topbar">
@@ -2323,7 +2323,7 @@
 
   <!-- Official Genshin Meteor Video Overlay -->
   <div id="videoOverlay" class="video-overlay hidden">
-    <video id="wishVideo" playsinline webkit-playsinline x5-video-player-type="h5" preload="auto"></video>
+    <video id="wishVideo" playsinline webkit-playsinline x5-playsinline x5-video-player-type="h5" x5-video-player-fullscreen="false" preload="auto"></video>
     <button id="btnSkipAnim" type="button" class="skip-btn">跳过 <i class="gi-caret-up"></i></button>
   </div>
 
@@ -2344,7 +2344,7 @@
     <div id="revealHalo" class="gi-reveal-halo"></div>
     <div id="revealRipple" class="gi-ripple-burst hidden"><span class="gi-ripple-ring ring-1"></span><span class="gi-ripple-ring ring-2"></span></div>
     <img id="revealElementBg" class="reveal-el-bg hidden" alt="" />
-    <video id="splashLightVid" class="splash-vid hidden" autoplay muted playsinline></video>
+    <video id="splashLightVid" class="splash-vid hidden" autoplay muted playsinline webkit-playsinline x5-playsinline x5-video-player-type="h5" x5-video-player-fullscreen="false"></video>
 
     <img class="gi-reveal-logo" src="assets/gi/ui/genshin-logo-cn.webp" alt="" />
     <button id="btnSkipReveal" type="button" class="skip-btn">跳过 <i class="gi-caret-up"></i></button>
@@ -2829,7 +2829,7 @@
       // 单一背景音乐 <audio> 播放器：物理层面杜绝多首 BGM 同时播放
       const bgmAudioEl = document.getElementById('bgmAudio');
       const BGM_TRACKS = {
-        bgm: { src: 'assets/gi/sfx/wish-backsound.ogg', loop: true },
+        bgm: { src: 'assets/gi/sfx/wish-backsound.m4a', loop: true },
         nier: { src: 'assets/nier-weight-of-the-world.m4a', loop: false },
         nywin: { src: 'assets/ny2027-win.m4a', loop: false }
       };
@@ -2905,21 +2905,21 @@
       let bgmStarted = false;
 
       const giSfx = {
-        r5: new Audio('assets/gi/sfx/reveal-5star.ogg'),
-        r4: new Audio('assets/gi/sfx/reveal-4star.ogg'),
-        r3: new Audio('assets/gi/sfx/reveal-3star.ogg'),
-        list: new Audio('assets/gi/sfx/result-list.ogg')
+        r5: new Audio('assets/gi/sfx/reveal-5star.m4a'),
+        r4: new Audio('assets/gi/sfx/reveal-4star.m4a'),
+        r3: new Audio('assets/gi/sfx/reveal-3star.m4a'),
+        list: new Audio('assets/gi/sfx/result-list.m4a')
       };
       Object.values(giSfx).forEach((a) => { a.preload = 'auto'; a.volume = 0.36; });
       const uiSfx = {
-        click: new Audio('assets/gi/sfx/ui-click.ogg'),
+        click: new Audio('assets/gi/sfx/ui-click.m4a'),
         click2: new Audio('assets/gi/sfx/ui-click2.mp3'),
-        close: new Audio('assets/gi/sfx/ui-close.ogg'),
-        modal: new Audio('assets/gi/sfx/ui-modal.ogg'),
-        obtain: new Audio('assets/gi/sfx/ui-obtain.ogg'),
-        roll: new Audio('assets/gi/sfx/ui-roll.ogg'),
+        close: new Audio('assets/gi/sfx/ui-close.m4a'),
+        modal: new Audio('assets/gi/sfx/ui-modal.m4a'),
+        obtain: new Audio('assets/gi/sfx/ui-obtain.m4a'),
+        roll: new Audio('assets/gi/sfx/ui-roll.m4a'),
         bookflip: new Audio('assets/gi/sfx/ui-bookflip.mp3'),
-        history: new Audio('assets/gi/sfx/ui-history.ogg')
+        history: new Audio('assets/gi/sfx/ui-history.m4a')
       };
       Object.values(uiSfx).forEach((a) => { a.preload = 'auto'; a.volume = 0.32; });
       function playUiSfx(name) {
@@ -4678,20 +4678,20 @@ function renderNierQuestionStep() {
           kind: 'audio',
           urls: [
             'assets/button.mp3',
-            'assets/gi/sfx/wish-backsound.ogg',
+            'assets/gi/sfx/wish-backsound.m4a',
             'assets/ny2027-win.m4a',
-            'assets/gi/sfx/result-list.ogg',
-            'assets/gi/sfx/reveal-3star.ogg',
-            'assets/gi/sfx/reveal-4star.ogg',
-            'assets/gi/sfx/reveal-5star.ogg',
+            'assets/gi/sfx/result-list.m4a',
+            'assets/gi/sfx/reveal-3star.m4a',
+            'assets/gi/sfx/reveal-4star.m4a',
+            'assets/gi/sfx/reveal-5star.m4a',
             'assets/gi/sfx/ui-bookflip.mp3',
-            'assets/gi/sfx/ui-click.ogg',
+            'assets/gi/sfx/ui-click.m4a',
             'assets/gi/sfx/ui-click2.mp3',
-            'assets/gi/sfx/ui-close.ogg',
-            'assets/gi/sfx/ui-history.ogg',
-            'assets/gi/sfx/ui-modal.ogg',
-            'assets/gi/sfx/ui-obtain.ogg',
-            'assets/gi/sfx/ui-roll.ogg',
+            'assets/gi/sfx/ui-close.m4a',
+            'assets/gi/sfx/ui-history.m4a',
+            'assets/gi/sfx/ui-modal.m4a',
+            'assets/gi/sfx/ui-obtain.m4a',
+            'assets/gi/sfx/ui-roll.m4a',
           ],
         },
         {
@@ -6625,6 +6625,7 @@ function renderNierQuestionStep() {
         }
       }
       tryStartBgmOnGesture();
+      document.addEventListener('WeixinJSBridgeReady', tryStartBgmOnGesture, false);
       ['pointerdown', 'click', 'keydown', 'touchstart'].forEach((evt) =>
         window.addEventListener(evt, tryStartBgmOnGesture, true)
       );
