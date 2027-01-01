@@ -1,27 +1,46 @@
-# 疯狂星期四限定祈愿（原神风格 H5）
+# 2027 新年祈愿 H5
 
-全群共享卡池：前端零外部 CDN 依赖（QQ 内置浏览器秒开），完整接入 5 段原版原神抽卡 MP4 动画与按钮音效；后端通过 SQLite / Cloudflare D1 原子锁**暗中保证全局最多只出 1 道五星金光（¥50 疯狂星期四基金）**，界面仅按原神常规样式展示概率，不剧透“全局唯一”。
+当前分支为 `feat/new-year-2027`。前端资源位于 `public/`。线上使用 Cloudflare Pages Functions 和 D1。本地 Python 服务器可用于界面、录制和回放联调，仍保留旧版奖池逻辑。新年活动的抽取规则以 `functions/api/` 为准。
 
-## 1. 本地先体验（带原版 MP4 抽卡视频 + 音效）
+## 本地启动
 
-```bash
-cd /Users/will/Code/-Genshin-Wish-Simulator/kfc-wish-h5
-python3 server_local.py
+在仓库根目录运行以下命令。将示例密钥替换为本地测试值。
+
+```sh
+ADMIN_KEY='local-test-only' python3 server_local.py
 ```
 
-启动后浏览器打开本地 8080 端口即可测试：
-- 普通群友视角：根路径 `/`
-- 群主私密后台（看谁中了金光、全员补抽、重置卡池）：`/?admin=kfc-admin-2026`
+- 在本机打开 [祈愿页](http://127.0.0.1:8080/)。默认会录制页面操作并向同一服务上传回放。仅测试界面可用 [关闭录制的入口](http://127.0.0.1:8080/?rec=0)。
+- 打开 [回放控制台](http://127.0.0.1:8080/replay)，输入启动时设置的密钥，刷新列表并选择会话。回放可能包含昵称和页面输入内容，请仅用测试数据。
+- 手机推荐横屏。无法旋转时可点击「竖屏继续」。横屏输入名称时可使用键盘上的确认键。
 
-## 2. 免费部署到公网（Cloudflare Pages + D1，免信用卡）
+## 导出回放
 
-1. 将 `kfc-wish-h5/` 推送到你的 GitHub 仓库（5 个 MP4 文件均在 12–14MB，符合 Cloudflare Pages 单文件 ≤25MB 免费限制）。
-2. 登录 Cloudflare 控制台：
-   - 进入 **Storage & Databases → D1 SQL Database**，新建数据库 `kfc-wish-db`。
-   - 进入该数据库的 **Console** 标签页，把 `schema.sql` 里的建表语句粘贴执行一次。
-3. 进入 **Workers & Pages → Create → Pages → Connect to Git**：
-   - 选择你的仓库，**Root directory** 填 `kfc-wish-h5`（如果单独建仓则留空），**Build output directory** 填 `public`，Build command 留空，点击部署。
-4. 部署完成后进入项目 **Settings → Bindings**：
-   - 添加 **D1 database** 绑定：Variable name 填 `DB`，选择 `kfc-wish-db`。
-   - 添加环境变量（可选）：`ADMIN_KEY`（群主密钥，默认 `kfc-admin-2026`）、`DEFAULT_FATES`（每人初始抽数，默认 `10`）。
-5. 触发一次 **Retry deployment** 即可上线。把生成的 `.pages.dev` 链接发到 QQ 群就能直接点开玩，群主在链接后加上 `?admin=你的密钥` 即可打开私密后台。
+**浏览器录制**需要支持标签页捕获的桌面浏览器。选择「导出视频」，在共享对话框选当前标签页并勾选共享标签页音频。播放结束自动下载，也可提前停止。浏览器不支持裁剪时，继续录制会包含列表等标签页内容。缺少音轨时请重新选择。
+
+**本机 MP4** 适用于手机浏览器不支持录制、需要固定画幅或不希望录入控制台的情形。先从控制台下载原始 JSON，再在装有 Node.js 22.13+、Chrome、FFmpeg 的电脑上运行以下命令。非 macOS 可通过 `--chrome` 指定浏览器可执行文件。
+
+```sh
+node scripts/export-replay-mp4.mjs ./replay.json --fps 30 --out ./replay.mp4
+```
+
+本地 JSON 需要包含 rrweb 完整快照。导出脚本按录制时间线渲染，横竖屏切换会保留比例并留边。旧会话如缺失资源标记、音频锚点或 Canvas 绘制内容，无法保证与当时画面和声音完全一致。默认输出目录为 `~/Downloads`。
+
+## 回归验证
+
+```sh
+node --test tests/*.test.mjs
+python3 -B -m unittest discover -s tests -v
+```
+
+音视频测试需要 `ffmpeg` 和 `ffprobe`，使用合成提示音与纯色帧。Python 测试使用临时 SQLite 数据库。自动测试不访问线上数据。
+
+发布前还需在实际浏览器上检查以下流程。
+
+- 安卓浏览器和内置 WebView 直屏进入、转屏、弹出及收起中文键盘、连续点击、单抽和十连、跳过、切后台再恢复。
+- 桌面浏览器验证取消授权、未共享声音、带声音导出和中途换会话。播放下载文件，检查起始帧、音轨和裁剪区域。
+- 用一段经过转屏和跳过流星的测试会话导出 MP4，核对动画、音效起止及字幕。旧录制和新录制各检查一次。
+
+## 部署配置
+
+Pages 输出目录为 `public`，D1 绑定名为 `DB`。仅空库首次初始化时使用 `schema.sql`。部署环境需配置独立的 `ADMIN_KEY`，请勿沿用仓库中的示例或旧密钥。替换既有静态素材时同步更新引用的版本参数。工程约束见 [AI_HANDOFF.md](AI_HANDOFF.md)。

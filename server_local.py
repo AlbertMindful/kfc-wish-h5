@@ -11,6 +11,7 @@ import random
 import re
 import sqlite3
 import urllib.parse
+from contextlib import closing, contextmanager
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 ROOT_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -475,10 +476,12 @@ def gen_code():
     return "KFC-50-" + "".join(random.choice(chars) for _ in range(4))
 
 
+@contextmanager
 def get_db():
-    conn = sqlite3.connect(DB_PATH, timeout=10)
-    conn.row_factory = sqlite3.Row
-    return conn
+    # SQLite's transaction context commits or rolls back but leaves the handle open.
+    with closing(sqlite3.connect(DB_PATH, timeout=10)) as conn, conn:
+        conn.row_factory = sqlite3.Row
+        yield conn
 
 
 def init_db():
@@ -555,6 +558,8 @@ class WishHandler(BaseHTTPRequestHandler):
             })
 
         rel = parsed.path.lstrip("/") or "index.html"
+        if rel == "replay":
+            rel = "replay.html"
         file_path = os.path.normpath(os.path.join(PUBLIC_DIR, rel))
         if not file_path.startswith(PUBLIC_DIR) or not os.path.isfile(file_path):
             self.send_error(404)
@@ -1083,6 +1088,6 @@ class WishHandler(BaseHTTPRequestHandler):
 if __name__ == "__main__":
     init_db()
     port = int(os.environ.get("PORT", "8080"))
-    print(f"疯狂星期四祈愿本地服务已启动，端口：{port}")
-    print(f"群主后台参数：?admin={ADMIN_KEY}")
+    print(f"2027 新年祈愿本地服务已启动，端口：{port}")
+    print("回放控制台：/replay，使用 ADMIN_KEY 登录")
     ThreadingHTTPServer(("0.0.0.0", port), WishHandler).serve_forever()

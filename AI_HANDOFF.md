@@ -6,14 +6,14 @@
 
 ## 1. 项目概览与线上环境
 
-- **本地仓库路径**：`/Users/will/Code/kfc-wish-h5`
+- **原始仓库路径**：`/Users/will/Code/kfc-wish-h5`
 - **当前开发分支**：`feat/new-year-2027`（**严禁直接修改或污染 `main` 分支**，`main` 保留为原疯狂星期四版本）
 - **线上生产站点**：`ny2027-wish.pages.dev`（Cloudflare Pages 项目 `ny2027-wish`）
 - **回放控制台**：`ny2027-wish.pages.dev/replay?admin=ny2027-admin`
 - **旧站重定向**：`kfc-wish-h5-v2.pages.dev`
 - **Cloudflare D1 数据库**：`ny2027-wish-db`（`database_id: 824deacb-2287-4f25-84bf-6305e6f1a91b`）
 - **管理员密钥**：`ADMIN_KEY = "ny2027-admin"`（定义在 `wrangler.toml`）
-- **当前 HEAD 提交**：`784762d`（`feat/new-year-2027`）
+- **历史交接基线**：`784762d`（`feat/new-year-2027`）
 
 ### 常用命令（macOS 需先加载 Homebrew PATH）
 
@@ -42,7 +42,7 @@ for path in ['public/index.html', 'public/replay.html']:
 print("ALL INLINE SCRIPTS OK")
 EOF
 
-# 4. 本机后台导出带完整音轨的回放 MP4（零 npm 依赖，依赖本机 Node v22+ / Chrome / ffmpeg）
+# 4. 本机后台导出带同步音轨的回放 MP4（零 npm 依赖，依赖本机 Node v22+ / Chrome / ffmpeg）
 node scripts/export-replay-mp4.mjs --list
 node scripts/export-replay-mp4.mjs --latest
 ```
@@ -118,13 +118,10 @@ node scripts/export-replay-mp4.mjs --latest
 
 ---
 
-## 6. 当前待办 / 可选优化项
+## 6. 回放与安卓适配更新（已合入主仓库并上线）
 
-1. **网页端「导出视频」按钮补齐音频（最高优先级待办）**：
-   - 位置：`public/replay.html` 中的 `startVideoExport()` 与 `pickVideoMimeType()`。
-   - 现状：`getDisplayMedia` 里写着 `audio: false`，导致网页直接录屏导出的 `.webm` 无声。
-   - 改法：改为 `audio: true`（可附 `systemAudio: 'include'` / `selfBrowserSurface: 'include'`），并在 `pickVideoMimeType()` 中优先匹配 `video/webm;codecs=vp9,opus`、`video/webm;codecs=vp8,opus`，让网页端导出也能自带完整标签页音轨。
-2. **本机后台导出脚本（`scripts/export-replay-mp4.mjs`）可选增强**：
-   - 目前已支持混入 BGM / 尼尔 / 好运来 / 点击音效；如需 100% 还原抽卡瞬间，可进一步解析 `#videoOverlay` 打开时刻的 DOM 变更，将对应星级的 `meteor-*.m4a` 也混入 `ffmpeg` 音轨。
-3. **回放页标题文案**：
-   - `public/replay.html` `<title>` 和顶部标题目前仍写着「疯狂星期四祈愿 · 真实操作回放控制台」，若用户有需要可统一改为「2027 新年祈愿 · 真实操作回放控制台」。
+- 网页录制由 `public/replay-capture.js` 管理。要求共享**当前标签页和标签页音频**。没有可用音轨时提示重试；不支持录屏时仍可下载 JSON。支持裁剪时以固定的播放器容器为目标，避免中途转屏或重建 iframe 使目标失效。
+- `scripts/replay-timeline.mjs` 从 rrweb 快照与增量事件还原流星片段，按停留时间最长的视口确定 MP4 比例。新录制中的 `data-meteor-ready` 标记实际起播，`data-meteor-muted` 记录是否静音。旧录制通过媒体地址推断，缺少星级信息时无法精确恢复。
+- Android / HarmonyOS 主页面仍使用 WebP。音效加载函数所有路径都返回 Promise，动画结束计时独立于音频解码。动图加载超时后改用 Canvas，跳过使过期回调失效。播放页与 Service Worker 共用 v3 缓存，保留查询参数。
+- 安卓横屏为推荐方式，锁竖屏时可点击「竖屏继续」。昵称框跟随可见视口。弱网等待 4 秒或进度达 50% 后可先进入。
+- 回归命令及待真机实测项目见 README。

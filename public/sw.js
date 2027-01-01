@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ny2027-wish-assets-v1';
+const CACHE_NAME = 'ny2027-wish-assets-v3';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * 无头后台导出回放视频（含完整同步音轨：BGM / 尼尔 / 好运来 / 点击音效）
+ * 无头后台导出回放视频（含完整同步音轨：BGM / 尼尔 / 好运来 / 点击音效 / 流星音效）
  * 零第三方依赖：直接使用本机 Node (v22+) + Google Chrome (CDP) + ffmpeg
  *
  * 用法：
@@ -23,6 +23,7 @@ import path from 'node:path';
 import http from 'node:http';
 import { fileURLToPath } from 'node:url';
 import { spawn } from 'node:child_process';
+import { outputSize, meteorClips } from './replay-timeline.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -109,7 +110,7 @@ function findChromeBinary(customPath) {
   throw new Error('未找到 Chrome/Chromium 浏览器，请用 --chrome 指定可执行文件路径。');
 }
 
-function buildStageHtml(width, height) {
+export function buildStageHtml(width, height, clips) {
   return `<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
@@ -154,6 +155,7 @@ function buildStageHtml(width, height) {
           events,
           width: ${width},
           height: ${height},
+          maxScale: 0,
           autoPlay: false,
           showController: false,
           skipInactive: false,
@@ -166,44 +168,89 @@ function buildStageHtml(width, height) {
       return { totalMs: window.__replayer.getMetaData().totalTime };
     };
 
-    window.__seekFrame = function (ms) {
-      if (!window.__replayer) return;
-      window.__replayer.pause(ms);
-      try {
-        const iframe = document.querySelector('#mount iframe');
-        const doc = iframe && iframe.contentDocument;
-        if (!doc) return;
-        doc.querySelectorAll('audio').forEach((a) => { a.muted = true; a.volume = 0; if (!a.paused) a.pause(); });
-        const overlay = doc.getElementById('videoOverlay');
-        const visible = !!(overlay && !overlay.classList.contains('hidden'));
-        const meteorImg = doc.getElementById('meteorImg');
-        const wishVid = doc.getElementById('wishVideo');
-        if (visible) {
-          if (meteorImg && !meteorImg.classList.contains('hidden')) {
-            const s = meteorImg.getAttribute('src') || '';
-            if (!s || s.startsWith('blob:')) {
-              meteorImg.src = '/' + (meteorImg.getAttribute('data-replay-src') || 'assets/gi/videos/5star.webp?v=720p').replace(/^\\//, '');
-            }
-          }
-          if (wishVid && !wishVid.classList.contains('hidden')) {
-            const s = wishVid.getAttribute('src') || '';
-            if (!s || s.startsWith('blob:')) {
-              wishVid.src = '/' + (wishVid.getAttribute('data-replay-src') || 'assets/gi/videos/5star.mp4').replace(/^\\//, '');
-            }
-          }
+    const clips = ${JSON.stringify(clips)};
+    const animationStarts = new WeakMap();
+    let clipIndex = 0;
+    const video = document.createElement('video');
+    video.muted = true;
+    video.preload = 'auto';
+    function waitForVideo(name) {
+      return new Promise((resolve, reject) => {
+        const timeout = setTimeout(fail, 10000);
+        function cleanup() {
+          clearTimeout(timeout);
+          video.removeEventListener(name, done);
+          video.removeEventListener('error', fail);
         }
-      } catch (_) {}
+        function done() { cleanup(); resolve(); }
+        function fail() { cleanup(); reject(new Error('流星视频解码失败：' + name)); }
+        video.addEventListener(name, done);
+        video.addEventListener('error', fail);
+      });
+    }
+
+    // A WebP runs on the wall clock and cannot seek. Use the matching local MP4
+    // for both mobile and desktop recordings and draw only the requested frame.
+    async function drawMeteor(doc, ms) {
+      while (clips[clipIndex]?.endMs <= ms) clipIndex++;
+      const clip = clips[clipIndex];
+      const overlay = doc.getElementById('videoOverlay');
+      if (!clip || ms < clip.startMs || !overlay || overlay.classList.contains('hidden')) return;
+      if (video.dataset.key !== clip.key) {
+        const response = await fetch('/assets/gi/videos/' + clip.key + '.mp4');
+        if (!response.ok) throw new Error('缺少流星视频：' + clip.key);
+        const blob = await response.blob();
+        if (video.src) URL.revokeObjectURL(video.src);
+        const loaded = waitForVideo('loadeddata');
+        video.src = URL.createObjectURL(blob);
+        video.dataset.key = clip.key;
+        await loaded;
+      }
+      const time = Math.min((ms - clip.startMs) / 1000, Math.max(0, video.duration - 0.04));
+      if (Math.abs(time - video.currentTime) > 0.001) {
+        const sought = waitForVideo('seeked');
+        video.currentTime = time;
+        await sought;
+      }
+      let canvas = overlay.querySelector('[data-export-frame]');
+      if (!canvas) {
+        canvas = doc.createElement('canvas');
+        canvas.dataset.exportFrame = '1';
+        canvas.style.cssText = 'width:106%;height:106%;object-fit:cover;z-index:1;';
+        overlay.appendChild(canvas);
+      }
+      if (canvas.width !== video.videoWidth) canvas.width = video.videoWidth;
+      if (canvas.height !== video.videoHeight) canvas.height = video.videoHeight;
+      canvas.getContext('2d').drawImage(video, 0, 0);
+    }
+
+    window.__seekFrame = async function (ms) {
+      window.__replayer.pause(ms);
+      const doc = window.__replayer.iframe.contentDocument;
+      if (!doc?.body) throw new Error('未能重建回放首帧');
+      doc.querySelectorAll('audio, video').forEach(el => {
+        el.muted = true;
+        if (!el.paused) el.pause();
+      });
+      // rrweb freezes CSS animations on pause. Advance them by replay time.
+      for (const anim of doc.getAnimations()) {
+        if (!animationStarts.has(anim)) animationStarts.set(anim, ms);
+        anim.pause();
+        anim.currentTime = ms - animationStarts.get(anim);
+      }
+      await drawMeteor(doc, ms);
+      await doc.fonts.ready;
     };
   </script>
 </body>
 </html>`;
 }
 
-function startLocalServer(events, width, height) {
+function startLocalServer(events, width, height, clips) {
   const eventsBuf = Buffer.from(JSON.stringify(events));
-  const stageHtml = buildStageHtml(width, height);
+  const stageHtml = buildStageHtml(width, height, clips);
 
-  return new Promise((resolve) => {
+  return new Promise((resolve, reject) => {
     const server = http.createServer((req, res) => {
       const urlObj = new URL(req.url, `${PROTO_HTTP}127.0.0.1`);
       const pathname = decodeURIComponent(urlObj.pathname);
@@ -227,10 +274,11 @@ function startLocalServer(events, width, height) {
       const ext = path.extname(fullPath).toLowerCase();
       res.writeHead(200, {
         'Content-Type': MIME_MAP[ext] || 'application/octet-stream',
-        'Accept-Ranges': 'bytes',
+        'Content-Length': fs.statSync(fullPath).size,
       });
-      fs.createReadStream(fullPath).pipe(res);
+      fs.createReadStream(fullPath).on('error', () => res.destroy()).pipe(res);
     });
+    server.once('error', reject);
     server.listen(0, '127.0.0.1', () => {
       const addr = server.address();
       resolve({ server, port: addr.port });
@@ -246,6 +294,10 @@ class CDPClient {
     this.ready = new Promise((resolve, reject) => {
       this.ws.addEventListener('open', resolve, { once: true });
       this.ws.addEventListener('error', reject, { once: true });
+    });
+    this.ws.addEventListener('close', () => {
+      for (const task of this.pending.values()) task.reject(new Error('Chrome 连接已关闭'));
+      this.pending.clear();
     });
     this.ws.addEventListener('message', (ev) => {
       const msg = JSON.parse(String(ev.data));
@@ -275,7 +327,6 @@ async function launchHeadlessChrome(chromeBin, width, height) {
   const proc = spawn(chromeBin, [
     '--headless=new',
     '--disable-gpu',
-    '--no-sandbox',
     '--remote-debugging-port=0',
     '--autoplay-policy=no-user-gesture-required',
     `--window-size=${width},${height}`,
@@ -283,50 +334,55 @@ async function launchHeadlessChrome(chromeBin, width, height) {
     'about:blank',
   ], { stdio: ['ignore', 'pipe', 'pipe'] });
 
-  const wsBrowserUrl = await new Promise((resolve, reject) => {
-    let stderrBuf = '';
-    const timer = setTimeout(() => reject(new Error('启动无头 Chrome 超时')), 15000);
-    proc.stderr.on('data', (chunk) => {
-      stderrBuf += chunk.toString();
-      const m = stderrBuf.match(/DevTools listening on (ws:\/\/[^\s]+)/);
-      if (m) {
+  let cdp;
+  function cleanup() {
+    cdp?.close();
+    proc.kill();
+    try { fs.rmSync(userDataDir, { recursive: true, force: true }); } catch (_) {}
+  }
+  try {
+    const wsBrowserUrl = await new Promise((resolve, reject) => {
+      let stderrBuf = '';
+      const timer = setTimeout(() => reject(new Error('启动无头 Chrome 超时')), 15000);
+      proc.once('error', error => { clearTimeout(timer); reject(error); });
+      proc.stderr.on('data', (chunk) => {
+        stderrBuf = (stderrBuf + chunk.toString()).slice(-4096);
+        const m = stderrBuf.match(/DevTools listening on (ws:\/\/[^\s]+)/);
+        if (m) {
+          clearTimeout(timer);
+          resolve(m[1]);
+        }
+      });
+      proc.once('exit', (code) => {
         clearTimeout(timer);
-        resolve(m[1]);
-      }
+        reject(new Error(`Chrome 意外退出 (code=${code}): ${stderrBuf.slice(-300)}`));
+      });
     });
-    proc.once('exit', (code) => {
-      clearTimeout(timer);
-      reject(new Error(`Chrome 意外退出 (code=${code}): ${stderrBuf.slice(-300)}`));
-    });
-  });
 
-  const portMatch = wsBrowserUrl.match(/:(\d+)\//);
-  const debugPort = portMatch ? portMatch[1] : null;
-  const targets = await (await fetch(`${PROTO_HTTP}127.0.0.1:${debugPort}/json/list`)).json();
-  const pageTarget = targets.find((t) => t.type === 'page') || targets[0];
-  const cdp = new CDPClient(pageTarget.webSocketDebuggerUrl);
-  await cdp.ready;
-
-  return {
-    cdp,
-    cleanup() {
-      cdp.close();
-      try { proc.kill('SIGKILL'); } catch (_) {}
-      try { fs.rmSync(userDataDir, { recursive: true, force: true }); } catch (_) {}
-    },
-  };
+    const portMatch = wsBrowserUrl.match(/:(\d+)\//);
+    const debugPort = portMatch ? portMatch[1] : null;
+    const targets = await (await fetch(`${PROTO_HTTP}127.0.0.1:${debugPort}/json/list`)).json();
+    const pageTarget = targets.find((t) => t.type === 'page') || targets[0];
+    if (!pageTarget) throw new Error('未找到 Chrome 渲染页');
+    cdp = new CDPClient(pageTarget.webSocketDebuggerUrl);
+    await cdp.ready;
+    return { cdp, cleanup };
+  } catch (err) {
+    cleanup();
+    throw err;
+  }
 }
 
-function buildMixedAudioTrack(events, totalMs, outAudioPath) {
+export function buildMixedAudioTrack(events, totalMs, outAudioPath, clips, assetRoot = PUBLIC_DIR) {
   const t0 = events[0].timestamp || 0;
-  const totalSec = Math.max(1, totalMs / 1000);
+  const totalSec = Math.max(0.001, totalMs / 1000);
 
   const trackFiles = {
-    bgm: { file: path.join(PUBLIC_DIR, 'assets/gi/sfx/wish-backsound.m4a'), vol: 0.18, loop: true },
-    nier: { file: path.join(PUBLIC_DIR, 'assets/nier-weight-of-the-world.m4a'), vol: 0.28, loop: false },
-    nywin: { file: path.join(PUBLIC_DIR, 'assets/ny2027-win.m4a'), vol: 0.45, loop: false },
+    bgm: { file: path.join(assetRoot, 'assets/gi/sfx/wish-backsound.m4a'), vol: 0.18, loop: true },
+    nier: { file: path.join(assetRoot, 'assets/nier-weight-of-the-world.m4a'), vol: 0.28, loop: false },
+    nywin: { file: path.join(assetRoot, 'assets/ny2027-win.m4a'), vol: 0.45, loop: false },
   };
-  const clickFile = path.join(PUBLIC_DIR, 'assets/gi/sfx/ui-click.m4a');
+  const clickFile = path.join(assetRoot, 'assets/gi/sfx/ui-click.m4a');
 
   const bgmEvs = events
     .filter((e) => e.type === 5 && e.data && e.data.tag === 'bgm_state' && e.data.payload)
@@ -340,14 +396,11 @@ function buildMixedAudioTrack(events, totalMs, outAudioPath) {
   if (bgmEvs.length === 0) {
     segments.push({ track: 'bgm', startMs: 0, endMs: totalMs, srcStartSec: 0 });
   } else {
-    if (bgmEvs[0].offsetMs > 500) {
-      segments.push({ track: 'bgm', startMs: 0, endMs: bgmEvs[0].offsetMs, srcStartSec: 0 });
-    }
     for (let i = 0; i < bgmEvs.length; i++) {
       const cur = bgmEvs[i];
       const nextOffset = i + 1 < bgmEvs.length ? bgmEvs[i + 1].offsetMs : totalMs;
       const durMs = nextOffset - cur.offsetMs;
-      if (cur.track !== 'none' && trackFiles[cur.track] && durMs > 80) {
+      if (cur.track !== 'none' && Object.hasOwn(trackFiles, cur.track) && durMs > 0) {
         segments.push({ track: cur.track, startMs: cur.offsetMs, endMs: nextOffset, srcStartSec: cur.t });
       }
     }
@@ -355,7 +408,10 @@ function buildMixedAudioTrack(events, totalMs, outAudioPath) {
 
   const clickMsList = [];
   let lastClickMs = -999;
+  let muted = false;
   for (const e of events) {
+    if (e.type === 5 && e.data?.tag === 'bgm_state') muted = !!e.data.payload?.muted;
+    if (muted) continue;
     if (e.type === 3 && e.data && e.data.source === 2 && (e.data.type === 2 || e.data.type === 7)) {
       const ms = Math.max(0, (e.timestamp || t0) - t0);
       if (ms - lastClickMs >= 80 && ms < totalMs) {
@@ -373,8 +429,8 @@ function buildMixedAudioTrack(events, totalMs, outAudioPath) {
 
   for (const seg of segments) {
     const spec = trackFiles[seg.track];
-    if (!fs.existsSync(spec.file)) continue;
-    const durSec = Math.max(0.05, (seg.endMs - seg.startMs) / 1000);
+    if (!fs.existsSync(spec.file)) throw new Error('缺少音频：' + spec.file);
+    const durSec = Math.max(0.001, (seg.endMs - seg.startMs) / 1000);
     if (spec.loop) ffArgs.push('-stream_loop', '-1');
     ffArgs.push('-i', spec.file);
     const delayMs = Math.round(seg.startMs);
@@ -383,6 +439,17 @@ function buildMixedAudioTrack(events, totalMs, outAudioPath) {
       `[${inputIdx}:a]atrim=start=${seg.srcStartSec.toFixed(3)}:duration=${durSec.toFixed(3)},asetpts=PTS-STARTPTS,volume=${spec.vol},adelay=${delayMs}|${delayMs}${lbl}`
     );
     mixLabels.push(lbl);
+    inputIdx++;
+  }
+
+  for (const { key, startMs, endMs, muted } of clips) {
+    if (muted) continue;
+    const label = '[meteor' + inputIdx + ']';
+    ffArgs.push('-i', path.join(assetRoot, 'assets/gi/sfx/meteor-' + key + '.m4a'));
+    const duration = (endMs - startMs) / 1000;
+    filterParts.push('[' + inputIdx + ':a]atrim=duration=' + duration.toFixed(3)
+      + ',asetpts=PTS-STARTPTS,volume=0.38,adelay=' + Math.round(startMs) + ':all=1' + label);
+    mixLabels.push(label);
     inputIdx++;
   }
 
@@ -404,12 +471,32 @@ function buildMixedAudioTrack(events, totalMs, outAudioPath) {
   return new Promise((resolve, reject) => {
     const p = spawn('ffmpeg', ffArgs, { stdio: ['ignore', 'ignore', 'pipe'] });
     let err = '';
-    p.stderr.on('data', (d) => { err += d.toString(); });
+    p.once('error', reject);
+    p.stderr.on('data', (d) => { err = (err + d).slice(-4096); });
     p.once('close', (code) => {
       if (code === 0) resolve();
       else reject(new Error(`ffmpeg 混音失败 (code=${code}):\n${err.slice(-500)}`));
     });
   });
+}
+
+export function muxArgs(fps, tmpAudio, outMp4) {
+  return [
+    '-y',
+    '-f', 'image2pipe',
+    '-vcodec', 'mjpeg',
+    '-framerate', String(fps),
+    '-i', 'pipe:0',
+    '-i', tmpAudio,
+    '-c:v', 'libx264',
+    '-preset', 'veryfast',
+    '-crf', '20',
+    '-pix_fmt', 'yuv420p',
+    '-c:a', 'copy',
+    '-shortest',
+    '-movflags', '+faststart',
+    outMp4,
+  ];
 }
 
 async function main() {
@@ -432,6 +519,9 @@ async function main() {
   let playerName = 'player';
   let events = null;
 
+  if (sessionId && /\.json$/i.test(sessionId) && !fs.existsSync(sessionId)) {
+    throw new Error('找不到本地回放文件：' + sessionId);
+  }
   if (sessionId && fs.existsSync(sessionId)) {
     const raw = JSON.parse(fs.readFileSync(sessionId, 'utf-8'));
     events = Array.isArray(raw) ? raw : (raw.events || []);
@@ -453,30 +543,36 @@ async function main() {
   if (!events || events.length < 2) throw new Error('该会话事件不足，无法导出。');
   events.sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
 
-  const metaEv = events.find((e) => e.type === 4 && e.data && e.data.width && e.data.height);
-  let width = metaEv ? Math.round(metaEv.data.width) : 960;
-  let height = metaEv ? Math.round(metaEv.data.height) : 540;
-  if (width > 1280) {
-    height = Math.round((height * 1280) / width);
-    width = 1280;
+  if (!events.some(e => e.type === 2 && e.data?.node)) throw new Error('录制缺失 DOM 快照，无法导出画面。');
+  const totalMs = events.at(-1).timestamp - events[0].timestamp;
+  if (!Number.isFinite(totalMs) || totalMs <= 0) throw new Error('录制时间线无效。');
+  const { width, height } = outputSize(events);
+  const clips = meteorClips(events);
+  // rrweb stores absolute asset URLs. Use this checkout, including for offline exports.
+  const rebase = value => typeof value === 'string'
+    ? value.replace(/https?:\/\/[^/"'\s]+\/assets\//g, '/assets/') : value;
+  for (const e of events) {
+    if (e.type === 2 || (e.type === 3 && e.data?.source === 0)) {
+      e.data = JSON.parse(JSON.stringify(e.data, (_, value) => rebase(value)));
+    }
   }
-  width = Math.max(320, width - (width % 2));
-  height = Math.max(240, height - (height % 2));
-
+  sessionId = String(sessionId).replace(/[\\/:*?"<>|\s]+/g, '_');
   const safeName = String(playerName).replace(/[\\/:*?"<>|\s]+/g, '_');
   const outMp4 = args.out
     ? path.resolve(args.out)
     : path.join(os.homedir(), 'Downloads', `replay_${safeName}_${sessionId}.mp4`);
+  if (path.extname(outMp4).toLowerCase() !== '.mp4') throw new Error('输出文件必须使用 .mp4 扩展名。');
   fs.mkdirSync(path.dirname(outMp4), { recursive: true });
 
+  const chromeBin = findChromeBinary(args.chrome);
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'replay-export-'));
   const tmpAudio = path.join(tmpDir, 'mixed.m4a');
-
-  const chromeBin = findChromeBinary(args.chrome);
-  const { server, port } = await startLocalServer(events, width, height);
-  let chrome = null;
+  let chrome, server, ff;
 
   try {
+    const local = await startLocalServer(events, width, height, clips);
+    server = local.server;
+    const port = local.port;
     console.log(`正在启动无头 Chrome (${width}x${height} @ ${args.fps}fps)...`);
     chrome = await launchHeadlessChrome(chromeBin, width, height);
     const { cdp } = chrome;
@@ -490,58 +586,54 @@ async function main() {
     });
 
     await cdp.send('Page.navigate', { url: `${PROTO_HTTP}127.0.0.1:${port}/__stage.html` });
-    await new Promise((r) => setTimeout(r, 600));
-
-    const initRes = await cdp.send('Runtime.evaluate', {
-      expression: 'window.__initExport()',
-      awaitPromise: true,
-      returnByValue: true,
-    });
-    const totalMs = (initRes && initRes.result && initRes.result.value && initRes.result.value.totalMs)
-      || ((events[events.length - 1].timestamp || 0) - (events[0].timestamp || 0));
+    async function evaluate(expression) {
+      const response = await cdp.send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true, timeout: 30000 });
+      if (response.exceptionDetails) {
+        throw new Error(response.exceptionDetails.exception?.description || response.exceptionDetails.text);
+      }
+      return response.result.value;
+    }
+    const deadline = Date.now() + 10000;
+    while (!await evaluate("typeof window.__initExport === 'function'")) {
+      if (Date.now() > deadline) throw new Error('回放组件加载超时。');
+      await new Promise(resolve => setTimeout(resolve, 100));
+    }
+    await evaluate('window.__initExport()');
 
     console.log(`会话总时长 ${(totalMs / 1000).toFixed(1)}s，正在合成同步音轨...`);
-    await buildMixedAudioTrack(events, totalMs, tmpAudio);
+    await buildMixedAudioTrack(events, totalMs, tmpAudio, clips);
 
     const totalFrames = Math.max(1, Math.ceil((totalMs / 1000) * args.fps));
     const stepMs = 1000 / args.fps;
     console.log(`开始后台渲染 ${totalFrames} 帧并封装 MP4 -> ${outMp4}`);
 
-    const ff = spawn('ffmpeg', [
-      '-y',
-      '-f', 'image2pipe',
-      '-vcodec', 'mjpeg',
-      '-framerate', String(args.fps),
-      '-i', 'pipe:0',
-      '-i', tmpAudio,
-      '-c:v', 'libx264',
-      '-preset', 'veryfast',
-      '-crf', '20',
-      '-pix_fmt', 'yuv420p',
-      '-c:a', 'copy',
-      '-shortest',
-      '-movflags', '+faststart',
-      outMp4,
-    ], { stdio: ['pipe', 'ignore', 'pipe'] });
+    const stagedOutput = path.join(tmpDir, 'export.mp4');
+    ff = spawn('ffmpeg', muxArgs(args.fps, tmpAudio, stagedOutput), { stdio: ['pipe', 'ignore', 'pipe'] });
 
     let ffErr = '';
-    ff.stderr.on('data', (d) => { ffErr += d.toString(); });
+    ff.stderr.on('data', (d) => { ffErr = (ffErr + d).slice(-4096); });
     const ffDone = new Promise((resolve, reject) => {
+      ff.once('error', reject);
+      ff.stdin.on('error', reject);
       ff.once('close', (code) => {
         if (code === 0) resolve();
         else reject(new Error(`ffmpeg 封装失败 (code=${code}):\n${ffErr.slice(-500)}`));
       });
     });
 
+    let encoderError;
+    ffDone.catch(err => { encoderError = err; });
     const tStart = Date.now();
     for (let frame = 0; frame < totalFrames; frame++) {
       const ms = Math.min(totalMs, Math.round(frame * stepMs));
-      await cdp.send('Runtime.evaluate', { expression: `window.__seekFrame(${ms})` });
+      if (encoderError) throw encoderError;
+      await evaluate('window.__seekFrame(' + ms + ')');
       const shot = await cdp.send('Page.captureScreenshot', { format: 'jpeg', quality: 90 });
       const buf = Buffer.from(shot.data, 'base64');
-      if (!ff.stdin.write(buf)) {
-        await new Promise((r) => ff.stdin.once('drain', r));
-      }
+      if (encoderError) throw encoderError;
+      await new Promise((resolve, reject) => {
+        ff.stdin.write(buf, error => error ? reject(error) : resolve());
+      });
       if (frame % (args.fps * 5) === 0 || frame === totalFrames - 1) {
         const pct = (((frame + 1) / totalFrames) * 100).toFixed(1);
         const elapsed = ((Date.now() - tStart) / 1000).toFixed(1);
@@ -551,15 +643,18 @@ async function main() {
     process.stdout.write('\n');
     ff.stdin.end();
     await ffDone;
+    fs.copyFileSync(stagedOutput, outMp4);
     console.log(`导出完成：${outMp4}`);
   } finally {
+    if (ff && ff.exitCode === null) ff.kill();
     if (chrome) chrome.cleanup();
-    server.close();
+    server?.close();
+    server?.closeAllConnections();
     try { fs.rmSync(tmpDir, { recursive: true, force: true }); } catch (_) {}
   }
 }
 
-main().catch((err) => {
+if (process.argv[1] && path.resolve(process.argv[1]) === __filename) main().catch((err) => {
   console.error('导出失败:', err.message || err);
   process.exit(1);
 });

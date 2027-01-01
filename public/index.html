@@ -2209,6 +2209,85 @@
         letter-spacing: 0.06em;
       }
     }
+    /* Mobile WebViews can resize only the visual viewport when the keyboard opens. */
+    #nicknameModal {
+      top: var(--keyboard-top, 0px); bottom: auto; height: var(--keyboard-height, 100%);
+      padding: 8px max(14px, env(safe-area-inset-right)) 8px max(14px, env(safe-area-inset-left));
+    }
+    #nicknameModal .gi-dialog { max-height: 100%; overflow-y: auto; overscroll-behavior: contain; }
+    #nicknameInput { font-size: 16px; }
+    #nicknameModal.compact .gi-dialog-inner { padding: 6px; gap: 5px; }
+    #nicknameModal.compact .gi-dialog-head, #nicknameModal.compact .gi-dialog-body p { display: none; }
+    #nicknameModal.compact .gi-dialog-body, #nicknameModal.compact .gi-dialog-foot { padding: 0; border: none; }
+    #nicknameModal.compact .gi-btn-modal { height: 34px; }
+    .preload-overlay, .rotate-prompt { overflow-y: auto; }
+    .preload-overlay { flex-direction: column; }
+    .preload-card { margin-block: auto; flex-shrink: 0; }
+    .rotate-prompt { justify-content: flex-start; }
+    .rotate-prompt > * { flex-shrink: 0; }
+    .rotate-prompt__icon { margin-top: auto; }
+    .rotate-prompt::after { content: ""; margin-bottom: auto; }
+    .rotate-prompt__copy-btn { min-height: 42px; }
+    @media (orientation: portrait) and (max-width: 900px) {
+      .screen { min-height: 100%; min-height: 100dvh; padding: max(12px, env(safe-area-inset-top)) 10px max(14px, env(safe-area-inset-bottom)); }
+      .topbar, .brand, .top-right { gap: 5px; }
+      .topbar { flex-wrap: wrap; }
+      .brand-logo { width: 23px; height: 23px; }
+      .brand-title { font-size: 16px; }
+      .rec-pill { font-size: 11px; padding: 6px; }
+      .cur-capsule { padding: 4px 7px; font-size: 12px; min-height: 34px; }
+      #nicknameDisplay { max-width: 19vw; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+      .footer-bar { flex-direction: column; gap: 8px; }
+      .footer-left, .footer-right { width: 100%; justify-content: center; gap: 6px; }
+      .gi-pill { padding: 6px 10px; min-height: 36px; font-size: 13px; }
+      .gi-wish-btn { width: 47%; min-height: 38px; background-size: 100% 100%; }
+      .gi-wish-btn__top, .gi-wish-btn__bot { font-size: 12px; }
+      .gi-wish-btn__bot img { height: 14px; width: 14px; }
+      .uid-watermark { position: static; }
+      .banner-foot { padding: 0 12px 14px; flex-wrap: wrap; }
+      .plate__name { font-size: 18px; }
+      .banner-rule-strip { font-size: 12px; }
+      .ten-stage { height: 100%; padding: 0; }
+      .ten-wishlist, .ten-shadows {
+        display: grid; grid-template-columns: repeat(5, auto); grid-template-rows: repeat(2, 1fr);
+        height: min(65vh, 142vw); max-height: none; justify-content: center;
+        gap: 24px 4px; padding: 0 8px;
+      }
+      .ten-item-box, .ten-shadow { min-height: 0; min-width: 0; }
+      .ten-convert-lbl, .ten-card-stars { font-size: 9px; }
+      .ten-close-btn, .skip-btn { top: max(10px, env(safe-area-inset-top)); }
+      .ten-bottom-bar { bottom: max(10px, env(safe-area-inset-bottom)); }
+      .reveal-overlay.kfc-abstract .reveal-stage-center { padding: 0 0 32vh; }
+      .reveal-overlay.kfc-abstract .gi-reveal-info { top: auto; bottom: 6vh; left: 50%; transform: translateX(-50%); width: 88vw; }
+      .gi-book-head, .gi-book-body { padding: 10px; }
+      .gi-tabs, .gi-hist-toolbar { padding: 4px; overflow-x: auto; }
+      .gi-tab-btn { flex-shrink: 0; font-size: 12px; padding: 6px; }
+    }
+    @media (orientation: landscape) and (max-height: 560px) {
+      .banner-rule-strip { white-space: normal; }
+      .top-right, .footer-left { min-width: 0; overflow-x: auto; scrollbar-width: none; }
+      .top-right > *, .footer-left > * { flex: none; white-space: nowrap; }
+      .top-right { flex: 0 1 auto; }
+      .footer-right { flex: none; }
+      .gi-pill { min-height: 30px; }
+      .gi-wish-btn { min-height: 32px; background-size: 100% 100%; }
+      .ten-stage { padding-inline: max(6px, env(safe-area-inset-left)) max(6px, env(safe-area-inset-right)); }
+      .ten-bottom-bar { bottom: max(8px, env(safe-area-inset-bottom)); }
+      .ten-wishlist, .ten-shadows {
+        max-height: calc((100vw - 56px - env(safe-area-inset-left) - env(safe-area-inset-right)) * 0.41);
+      }
+    }
+    @supports not (height: 100dvh) {
+      .screen { min-height: 100%; }
+      .ten-stage { height: 100%; }
+      .reveal-splatter { width: min(100vw, 100vh); height: min(100vw, 100vh); }
+      @media (orientation: landscape) and (max-height: 560px) {
+        .screen { min-height: 0; height: 100%; }
+        .ten-wishlist, .ten-shadows { height: 64vh; }
+        .banner-title { font-size: 6vh; }
+        .banner-rule-head, .banner-rule-strip, .banner-rule-sub { font-size: 10px; }
+      }
+    }
   </style>
 </head>
 <body>
@@ -2235,7 +2314,7 @@
       <div class="brand">
         <img class="brand-logo" src="assets/gi/ui/brand.png" alt="祈愿" />
         <h1 class="brand-title font-serif-gi">祈愿</h1>
-        <button id="btnRecIndicator" type="button" class="rec-pill" title="点击结束录屏并自动下载回放文件">
+        <button id="btnRecIndicator" type="button" class="rec-pill" title="点击停止录制并提交回放">
           <span class="rec-dot"></span><span>回放录制中</span>
         </button>
       </div>
@@ -2675,6 +2754,7 @@
     <div id="rotateCornerTip" class="rotate-prompt__corner-tip">点右上角「···」↗</div>
     <div id="rotatePromptTitle" class="rotate-prompt__title">请将手机横屏体验祈愿</div>
     <div id="rotatePromptSub" class="rotate-prompt__sub">开启屏幕自动旋转后横向握持，即可进入完整原神祈愿界面</div>
+    <button id="btnPortrait" type="button" class="rotate-prompt__copy-btn">竖屏继续</button>
     <div id="rotateInAppBox" class="rotate-prompt__inapp">
       <div id="rotateInAppText">当前内置浏览器不支持横屏，请点击右上角 <strong>···</strong> 选择「<strong>用浏览器打开</strong>」，再横屏体验。</div>
       <button id="btnCopySiteLink" type="button" class="rotate-prompt__copy-btn">复制链接</button>
@@ -2820,7 +2900,7 @@
             playerName = savedName;
             hasSavedNickname = true;
           }
-          muted = false;
+          muted = localStorage.getItem('kfc_wish_muted') === '1';
         } catch (_) {
           playerId = 'p_' + Math.random().toString(36).slice(2, 10);
         }
@@ -3679,31 +3759,33 @@
       });
 
       const webAudioBuffers = new Map();
-      const webAudioLoading = new Set();
+      const webAudioLoading = new Map();
       let activeMeteorSrc = null;
 
       function ensureAudioCtx() {
         if (!audioCtx) {
           const AC = window.AudioContext || window.webkitAudioContext;
-          if (AC) audioCtx = new AC();
+          try { if (AC) audioCtx = new AC(); } catch (_) { return null; }
         }
-        if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+        if (audioCtx && audioCtx.state === 'suspended') {
+          try { Promise.resolve(audioCtx.resume()).catch(() => {}); } catch (_) { return null; }
+        }
         return audioCtx;
       }
 
       function preloadWebAudioBuffer(url) {
-        if (!url || webAudioBuffers.has(url) || webAudioLoading.has(url)) return;
+        if (!url || webAudioBuffers.has(url)) return Promise.resolve();
+        if (webAudioLoading.has(url)) return webAudioLoading.get(url);
         const ctx = ensureAudioCtx();
-        if (!ctx || typeof ctx.decodeAudioData !== 'function') return;
-        webAudioLoading.add(url);
-        fetch(url)
-          .then((r) => (r.ok ? r.arrayBuffer() : null))
-          .then((ab) => (ab ? ctx.decodeAudioData(ab.slice(0)) : null))
-          .then((buf) => {
-            if (buf) webAudioBuffers.set(url, buf);
-          })
+        if (!ctx || typeof ctx.decodeAudioData !== 'function') return Promise.resolve();
+        const pending = fetch(url)
+          .then(r => r.ok ? r.arrayBuffer() : null)
+          .then(bytes => bytes ? ctx.decodeAudioData(bytes) : null)
+          .then(buf => { if (buf) webAudioBuffers.set(url, buf); })
           .catch(() => {})
-          .finally(() => { webAudioLoading.delete(url); });
+          .finally(() => webAudioLoading.delete(url));
+        webAudioLoading.set(url, pending);
+        return pending;
       }
 
       function preloadMeteorAudios() {
@@ -3969,10 +4051,12 @@
       };
 
       function fetchMeteorWebpBlob(url) {
-        if (meteorWebpBlobCache.has(url)) return Promise.resolve(meteorWebpBlobCache.get(url));
-        return fetch(url)
+        if (meteorWebpBlobCache.has(url)) return meteorWebpBlobCache.get(url);
+        const pending = fetch(url)
           .then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.blob(); })
-          .then((b) => { meteorWebpBlobCache.set(url, b); return b; });
+          .catch(error => { meteorWebpBlobCache.delete(url); throw error; });
+        meteorWebpBlobCache.set(url, pending);
+        return pending;
       }
 
       function stopWebpMeteor() {
@@ -4005,8 +4089,20 @@
         const durMs = METEOR_WEBP_DURATION[key] || 6050;
         meteorImg.classList.remove('hidden');
 
+        // Never hold the user on a blank overlay if the network or WebP decoder stalls.
+        const fallback = () => {
+          if (myToken !== meteorWebpPlayToken) return;
+          stopWebpMeteor();
+          playCanvasMeteor(highestRarity, isTenPull, meteorAudioUrl);
+        };
+        meteorWebpTimer = setTimeout(fallback, 3500);
         const startSyncAudioAndTimer = () => {
           if (myToken !== meteorWebpPlayToken) return;
+          clearTimeout(meteorWebpTimer);
+          videoOverlay.dataset.meteorReady = '1';
+          meteorWebpTimer = setTimeout(() => {
+            if (myToken === meteorWebpPlayToken) finishWishVideo();
+          }, durMs);
           if (!muted) {
             if (webAudioBuffers.get(meteorAudioUrl)) {
               const node = playWebAudioBuffer(meteorAudioUrl, 0.38);
@@ -4020,44 +4116,22 @@
               }).catch(() => {});
             }
           }
-          meteorWebpTimer = setTimeout(() => {
-            if (myToken !== meteorWebpPlayToken) return;
-            finishWishVideo();
-          }, durMs);
         };
 
         fetchMeteorWebpBlob(webpUrl)
-          .then((blob) => {
+          .then(blob => {
             if (myToken !== meteorWebpPlayToken) return;
-            // 每次生成全新 ObjectURL，保证浏览器从第 0 帧重新播放动画 WebP
-            const objUrl = URL.createObjectURL(blob);
-            activeMeteorImgUrl = objUrl;
+            activeMeteorImgUrl = URL.createObjectURL(blob);
             meteorImg.onload = () => {
               meteorImg.onload = null;
+              meteorImg.onerror = null;
               startSyncAudioAndTimer();
             };
-            meteorImg.onerror = () => {
-              if (myToken !== meteorWebpPlayToken) return;
-              stopWebpMeteor();
-              playCanvasMeteor(highestRarity, isTenPull, meteorAudioUrl);
-            };
+            meteorImg.onerror = fallback;
             meteorImg.dataset.replaySrc = webpUrl;
-            meteorImg.src = objUrl;
+            meteorImg.src = activeMeteorImgUrl;
           })
-          .catch(() => {
-            if (myToken !== meteorWebpPlayToken) return;
-            meteorImg.onload = () => {
-              meteorImg.onload = null;
-              startSyncAudioAndTimer();
-            };
-            meteorImg.onerror = () => {
-              if (myToken !== meteorWebpPlayToken) return;
-              stopWebpMeteor();
-              playCanvasMeteor(highestRarity, isTenPull, meteorAudioUrl);
-            };
-            meteorImg.dataset.replaySrc = webpUrl;
-            meteorImg.src = `${webpUrl}&t=${Date.now()}`;
-          });
+          .catch(fallback);
       }
 
       function stopCanvasMeteor() {
@@ -4072,6 +4146,7 @@
         stopCanvasMeteor();
         if (!meteorCanvas) { finishWishVideo(); return; }
         if (wishVideo) wishVideo.classList.add('hidden');
+        videoOverlay.dataset.meteorReady = '1';
         meteorCanvas.classList.remove('hidden');
 
         // 同步播放分离后的流星音效（Web Audio，不抢占背景音乐焦点）
@@ -4090,8 +4165,8 @@
         }
 
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        const W = Math.max(320, window.innerWidth);
-        const H = Math.max(320, window.innerHeight);
+        const W = Math.max(1, window.innerWidth);
+        const H = Math.max(1, window.innerHeight);
         meteorCanvas.width = Math.round(W * dpr);
         meteorCanvas.height = Math.round(H * dpr);
         const ctx = meteorCanvas.getContext('2d');
@@ -4304,6 +4379,9 @@
         syncBgmState(true);
         triggerFlash();
         stopMeteorSfx();
+        videoOverlay.dataset.meteorReady = isOemVideoHijackBrowser ? '0' : '1';
+        videoOverlay.dataset.meteorKey = key;
+        videoOverlay.dataset.meteorMuted = muted ? '1' : '0';
         videoOverlay.classList.remove('hidden');
 
         // 安卓/鸿蒙及华米OV浏览器走原版流星动画 WebP（<img> 渲染，零 <video>）+ Web Audio 原版音效，画面 100% 还原且彻底杜绝系统播放器劫持
@@ -4967,9 +5045,13 @@ function renderNierQuestionStep() {
 
       async function fetchAndCacheAsset(url, kind) {
         if (!url) return;
+        if (kind === 'meteor') {
+          await fetchMeteorWebpBlob(url).catch(() => {});
+          return;
+        }
         try {
           const cache = await getAssetCache();
-          let res = cache ? await cache.match(url, { ignoreSearch: true }) : null;
+          let res = cache ? await cache.match(url) : null;
           if (!res) {
             res = await fetch(url, { cache: 'force-cache' });
             if (res && res.ok && cache) {
@@ -5222,7 +5304,7 @@ function renderNierQuestionStep() {
         },
         {
           label: '正在加载十连流星动画…',
-          kind: isOemVideoHijackBrowser ? 'image' : 'video',
+          kind: isOemVideoHijackBrowser ? 'meteor' : 'video',
           urls: isOemVideoHijackBrowser
             ? ['assets/gi/videos/4star.webp?v=720p', 'assets/gi/videos/5star.webp?v=720p']
             : ['assets/gi/videos/4star.mp4', 'assets/gi/videos/5star.mp4'],
@@ -5260,9 +5342,13 @@ function renderNierQuestionStep() {
         const skipBtn = document.getElementById('btnSkipPreload');
 
         let overlayDismissed = false;
+        const skipTimer = setTimeout(() => {
+          if (!overlayDismissed && skipBtn) skipBtn.classList.add('is-visible');
+        }, 4000);
         const dismissOverlay = () => {
           if (overlayDismissed || !overlay) return;
           overlayDismissed = true;
+          clearTimeout(skipTimer);
           overlay.classList.add('is-done');
           setTimeout(() => overlay.classList.add('hidden'), 440);
         };
@@ -5273,7 +5359,7 @@ function renderNierQuestionStep() {
 
         if (skipBtn) {
           skipBtn.addEventListener('click', () => {
-            if (currentPct < 50) return;
+            if (!skipBtn.classList.contains('is-visible')) return;
             dismissOverlay();
           });
         }
@@ -5317,7 +5403,7 @@ function renderNierQuestionStep() {
           const vWorkers = Array.from({ length: 3 }, async () => {
             while (vCursor < BACKGROUND_VIDEO_URLS.length) {
               const url = BACKGROUND_VIDEO_URLS[vCursor++];
-              await fetchAndCacheAsset(url, 'video');
+              await fetchAndCacheAsset(url, isOemVideoHijackBrowser ? 'meteor' : 'video');
             }
           });
           await Promise.all(vWorkers);
@@ -5357,10 +5443,20 @@ function renderNierQuestionStep() {
         document.querySelectorAll('#revealOverlay .anim').forEach((el) => el.classList.remove('anim'));
       }
 
+      let wishPending = false;
       async function doWish(count) {
+        if (wishPending || isPulling || skipPending || videoDoneCb) return;
+        wishPending = true;
+        try {
+          await requestWish(count);
+        } finally {
+          wishPending = false;
+        }
+      }
+
+      async function requestWish(count) {
         addReplayMarker('点击祈愿', count === 10 ? '十连祈愿' : '单抽祈愿');
         playUiSfx('roll');
-        if (isPulling) return;
         if (fates < count) {
           await syncState(true);
         }
@@ -5415,8 +5511,14 @@ function renderNierQuestionStep() {
           activeBatchPreload = preloadUrls(collectBatchImageUrls(currentBatch), 6, 4500);
 
           const highestRarity = Math.max(...currentBatch.map((r) => r.rarity));
-          playWishVideo(highestRarity, count === 10, () => {
-            activeBatchPreload.then(() => showSingleReveal(0));
+          playWishVideo(highestRarity, count === 10, async () => {
+            wishPending = true;
+            try {
+              await activeBatchPreload;
+              showSingleReveal(0);
+            } finally {
+              wishPending = false;
+            }
           });
         } catch (_) {
           showToast('网络开小差了，请重试');
@@ -6698,6 +6800,7 @@ function renderNierQuestionStep() {
       async function saveNickname() {
         const input = document.getElementById('nicknameInput');
         const btn = document.getElementById('btnSaveNickname');
+        if (btn.disabled) return;
         const val = input.value.trim();
         if (!val) {
           showToast('请先输入你的名称哦~');
@@ -6740,7 +6843,7 @@ function renderNierQuestionStep() {
       });
       document.getElementById('btnSaveNickname').addEventListener('click', saveNickname);
       document.getElementById('nicknameInput').addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') {
+        if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) {
           e.preventDefault();
           saveNickname();
         }
@@ -6840,6 +6943,26 @@ function renderNierQuestionStep() {
         }
       });
 
+      document.getElementById('btnPortrait').addEventListener('click', () => {
+        document.getElementById('rotatePrompt').classList.add('hidden');
+      });
+      const nicknameModal = document.getElementById('nicknameModal');
+      function fitNicknameDialog() {
+        const viewport = window.visualViewport;
+        const editing = document.activeElement === document.getElementById('nicknameInput');
+        const height = editing && viewport ? viewport.height : innerHeight;
+        nicknameModal.style.setProperty('--keyboard-height', height + 'px');
+        nicknameModal.style.setProperty('--keyboard-top', (editing && viewport ? viewport.offsetTop : 0) + 'px');
+        nicknameModal.classList.toggle('compact', editing && height < 240);
+      }
+      nicknameModal.addEventListener('focusin', fitNicknameDialog);
+      nicknameModal.addEventListener('focusout', () => requestAnimationFrame(fitNicknameDialog));
+      window.addEventListener('resize', fitNicknameDialog);
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener('resize', fitNicknameDialog);
+        window.visualViewport.addEventListener('scroll', fitNicknameDialog);
+      }
+      fitNicknameDialog();
       window.addEventListener('resize', resizeBg);
       window.addEventListener('orientationchange', () => setTimeout(resizeBg, 180));
       initIdentity();
@@ -6861,8 +6984,8 @@ function renderNierQuestionStep() {
         const text = document.getElementById('rotateInAppText');
         const copyBtn = document.getElementById('btnCopySiteLink');
 
-        if (title) title.textContent = `请用系统浏览器打开`;
-        if (sub) sub.textContent = `${appName} 内置浏览器会锁死竖屏，无法横向展开祈愿界面`;
+        if (title) title.textContent = `推荐横屏体验`;
+        if (sub) sub.textContent = `${appName} 内可直接竖屏继续。如需横屏，可用系统浏览器打开`;
         if (text) text.innerHTML = `点击右上角 <strong>···</strong> → 选择「<strong>用浏览器打开</strong>」（Safari / 系统浏览器），再将手机横屏即可游玩。`;
         if (box) box.classList.add('is-visible');
         if (tip) tip.classList.add('is-visible');
@@ -6899,7 +7022,7 @@ function renderNierQuestionStep() {
         }
       })();
 
-      // ===== Automatic Session Replay Recorder (rrweb + local auto-download + cloud archive) =====
+      // ===== Session replay recorder (rrweb + cloud archive) =====
       const replayState = {
         sessionId: 's_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8),
         enabled: params.get('rec') !== '0',
@@ -6917,20 +7040,22 @@ function renderNierQuestionStep() {
           replayState.enabled = false;
           stopSessionReplay(true);
           if (typeof showToast === 'function') {
-            showToast('录屏已结束，回放已保存到云端');
+            showToast('已停止录制，正在提交回放');
           }
         });
       }
 
       let lastReplayBgmTrack = 'none';
+      let lastReplayMuted;
       function emitReplayBgmState(track, audioEl, force) {
         const nextTrack = track || 'none';
-        if (!force && nextTrack === lastReplayBgmTrack) return;
+        if (!force && nextTrack === lastReplayBgmTrack && muted === lastReplayMuted) return;
         lastReplayBgmTrack = nextTrack;
+        lastReplayMuted = muted;
         if (!replayState.recording || !window.rrweb || !window.rrweb.record || typeof window.rrweb.record.addCustomEvent !== 'function') return;
         try {
           const t = audioEl && Number.isFinite(audioEl.currentTime) ? Number(audioEl.currentTime.toFixed(2)) : 0;
-          window.rrweb.record.addCustomEvent('bgm_state', { track: nextTrack, t });
+          window.rrweb.record.addCustomEvent('bgm_state', { track: nextTrack, t, muted });
         } catch (_) {}
       }
 
@@ -6954,14 +7079,11 @@ function renderNierQuestionStep() {
         });
         // Browsers enforce a strict 64 KB limit on sendBeacon and fetch({ keepalive: true }).
         // Never set keepalive: true on normal fetches, or FullSnapshot chunks (>64 KB) will be silently dropped!
-        if (useBeacon) {
-          if (payload.length <= 58000 && navigator.sendBeacon) {
-            try {
-              navigator.sendBeacon('/api/replay', new Blob([payload], { type: 'application/json' }));
-              return;
-            } catch (_) {}
-          }
-          if (payload.length > 58000) return;
+        if (useBeacon && navigator.sendBeacon) {
+          const blob = new Blob([payload], { type: 'application/json' });
+          try {
+            if (blob.size <= 58000 && navigator.sendBeacon('/api/replay', blob)) return;
+          } catch (_) {}
         }
         fetch('/api/replay', {
           method: 'POST',
@@ -6976,14 +7098,16 @@ function renderNierQuestionStep() {
         replayState.bufferBytes = 0;
 
         const maxSliceBytes = useBeacon ? 48000 : 240000;
-        const hardEventLimit = useBeacon ? 52000 : 820000;
         let slice = [];
         let sliceBytes = 0;
 
         for (const ev of allEvents) {
           let evSize = 0;
-          try { evSize = JSON.stringify(ev).length; } catch (_) { continue; }
-          if (evSize > hardEventLimit) continue;
+          try {
+            const json = JSON.stringify(ev);
+            if (json.length > 820000) continue;
+            evSize = useBeacon ? new Blob([json]).size : json.length;
+          } catch (_) { continue; }
           if (slice.length > 0 && sliceBytes + evSize > maxSliceBytes) {
             postReplaySlice(slice, useBeacon);
             slice = [];
@@ -7074,6 +7198,7 @@ function renderNierQuestionStep() {
           if (typeof isPulling !== 'undefined' && isPulling) return;
           scheduleIdleFlush();
         }, 14000);
+        emitReplayBgmState(!muted && !bgmAudioEl.paused ? activeBgmTrack : 'none', bgmAudioEl, true);
         addReplayMarker('进入页面', navigator.userAgent.includes('Mobile') ? '手机端' : '桌面端');
       }
 
@@ -7137,15 +7262,9 @@ function renderNierQuestionStep() {
             .catch(() => {});
         });
       }, 1500);
-      if (isOemVideoHijackBrowser) {
-        ['5star', '4star', '5star-single', '4star-single', '3star-single'].forEach((k) => {
-          fetchMeteorWebpBlob(`assets/gi/videos/${k}.webp?v=720p`).catch(() => {});
-        });
-      }
-
       if (!hasSavedNickname) {
         document.getElementById('nicknameModal').classList.remove('hidden');
-        setTimeout(() => document.getElementById('nicknameInput').focus(), 80);
+        if (!isMobileDevice) setTimeout(() => document.getElementById('nicknameInput').focus(), 80);
       }
     
       // Default sound ON: try starting normal BGM immediately if browser permits autoplay (or WeChat ready);
