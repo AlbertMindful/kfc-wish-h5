@@ -2927,26 +2927,45 @@
       let audioCtx = null;
       let bgmStarted = false;
 
+      const giSfxUrls = {
+        r5: 'assets/gi/sfx/reveal-5star.m4a',
+        r4: 'assets/gi/sfx/reveal-4star.m4a',
+        r3: 'assets/gi/sfx/reveal-3star.m4a',
+        list: 'assets/gi/sfx/result-list.m4a'
+      };
       const giSfx = {
-        r5: new Audio('assets/gi/sfx/reveal-5star.m4a'),
-        r4: new Audio('assets/gi/sfx/reveal-4star.m4a'),
-        r3: new Audio('assets/gi/sfx/reveal-3star.m4a'),
-        list: new Audio('assets/gi/sfx/result-list.m4a')
+        r5: new Audio(giSfxUrls.r5),
+        r4: new Audio(giSfxUrls.r4),
+        r3: new Audio(giSfxUrls.r3),
+        list: new Audio(giSfxUrls.list)
       };
       Object.values(giSfx).forEach((a) => { a.preload = 'auto'; a.volume = 0.36; });
+      const uiSfxUrls = {
+        click: 'assets/gi/sfx/ui-click.m4a',
+        click2: 'assets/gi/sfx/ui-click2.mp3',
+        close: 'assets/gi/sfx/ui-close.m4a',
+        modal: 'assets/gi/sfx/ui-modal.m4a',
+        obtain: 'assets/gi/sfx/ui-obtain.m4a',
+        roll: 'assets/gi/sfx/ui-roll.m4a',
+        bookflip: 'assets/gi/sfx/ui-bookflip.mp3',
+        history: 'assets/gi/sfx/ui-history.m4a'
+      };
       const uiSfx = {
-        click: new Audio('assets/gi/sfx/ui-click.m4a'),
-        click2: new Audio('assets/gi/sfx/ui-click2.mp3'),
-        close: new Audio('assets/gi/sfx/ui-close.m4a'),
-        modal: new Audio('assets/gi/sfx/ui-modal.m4a'),
-        obtain: new Audio('assets/gi/sfx/ui-obtain.m4a'),
-        roll: new Audio('assets/gi/sfx/ui-roll.m4a'),
-        bookflip: new Audio('assets/gi/sfx/ui-bookflip.mp3'),
-        history: new Audio('assets/gi/sfx/ui-history.m4a')
+        click: new Audio(uiSfxUrls.click),
+        click2: new Audio(uiSfxUrls.click2),
+        close: new Audio(uiSfxUrls.close),
+        modal: new Audio(uiSfxUrls.modal),
+        obtain: new Audio(uiSfxUrls.obtain),
+        roll: new Audio(uiSfxUrls.roll),
+        bookflip: new Audio(uiSfxUrls.bookflip),
+        history: new Audio(uiSfxUrls.history)
       };
       Object.values(uiSfx).forEach((a) => { a.preload = 'auto'; a.volume = 0.32; });
       function playUiSfx(name) {
         if (muted) return;
+        const url = uiSfxUrls[name];
+        // 优先走 Web Audio 内存解码播放（安卓端 <15ms 零延迟，避免 HTML5 Audio seek 卡顿与延迟）
+        if (url && typeof playWebAudioBuffer === 'function' && playWebAudioBuffer(url, 0.34)) return;
         const a = uiSfx[name];
         if (!a) return;
         try {
@@ -3603,6 +3622,8 @@
       function preloadMeteorAudios() {
         [
           'assets/button.mp3',
+          ...Object.values(uiSfxUrls),
+          ...Object.values(giSfxUrls),
           'assets/gi/sfx/meteor-5star.m4a',
           'assets/gi/sfx/meteor-5star-single.m4a',
           'assets/gi/sfx/meteor-4star.m4a',
@@ -3716,7 +3737,13 @@
         } catch (_) {}
       }
 
+      let activeRevealSfxNode = null;
       function stopAllRevealSfx() {
+        if (activeRevealSfxNode) {
+          try { activeRevealSfxNode.stop(); } catch (_) {}
+          try { activeRevealSfxNode.disconnect(); } catch (_) {}
+          activeRevealSfxNode = null;
+        }
         Object.values(giSfx).forEach((a) => { try { a.pause(); a.currentTime = 0; } catch (_) {} });
       }
 
@@ -3724,6 +3751,11 @@
         if (muted) return;
         stopAllRevealSfx();
         const key = rarity === 5 ? 'r5' : rarity === 4 ? 'r4' : 'r3';
+        const url = giSfxUrls[key];
+        if (url) {
+          const node = playWebAudioBuffer(url, 0.38);
+          if (node) { activeRevealSfxNode = node; return; }
+        }
         const sfx = giSfx[key];
         if (sfx) {
           try {
@@ -3739,6 +3771,8 @@
       function playResultListSfx(highestRarity) {
         if (muted) return;
         stopAllRevealSfx();
+        const node = playWebAudioBuffer(giSfxUrls.list, 0.38);
+        if (node) { activeRevealSfxNode = node; return; }
         const sfx = giSfx.list;
         if (sfx) {
           try {
