@@ -1128,10 +1128,16 @@
 
     /* 2027 初日大吉签 — Grand Ceremonial Fireworks & Golden Radiance Reveal */
     .reveal-overlay.kfc-abstract {
-      background: radial-gradient(circle at 50% 44%, #6a1d0c 0%, #310a08 46%, #12060c 100%) !important;
+      background: radial-gradient(circle at 60% 48%, #6a1d0c 0%, #310a08 46%, #12060c 100%) !important;
+    }
+    .reveal-overlay.kfc-abstract .gi-ripple-burst,
+    .reveal-overlay.kfc-abstract .gi-reveal-halo {
+      display: none !important;
     }
     .kfc-sunburst {
-      position: fixed; inset: -50vmax; z-index: 1; pointer-events: none; opacity: 0;
+      position: fixed; width: 220vmax; height: 220vmax;
+      left: calc(60% - 110vmax); top: calc(50% - 110vmax);
+      z-index: 1; pointer-events: none; opacity: 0;
       background:
         radial-gradient(circle at center, rgba(255, 224, 128, 0.36) 0%, transparent 42%),
         repeating-conic-gradient(
@@ -1151,7 +1157,9 @@
     }
     .kfc-danmaku-layer { display: none !important; }
     .reveal-overlay.kfc-abstract .reveal-stage-center {
-      padding-left: clamp(140px, 18vw, 260px);
+      justify-content: center;
+      padding-left: 20vw;
+      padding-right: 0;
     }
     .reveal-overlay.kfc-abstract .gi-reveal-info { z-index: 15; }
     .reveal-overlay.kfc-abstract .gold-cert {
@@ -1601,6 +1609,7 @@
         gap: 5px;
       }
       .topbar { flex: 0 0 auto; gap: 8px; }
+      #nicknameDisplay { max-width: 22vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: inline-block; }
       .brand { gap: 7px; }
       .brand-logo { width: 22px; height: 22px; }
       .brand-title { font-size: 16px; }
@@ -1664,7 +1673,7 @@
       .gi-weapon-img.polearm { top: 56%; left: 48%; height: 92%; }
       .gi-reveal-info {
         top: 56%; bottom: auto; left: max(22px, env(safe-area-inset-left));
-        transform: translateY(-50%); gap: 8px;
+        transform: translateY(-50%); gap: 8px; max-width: 54vw;
       }
       .gi-reveal-badge { width: 48px; height: 48px; }
       .gi-reveal-badge.weapon-ico { width: 36px; height: 36px; }
@@ -1683,26 +1692,32 @@
       .gold-cert { max-width: 290px; padding: 8px 11px; gap: 5px; margin-top: 6px; }
       .gold-cert-row { font-size: 11px; }
       .gi-reveal-logo { height: 24px; left: max(14px, env(safe-area-inset-left)); bottom: 10px; }
+      .reveal-overlay.kfc-abstract {
+        background: radial-gradient(circle at 64% 50%, #6a1d0c 0%, #310a08 46%, #12060c 100%) !important;
+      }
+      .reveal-overlay.kfc-abstract .kfc-sunburst {
+        left: calc(64% - 110vmax); top: calc(50% - 110vmax);
+      }
       .reveal-overlay.kfc-abstract .reveal-stage-center {
-        justify-content: flex-end; align-items: center;
-        padding-left: 0; padding-right: max(5vw, env(safe-area-inset-right));
+        justify-content: center; align-items: center;
+        padding-left: 28vw; padding-right: max(14px, env(safe-area-inset-right));
       }
       .reveal-overlay.kfc-abstract .gold-prize-art {
-        width: clamp(148px, min(40vw, 74dvh), 260px); height: clamp(148px, min(40vw, 74dvh), 260px);
+        width: clamp(168px, min(38vw, 72dvh), 275px); height: clamp(168px, min(38vw, 72dvh), 275px);
       }
       .reveal-overlay.kfc-abstract .kfc-stamp {
-        top: 4%; right: 4%; padding: 3px 9px; font-size: clamp(10px, 3.6dvh, 13px); border-width: 1.5px;
+        top: 5%; right: 4%; padding: 3px 9px; font-size: clamp(10px, 3.4dvh, 13px); border-width: 1.5px;
       }
       .reveal-overlay.kfc-abstract .gi-reveal-info {
-        top: 50%; bottom: auto; left: max(18px, env(safe-area-inset-left));
-        transform: translateY(-50%); max-width: min(52vw, 350px); gap: 4px;
+        top: 50%; bottom: auto; left: max(22px, env(safe-area-inset-left));
+        transform: translateY(-50%); max-width: min(44vw, 310px); gap: 4px;
         z-index: 15;
       }
       .reveal-overlay.kfc-abstract .gi-reveal-name { font-size: clamp(16px, 7.2dvh, 24px); line-height: 1.15; }
       .reveal-overlay.kfc-abstract .gi-reveal-stars { margin-top: 1px; }
       .reveal-overlay.kfc-abstract .gi-reveal-star { font-size: clamp(11px, 4.4dvh, 15px); }
       .reveal-overlay.kfc-abstract .gold-cert {
-        margin-top: 4px; max-width: min(50vw, 320px);
+        margin-top: 4px; max-width: min(43vw, 300px);
         padding: 6px 10px; gap: 4px; border-radius: 10px;
         background: rgba(24, 16, 10, 0.94);
       }
@@ -1722,7 +1737,7 @@
       /* 10-Pull Showcase in Mobile Landscape */
       .ten-stage { height: 100dvh; padding: 8px 6px; overflow: hidden; }
       .ten-wishlist, .ten-shadows {
-        height: min(68dvh, 286px); max-height: 70dvh;
+        height: min(68dvh, 286px, calc((100vw - 44px) * 0.41)); max-height: 70dvh;
         justify-content: center; gap: 2px; padding: 0 10px;
       }
       .ten-close-btn { top: 10px; right: max(14px, env(safe-area-inset-right)); width: 2rem; height: 2rem; border-width: 2.5px; }
@@ -1779,7 +1794,11 @@
       .gi-dialog-foot { padding-top: 8px; gap: 12px; }
       .gi-btn-modal { min-width: 126px; height: 32px; font-size: 12.5px; padding: 0 18px 0 32px; }
       .gi-btn-modal__ico { width: 22px; height: 22px; font-size: 11px; }
-      .nier-overlay { padding: 12px max(24px, env(safe-area-inset-left)); }
+      .gi-hist-toolbar { padding: 5px 10px; gap: 6px; }
+      .gi-hist-badge, .gi-hist-filter { padding: 3px 8px; font-size: 11.5px; }
+      .gi-hist-stats { padding: 5px 8px; gap: 10px; font-size: 11px; }
+      .gi-hist-table th, .gi-hist-table td { padding: 5px 5px; font-size: 11px; }
+      .nier-overlay { padding: 12px max(24px, env(safe-area-inset-left)); align-items: safe center; -webkit-overflow-scrolling: touch; }
       .nier-box { gap: 10px; }
       .nier-header { padding-bottom: 6px; font-size: 11px; }
       .nier-log { min-height: 48px; gap: 6px; font-size: 14px; line-height: 1.55; }
@@ -1813,7 +1832,7 @@
       .gi-wish-btn { width: clamp(120px, 19vw, 152px); }
       .gi-wish-btn__top { font-size: 11px; }
       .gi-wish-btn__bot { font-size: 9.5px; }
-      .ten-wishlist, .ten-shadows { height: min(64dvh, 220px); }
+      .ten-wishlist, .ten-shadows { height: min(64dvh, 220px, calc((100vw - 36px) * 0.41)); }
     }
 
     /* Extreme Ultra-Short Landscape (mobile browsers with both top + bottom toolbars, <= 270px) */
@@ -1868,7 +1887,7 @@
       .gi-starfate { transform: translateY(-50%) scale(0.84); transform-origin: right center; }
       .gi-quote-intro-text { font-size: clamp(12.5px, 5dvh, 16px); line-height: 1.5; }
       .gi-quote-intro-hint { bottom: 3dvh; font-size: 10px; }
-      .reveal-overlay.kfc-abstract .gold-prize-art { width: clamp(110px, min(36vw, 74dvh), 165px); height: clamp(110px, min(36vw, 74dvh), 165px); }
+      .reveal-overlay.kfc-abstract .gold-prize-art { width: clamp(115px, min(34vw, 74dvh), 175px); height: clamp(115px, min(34vw, 74dvh), 175px); }
       .reveal-overlay.kfc-abstract .kfc-stamp { font-size: 9.5px; padding: 2px 6px; }
       .reveal-overlay.kfc-abstract .gold-cert { padding: 4px 8px; gap: 2px; }
       .ny-details-body { gap: 5px; padding: 6px 12px 8px; }
@@ -1878,7 +1897,7 @@
 
       /* 10-Pull & Obtained Popup in <= 270px */
       .ten-stage { padding: 4px; }
-      .ten-wishlist, .ten-shadows { height: min(68dvh, 170px); }
+      .ten-wishlist, .ten-shadows { height: min(68dvh, 170px, calc((100vw - 32px) * 0.41)); }
       .ten-close-btn { top: 6px; width: 1.65rem; height: 1.65rem; }
       .ten-bottom-bar { bottom: 5px; }
       .gi-obtained-box { transform: scale(0.68); }
@@ -1937,8 +1956,13 @@
       .gi-wish-btn { width: clamp(106px, 18.5vw, 138px); }
       .gi-wish-btn__top { font-size: 10.5px; }
       .gi-wish-btn__bot { font-size: 9.5px; }
-      .reveal-overlay.kfc-abstract .gi-reveal-info { max-width: 54vw; }
-      .reveal-overlay.kfc-abstract .gold-prize-art { width: clamp(128px, min(38vw, 68dvh), 200px); height: clamp(128px, min(38vw, 68dvh), 200px); }
+      .banner-rule-strip { white-space: normal; line-height: 1.3; }
+      .reveal-overlay.kfc-abstract { background: radial-gradient(circle at 67% 50%, #6a1d0c 0%, #310a08 46%, #12060c 100%) !important; }
+      .reveal-overlay.kfc-abstract .kfc-sunburst { left: calc(67% - 110vmax); top: calc(50% - 110vmax); }
+      .reveal-overlay.kfc-abstract .reveal-stage-center { padding-left: 34vw; padding-right: max(10px, env(safe-area-inset-right)); }
+      .reveal-overlay.kfc-abstract .gi-reveal-info { left: max(14px, env(safe-area-inset-left)); max-width: min(48vw, 270px); }
+      .reveal-overlay.kfc-abstract .gold-cert { max-width: min(47vw, 260px); }
+      .reveal-overlay.kfc-abstract .gold-prize-art { width: clamp(142px, min(36vw, 68dvh), 215px); height: clamp(142px, min(36vw, 68dvh), 215px); }
     }
 
     /* ===== Full-Screen Startup Asset Preload Overlay ===== */
@@ -2808,7 +2832,9 @@
       const nierBgmAudioEl = document.getElementById('nierBgmAudio');
       const nyWinAudioEl = document.getElementById('nyWinAudio');
       let nyWinBgmActive = false;
+      let nyWinFadingOut = false;
       let nyWinUnlocked = false;
+      function isNyWinBlocking() { return nyWinBgmActive || nyWinFadingOut; }
       let nierBgmActive = false;
       let nierBgmUnlocked = false;
       let nierPlayedOnce = false;
@@ -2904,23 +2930,23 @@
       }
 
       function unlockNierBgm() {
-        if (nierBgmUnlocked || !nierBgmAudioEl || nierBgmActive) return;
+        if (nierBgmUnlocked || !nierBgmAudioEl || nierBgmActive || isNyWinBlocking()) return;
         try {
           if (nierBgmAudioEl.readyState === 0) nierBgmAudioEl.load();
           nierBgmAudioEl.muted = true;
           const p = nierBgmAudioEl.play();
           if (p && typeof p.then === 'function') {
             p.then(() => {
-              if (!nierBgmActive) {
+              if (!nierBgmActive || isNyWinBlocking()) {
                 try { nierBgmAudioEl.pause(); nierBgmAudioEl.currentTime = 0; } catch (_) {}
               }
               nierBgmAudioEl.muted = false;
               nierBgmUnlocked = true;
             }).catch(() => {
-              if (!nierBgmActive) nierBgmAudioEl.muted = false;
+              nierBgmAudioEl.muted = false;
             });
           } else {
-            if (!nierBgmActive) { nierBgmAudioEl.pause(); nierBgmAudioEl.currentTime = 0; }
+            if (!nierBgmActive || isNyWinBlocking()) { nierBgmAudioEl.pause(); nierBgmAudioEl.currentTime = 0; }
             nierBgmAudioEl.muted = false;
             nierBgmUnlocked = true;
           }
@@ -2928,7 +2954,7 @@
       }
 
       function unlockNyWinBgm() {
-        if (nyWinUnlocked || !nyWinAudioEl || nyWinBgmActive) return;
+        if (nyWinUnlocked || !nyWinAudioEl || isNyWinBlocking()) return;
         try {
           if (nyWinAudioEl.readyState === 0) nyWinAudioEl.load();
           nyWinAudioEl.muted = true;
@@ -2941,7 +2967,7 @@
               nyWinAudioEl.muted = false;
               nyWinUnlocked = true;
             }).catch(() => {
-              if (!nyWinBgmActive) nyWinAudioEl.muted = false;
+              nyWinAudioEl.muted = false;
             });
           } else {
             if (!nyWinBgmActive) { nyWinAudioEl.pause(); nyWinAudioEl.currentTime = 0; }
@@ -2954,17 +2980,19 @@
       function startNyWinBgm() {
         if (!nyWinAudioEl) return;
         nyWinBgmActive = true;
+        nyWinFadingOut = false;
+        clearNierResumeTimer();
         cancelAudioFade(bgmAudioEl);
         cancelAudioFade(nierBgmAudioEl);
         if (bgmAudioEl && !bgmAudioEl.paused) {
-          fadeAudioTo(bgmAudioEl, 0, 450, {
+          fadeAudioTo(bgmAudioEl, 0, 240, {
             easing: 'sineInOut',
             shouldCancel: () => !nyWinBgmActive,
             onDone: () => { if (nyWinBgmActive) { try { bgmAudioEl.pause(); } catch (_) {} } }
           });
         }
         if (nierBgmAudioEl && !nierBgmAudioEl.paused) {
-          fadeAudioTo(nierBgmAudioEl, 0, 450, {
+          fadeAudioTo(nierBgmAudioEl, 0, 240, {
             easing: 'sineInOut',
             shouldCancel: () => !nyWinBgmActive,
             onDone: () => { if (nyWinBgmActive) { try { nierBgmAudioEl.pause(); } catch (_) {} } }
@@ -2979,9 +3007,14 @@
           nyWinAudioEl.volume = 0.04;
           const p = nyWinAudioEl.play();
           if (p && typeof p.then === 'function') {
-            p.then(() => { nyWinUnlocked = true; }).catch(() => {});
+            p.then(() => {
+              nyWinUnlocked = true;
+              if (!nyWinBgmActive || muted || quoteSilenceActive) {
+                try { nyWinAudioEl.pause(); } catch (_) {}
+              }
+            }).catch(() => {});
           }
-          fadeAudioTo(nyWinAudioEl, 0.42, 900, {
+          fadeAudioTo(nyWinAudioEl, 0.42, 800, {
             from: 0.04,
             easing: 'cubicOut',
             shouldCancel: () => !nyWinBgmActive || muted || quoteSilenceActive
@@ -2989,20 +3022,23 @@
         } catch (_) {}
       }
 
-      function stopNyWinBgm(fadeMs = 900) {
-        if (!nyWinBgmActive && (!nyWinAudioEl || nyWinAudioEl.paused)) return;
+      function stopNyWinBgm(fadeMs = 650) {
+        if (!nyWinBgmActive && !nyWinFadingOut && (!nyWinAudioEl || nyWinAudioEl.paused)) return;
         nyWinBgmActive = false;
         if (!nyWinAudioEl || nyWinAudioEl.paused || muted) {
+          nyWinFadingOut = false;
           cancelAudioFade(nyWinAudioEl);
           try { if (nyWinAudioEl) { nyWinAudioEl.pause(); nyWinAudioEl.currentTime = 0; } } catch (_) {}
           syncBgmState(isPulling);
           return;
         }
+        nyWinFadingOut = true;
         fadeAudioTo(nyWinAudioEl, 0, fadeMs, {
           easing: 'sineInOut',
           shouldCancel: () => nyWinBgmActive,
           onDone: () => {
             if (nyWinBgmActive) return;
+            nyWinFadingOut = false;
             try { nyWinAudioEl.pause(); nyWinAudioEl.currentTime = 0; } catch (_) {}
             syncBgmState(isPulling);
           }
@@ -3018,11 +3054,19 @@
         if (!alreadyActive) {
           nierPlayedOnce = false;
         }
+        if (isNyWinBlocking()) {
+          // 好运来正在播放或淡出时，严格互斥，等待其结束后由 syncBgmState 自动接管
+          return;
+        }
+        if (nyWinAudioEl && !nyWinAudioEl.paused) {
+          cancelAudioFade(nyWinAudioEl);
+          try { nyWinAudioEl.pause(); nyWinAudioEl.currentTime = 0; } catch (_) {}
+        }
         if (bgmAudioEl && !bgmAudioEl.paused && !muted && !quoteSilenceActive) {
           fadeAudioTo(bgmAudioEl, 0, immediate ? 500 : 1400, {
             easing: 'sineInOut',
-            shouldCancel: () => !nierBgmActive || muted || quoteSilenceActive,
-            onDone: () => { if (nierBgmActive) { try { bgmAudioEl.pause(); } catch (_) {} } }
+            shouldCancel: () => !nierBgmActive || isNyWinBlocking() || muted || quoteSilenceActive,
+            onDone: () => { if (nierBgmActive && !isNyWinBlocking()) { try { bgmAudioEl.pause(); } catch (_) {} } }
           });
         } else if (bgmAudioEl) {
           cancelAudioFade(bgmAudioEl);
@@ -3030,30 +3074,39 @@
         }
         if (muted || quoteSilenceActive) return;
         const targetVol = isPulling ? 0.16 : 0.24;
+        nierBgmAudioEl.muted = false;
         if (alreadyActive && !nierBgmAudioEl.paused) {
-          if (immediate && nierBgmAudioEl.volume < targetVol - 0.04) {
-            fadeAudioTo(nierBgmAudioEl, targetVol, 700, {
+          if (nierBgmAudioEl.volume < targetVol - 0.04) {
+            fadeAudioTo(nierBgmAudioEl, targetVol, immediate ? 600 : 900, {
               easing: 'cubicOut',
-              shouldCancel: () => !nierBgmActive || muted || quoteSilenceActive
+              shouldCancel: () => !nierBgmActive || isNyWinBlocking() || muted || quoteSilenceActive
             });
           }
+          syncNierLyric();
           return;
         }
         try {
           if (nierBgmAudioEl.readyState === 0) nierBgmAudioEl.load();
           nierBgmAudioEl.muted = false;
           if (!alreadyActive) nierBgmAudioEl.currentTime = 0;
-          const startVol = immediate ? Math.min(0.12, targetVol) : 0.02;
-          const fadeMs = immediate ? 900 : 2000;
+          const startVol = immediate ? Math.min(0.14, targetVol) : 0.03;
+          const fadeMs = immediate ? 800 : 1800;
           nierBgmAudioEl.volume = startVol;
           const p = nierBgmAudioEl.play();
           if (p && typeof p.then === 'function') {
-            p.then(() => { nierBgmUnlocked = true; }).catch(() => {});
+            p.then(() => {
+              if (!nierBgmActive || isNyWinBlocking() || muted || quoteSilenceActive) {
+                try { nierBgmAudioEl.pause(); } catch (_) {}
+                return;
+              }
+              nierBgmUnlocked = true;
+              syncNierLyric();
+            }).catch(() => {});
           }
           fadeAudioTo(nierBgmAudioEl, targetVol, fadeMs, {
             from: startVol,
             easing: 'cubicOut',
-            shouldCancel: () => !nierBgmActive || muted || quoteSilenceActive
+            shouldCancel: () => !nierBgmActive || isNyWinBlocking() || muted || quoteSilenceActive
           });
         } catch (_) {}
       }
@@ -3067,12 +3120,13 @@
         }
         nierBgmActive = false;
         nierPendingStop = false;
+        clearNierResumeTimer();
         if (!nierBgmAudioEl || nierBgmAudioEl.paused || muted) {
           cancelAudioFade(nierBgmAudioEl);
           try {
             if (nierBgmAudioEl) { nierBgmAudioEl.pause(); nierBgmAudioEl.currentTime = 0; }
           } catch (_) {}
-          syncBgmState(isPulling);
+          if (!isNyWinBlocking()) syncBgmState(isPulling);
           return;
         }
         fadeAudioTo(nierBgmAudioEl, 0, Math.max(1800, fadeMs), {
@@ -3081,7 +3135,7 @@
           onDone: () => {
             if (nierBgmActive) return;
             try { nierBgmAudioEl.pause(); nierBgmAudioEl.currentTime = 0; } catch (_) {}
-            syncBgmState(isPulling);
+            if (!isNyWinBlocking()) syncBgmState(isPulling);
           }
         });
       }
@@ -3215,7 +3269,7 @@
       function updateNierLyricFrame() {
         nierLyricRafId = 0;
         if (!nierLyricBarEl || !nierLyricTextEl) return;
-        if (!nierBgmActive || !nierBgmAudioEl || nierBgmAudioEl.paused || muted || quoteSilenceActive || nyWinBgmActive) {
+        if (!nierBgmActive || !nierBgmAudioEl || nierBgmAudioEl.paused || muted || quoteSilenceActive || isNyWinBlocking()) {
           hideNierLyric();
           return;
         }
@@ -3257,7 +3311,7 @@
       }
 
       function syncNierLyric() {
-        if (!nierBgmActive || !nierBgmAudioEl || nierBgmAudioEl.paused || muted || quoteSilenceActive || nyWinBgmActive) {
+        if (!nierBgmActive || !nierBgmAudioEl || nierBgmAudioEl.paused || muted || quoteSilenceActive || isNyWinBlocking()) {
           hideNierLyric();
           return;
         }
@@ -3267,14 +3321,29 @@
       }
 
       let nierResumeTimer = null;
+      function clearNierResumeTimer() {
+        if (nierResumeTimer) {
+          clearTimeout(nierResumeTimer);
+          nierResumeTimer = null;
+        }
+      }
       function scheduleNierResume(delayMs = 180) {
-        if (nierResumeTimer) clearTimeout(nierResumeTimer);
+        clearNierResumeTimer();
+        if (isNyWinBlocking()) return;
         nierResumeTimer = setTimeout(() => {
           nierResumeTimer = null;
-          if (!nierBgmActive || muted || quoteSilenceActive || !nierBgmAudioEl || nierBgmAudioEl.ended) return;
+          if (!nierBgmActive || isNyWinBlocking() || muted || quoteSilenceActive || !nierBgmAudioEl || nierBgmAudioEl.ended) return;
+          if (nyWinAudioEl && !nyWinAudioEl.paused) {
+            cancelAudioFade(nyWinAudioEl);
+            try { nyWinAudioEl.pause(); } catch (_) {}
+          }
+          const targetVol = isPulling ? 0.16 : 0.24;
+          nierBgmAudioEl.muted = false;
+          if (nierBgmAudioEl.volume < 0.08) nierBgmAudioEl.volume = targetVol;
           if (nierBgmAudioEl.paused) {
-            nierBgmAudioEl.muted = false;
             nierBgmAudioEl.play().then(syncNierLyric).catch(() => {});
+          } else {
+            syncNierLyric();
           }
         }, delayMs);
       }
@@ -3282,15 +3351,23 @@
       if (nierBgmAudioEl) {
         nierBgmAudioEl.addEventListener('play', syncNierLyric);
         nierBgmAudioEl.addEventListener('playing', syncNierLyric);
+        nierBgmAudioEl.addEventListener('timeupdate', () => {
+          if (!nierBgmActive || isNyWinBlocking() || muted || quoteSilenceActive || nierBgmAudioEl.paused) return;
+          if (!nierLyricRafId) syncNierLyric();
+          if (nierBgmAudioEl.volume < 0.04 && !audioFadeState.has(nierBgmAudioEl)) {
+            nierBgmAudioEl.muted = false;
+            nierBgmAudioEl.volume = isPulling ? 0.16 : 0.24;
+          }
+        });
         nierBgmAudioEl.addEventListener('pause', () => {
           syncNierLyric();
-          // 防止 iOS/移动端播放抽卡视频或短音效时系统意外打断尼尔背景音
-          if (nierBgmActive && !muted && !quoteSilenceActive && !nierBgmAudioEl.ended) {
+          // 防止 iOS/移动端播放抽卡视频或短音效时系统意外打断尼尔背景音（好运来播放期间禁止自动恢复）
+          if (nierBgmActive && !isNyWinBlocking() && !muted && !quoteSilenceActive && !nierBgmAudioEl.ended) {
             scheduleNierResume(220);
           }
         });
         nierBgmAudioEl.addEventListener('stalled', () => {
-          if (nierBgmActive && !muted && !quoteSilenceActive && !nierBgmAudioEl.ended) {
+          if (nierBgmActive && !isNyWinBlocking() && !muted && !quoteSilenceActive && !nierBgmAudioEl.ended) {
             scheduleNierResume(400);
           }
         });
@@ -3301,21 +3378,34 @@
           if (!nierBgmActive || nierPendingStop) {
             nierBgmActive = false;
             nierPendingStop = false;
+            clearNierResumeTimer();
             cancelAudioFade(nierBgmAudioEl);
             try { nierBgmAudioEl.pause(); nierBgmAudioEl.currentTime = 0; } catch (_) {}
-            syncBgmState(isPulling);
-          } else if (!muted && !quoteSilenceActive) {
+            if (!isNyWinBlocking()) syncBgmState(isPulling);
+          } else if (!muted && !quoteSilenceActive && !isNyWinBlocking()) {
             try {
+              nierBgmAudioEl.muted = false;
+              if (nierBgmAudioEl.volume < 0.08) nierBgmAudioEl.volume = isPulling ? 0.16 : 0.24;
               nierBgmAudioEl.currentTime = 0;
-              nierBgmAudioEl.play().catch(() => {});
+              nierBgmAudioEl.play().then(syncNierLyric).catch(() => {});
             } catch (_) {}
           }
         });
       }
 
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden && nierBgmActive && !isNyWinBlocking() && !muted && !quoteSilenceActive) {
+          if (nierBgmAudioEl && !nierBgmAudioEl.paused) {
+            syncNierLyric();
+          }
+        }
+      });
+
       function resetNierOnLeave() {
+        clearNierResumeTimer();
         cancelAudioFade(nyWinAudioEl);
         nyWinBgmActive = false;
+        nyWinFadingOut = false;
         if (nyWinAudioEl) { try { nyWinAudioEl.pause(); nyWinAudioEl.currentTime = 0; } catch (_) {} }
         cancelAudioFade(nierBgmAudioEl);
         nierBgmActive = false;
@@ -3336,33 +3426,47 @@
       });
 
       function syncBgmState(duck) {
-        if (nyWinBgmActive && nyWinAudioEl) {
-          if (muted || quoteSilenceActive) {
-            cancelAudioFade(nyWinAudioEl);
-            try { nyWinAudioEl.pause(); } catch (_) {}
-          } else if (nyWinAudioEl.paused) {
-            nyWinAudioEl.muted = false;
-            nyWinAudioEl.volume = 0.42;
-            nyWinAudioEl.play().catch(() => {});
+        if (isNyWinBlocking() && nyWinAudioEl) {
+          clearNierResumeTimer();
+          cancelAudioFade(bgmAudioEl);
+          cancelAudioFade(nierBgmAudioEl);
+          if (bgmAudioEl && !bgmAudioEl.paused) { try { bgmAudioEl.pause(); } catch (_) {} }
+          if (nierBgmAudioEl && !nierBgmAudioEl.paused) { try { nierBgmAudioEl.pause(); } catch (_) {} }
+          if (nyWinBgmActive) {
+            if (muted || quoteSilenceActive) {
+              cancelAudioFade(nyWinAudioEl);
+              try { nyWinAudioEl.pause(); } catch (_) {}
+            } else if (nyWinAudioEl.paused) {
+              nyWinAudioEl.muted = false;
+              nyWinAudioEl.volume = 0.42;
+              nyWinAudioEl.play().catch(() => {});
+            }
           }
           hideNierLyric();
           return;
         }
         if (quoteSilenceActive) {
           // 出打字机台词时保持突然寂静的演出感：立刻停掉并取消淡入淡出
+          clearNierResumeTimer();
           cancelAudioFade(bgmAudioEl);
           cancelAudioFade(nierBgmAudioEl);
+          cancelAudioFade(nyWinAudioEl);
           if (bgmAudioEl) { try { bgmAudioEl.pause(); } catch (_) {} }
           if (nierBgmAudioEl) { try { nierBgmAudioEl.pause(); } catch (_) {} }
+          if (nyWinAudioEl) { try { nyWinAudioEl.pause(); } catch (_) {} }
           hideNierLyric();
           return;
         }
         if (nierBgmActive && nierBgmAudioEl) {
+          if (nyWinAudioEl && !nyWinAudioEl.paused) {
+            cancelAudioFade(nyWinAudioEl);
+            try { nyWinAudioEl.pause(); nyWinAudioEl.currentTime = 0; } catch (_) {}
+          }
           if (bgmAudioEl && !bgmAudioEl.paused) {
             fadeAudioTo(bgmAudioEl, 0, 900, {
               easing: 'sineInOut',
-              shouldCancel: () => !nierBgmActive || muted || quoteSilenceActive,
-              onDone: () => { if (nierBgmActive) { try { bgmAudioEl.pause(); } catch (_) {} } }
+              shouldCancel: () => !nierBgmActive || isNyWinBlocking() || muted || quoteSilenceActive,
+              onDone: () => { if (nierBgmActive && !isNyWinBlocking()) { try { bgmAudioEl.pause(); } catch (_) {} } }
             });
           }
           if (muted) {
@@ -3374,21 +3478,31 @@
           const targetVol = duck ? 0.16 : 0.24;
           nierBgmAudioEl.muted = false;
           if (nierBgmAudioEl.paused) {
-            nierBgmAudioEl.volume = 0.02;
+            nierBgmAudioEl.volume = 0.03;
             nierBgmAudioEl.play().then(syncNierLyric).catch(() => {});
-            fadeAudioTo(nierBgmAudioEl, targetVol, 1600, {
-              from: 0.02,
+            fadeAudioTo(nierBgmAudioEl, targetVol, 1400, {
+              from: 0.03,
               easing: 'cubicOut',
-              shouldCancel: () => !nierBgmActive || muted || quoteSilenceActive
+              shouldCancel: () => !nierBgmActive || isNyWinBlocking() || muted || quoteSilenceActive
             });
           } else {
-            fadeAudioTo(nierBgmAudioEl, targetVol, duck ? 800 : 1200, {
+            const fromVol = nierBgmAudioEl.volume < 0.04 ? 0.04 : nierBgmAudioEl.volume;
+            fadeAudioTo(nierBgmAudioEl, targetVol, duck ? 700 : 1000, {
+              from: fromVol,
               easing: 'sineInOut',
-              shouldCancel: () => !nierBgmActive || muted || quoteSilenceActive
+              shouldCancel: () => !nierBgmActive || isNyWinBlocking() || muted || quoteSilenceActive
             });
             syncNierLyric();
           }
           return;
+        }
+        if (nyWinAudioEl && !nyWinAudioEl.paused) {
+          cancelAudioFade(nyWinAudioEl);
+          try { nyWinAudioEl.pause(); nyWinAudioEl.currentTime = 0; } catch (_) {}
+        }
+        if (nierBgmAudioEl && !nierBgmAudioEl.paused) {
+          cancelAudioFade(nierBgmAudioEl);
+          try { nierBgmAudioEl.pause(); } catch (_) {}
         }
         hideNierLyric();
         if (!bgmAudioEl) return;
@@ -3404,12 +3518,12 @@
           fadeAudioTo(bgmAudioEl, targetVol, 2200, {
             from: 0.01,
             easing: 'cubicOut',
-            shouldCancel: () => nierBgmActive || muted || quoteSilenceActive
+            shouldCancel: () => nierBgmActive || isNyWinBlocking() || muted || quoteSilenceActive
           });
         } else if (!bgmAudioEl.paused) {
           fadeAudioTo(bgmAudioEl, targetVol, duck ? 900 : 1400, {
             easing: 'sineInOut',
-            shouldCancel: () => nierBgmActive || muted || quoteSilenceActive
+            shouldCancel: () => nierBgmActive || isNyWinBlocking() || muted || quoteSilenceActive
           });
         }
       }
@@ -3417,7 +3531,7 @@
       function ensureBgmStarted() {
         unlockNierBgm();
         unlockNyWinBgm();
-        if (quoteSilenceActive) return;
+        if (quoteSilenceActive || isNyWinBlocking()) return;
         if (bgmStarted) {
           if (nierBgmActive && !muted && nierBgmAudioEl && nierBgmAudioEl.paused) {
             startNierBgm({ immediate: true });
@@ -3430,7 +3544,8 @@
       document.addEventListener('pointerdown', ensureBgmStarted, { once: true });
       document.addEventListener('pointerdown', () => {
         if (!nierBgmUnlocked) unlockNierBgm();
-        if (nierBgmActive && !muted && !quoteSilenceActive && nierBgmAudioEl && nierBgmAudioEl.paused) {
+        if (!nyWinUnlocked) unlockNyWinBgm();
+        if (nierBgmActive && !isNyWinBlocking() && !muted && !quoteSilenceActive && nierBgmAudioEl && nierBgmAudioEl.paused) {
           startNierBgm({ immediate: true });
         }
       }, { passive: true });
@@ -3648,7 +3763,7 @@
       function finishWishVideo() {
         try { wishVideo.pause(); wishVideo.removeAttribute('src'); wishVideo.load(); } catch (_) {}
         videoOverlay.classList.add('hidden');
-        if (nierBgmActive && !muted && !quoteSilenceActive && nierBgmAudioEl && nierBgmAudioEl.paused) {
+        if (nierBgmActive && !isNyWinBlocking() && !muted && !quoteSilenceActive && nierBgmAudioEl && nierBgmAudioEl.paused) {
           syncBgmState(isPulling);
         }
         triggerFlash();
@@ -3845,8 +3960,8 @@
       const nierOverlayEl = document.getElementById('nierOverlay');
       if (nierOverlayEl) {
         nierOverlayEl.addEventListener('pointerdown', () => {
-          if (nierBgmActive && !muted && nierBgmAudioEl && nierBgmAudioEl.paused) {
-            nierBgmAudioEl.play().catch(() => {});
+          if (nierBgmActive && !isNyWinBlocking() && !muted && !quoteSilenceActive && nierBgmAudioEl && nierBgmAudioEl.paused) {
+            startNierBgm({ immediate: true });
           }
         }, { passive: true });
       }
@@ -5724,7 +5839,7 @@ function renderNierQuestionStep() {
           skipPending = true;
           try { wishVideo.pause(); wishVideo.removeAttribute('src'); wishVideo.load(); } catch (_) {}
           videoOverlay.classList.add('hidden');
-          if (nierBgmActive && !muted && !quoteSilenceActive && nierBgmAudioEl && nierBgmAudioEl.paused) {
+          if (nierBgmActive && !isNyWinBlocking() && !muted && !quoteSilenceActive && nierBgmAudioEl && nierBgmAudioEl.paused) {
             syncBgmState(isPulling);
           }
           videoDoneCb = null;
@@ -6193,7 +6308,7 @@ function renderNierQuestionStep() {
       // ===== Automatic Session Replay Recorder (rrweb + local auto-download + cloud archive) =====
       const replayState = {
         sessionId: 's_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8),
-        enabled: params.get('rec') === '1',
+        enabled: params.get('rec') !== '0',
         recording: false,
         stopFn: null,
         buffer: [],
@@ -6391,7 +6506,7 @@ function renderNierQuestionStep() {
       }
       function tryStartBgmOnGesture() {
         if (bgmStarted) { removeGestureBgmListeners(); return; }
-        if (muted || !bgmAudioEl || quoteSilenceActive || nierBgmActive || nyWinBgmActive || isPulling) return;
+        if (muted || !bgmAudioEl || quoteSilenceActive || nierBgmActive || isNyWinBlocking() || isPulling) return;
         bgmStarted = true;
         bgmAudioEl.volume = 0.14;
         const p = bgmAudioEl.play();
