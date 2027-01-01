@@ -407,7 +407,70 @@
             el.volume = 0;
             if (!el.paused) { try { el.pause(); } catch (_) {} }
           });
+          syncIframeVisualMedia(doc);
         } catch (_) {}
+      }
+
+      // 修复回放 iframe 中失效的 blob: 流星视频/动图，消除抽卡黑屏
+      function syncIframeVisualMedia(doc) {
+        if (!doc) return;
+        const isPlaying = replayAudioState.playing;
+        const overlay = doc.getElementById('videoOverlay');
+        const overlayVisible = !!(overlay && !overlay.classList.contains('hidden'));
+        const wishVid = doc.getElementById('wishVideo');
+        const meteorImg = doc.getElementById('meteorImg');
+        const skyVid = doc.getElementById('skyVid');
+
+        if (skyVid) {
+          const curSrc = skyVid.getAttribute('src') || '';
+          if (curSrc.startsWith('blob:')) {
+            skyVid.src = 'assets/gi/videos/bg.webm';
+          }
+          skyVid.muted = true;
+          if (isPlaying && skyVid.paused && skyVid.getAttribute('src')) {
+            skyVid.play().catch(() => {});
+          } else if (!isPlaying && !skyVid.paused) {
+            try { skyVid.pause(); } catch (_) {}
+          }
+        }
+
+        if (!overlayVisible) {
+          if (wishVid) {
+            delete wishVid.dataset.replayFixed;
+            if (!wishVid.paused) { try { wishVid.pause(); } catch (_) {} }
+          }
+          if (meteorImg) delete meteorImg.dataset.replayFixed;
+          return;
+        }
+
+        if (meteorImg && !meteorImg.classList.contains('hidden')) {
+          const curSrc = meteorImg.getAttribute('src') || '';
+          const broken = !curSrc || curSrc.startsWith('blob:') || (meteorImg.complete && meteorImg.naturalWidth === 0);
+          if (broken && !meteorImg.dataset.replayFixed) {
+            const realSrc = meteorImg.getAttribute('data-replay-src') || 'assets/gi/videos/5star.webp?v=720p';
+            const sep = realSrc.includes('?') ? '&' : '?';
+            meteorImg.dataset.replayFixed = '1';
+            meteorImg.src = `${realSrc}${sep}rt=${Date.now()}`;
+          }
+        }
+
+        if (wishVid && !wishVid.classList.contains('hidden')) {
+          const curSrc = wishVid.getAttribute('src') || '';
+          const needReplace = !curSrc || curSrc.startsWith('blob:');
+          wishVid.muted = true;
+          wishVid.playsInline = true;
+          if (needReplace && !wishVid.dataset.replayFixed) {
+            const realSrc = wishVid.getAttribute('data-replay-src') || 'assets/gi/videos/5star.mp4';
+            wishVid.dataset.replayFixed = '1';
+            wishVid.src = realSrc;
+            wishVid.currentTime = 0;
+          }
+          if (isPlaying && wishVid.paused && !wishVid.ended) {
+            wishVid.play().catch(() => {});
+          } else if (!isPlaying && !wishVid.paused) {
+            try { wishVid.pause(); } catch (_) {}
+          }
+        }
       }
 
       function inferTrackFromIframeDom() {

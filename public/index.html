@@ -4041,6 +4041,7 @@
               stopWebpMeteor();
               playCanvasMeteor(highestRarity, isTenPull, meteorAudioUrl);
             };
+            meteorImg.dataset.replaySrc = webpUrl;
             meteorImg.src = objUrl;
           })
           .catch(() => {
@@ -4054,6 +4055,7 @@
               stopWebpMeteor();
               playCanvasMeteor(highestRarity, isTenPull, meteorAudioUrl);
             };
+            meteorImg.dataset.replaySrc = webpUrl;
             meteorImg.src = `${webpUrl}&t=${Date.now()}`;
           });
       }
@@ -4317,6 +4319,7 @@
         const usedWebAudio = !muted && !!webAudioBuffers.get(meteorAudioUrl);
         wishVideo.muted = muted || usedWebAudio;
         wishVideo.volume = 0.38;
+        wishVideo.dataset.replaySrc = src;
         wishVideo.src = getMediaSrc(src);
         wishVideo.currentTime = 0;
 
