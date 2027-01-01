@@ -1,4 +1,11 @@
-import { MAX_BUDGET_PULLS, buildFiveHelpers, buildInventory, formatBeijingTime, jsonResponse } from './_pool.js';
+import {
+  MAX_BUDGET_PULLS,
+  buildFiveHelpers,
+  buildInventory,
+  formatBeijingTime,
+  getCachedBlessings,
+  jsonResponse
+} from './_pool.js';
 
 let schemaChecked = false;
 async function ensureSchemaExtras(env) {
@@ -16,6 +23,9 @@ async function ensureSchemaExtras(env) {
   try {
     await env.DB.prepare(`CREATE INDEX IF NOT EXISTS idx_history_player ON pull_history(player_id, id DESC)`).run();
   } catch (_) {}
+  try {
+    await env.DB.prepare(`CREATE INDEX IF NOT EXISTS idx_history_player_item ON pull_history(player_id, item_id)`).run();
+  } catch (_) {}
   schemaChecked = true;
 }
 
@@ -23,7 +33,7 @@ export async function onRequestGet({ request, env }) {
   await ensureSchemaExtras(env);
 
   const url = new URL(request.url);
-  const playerId = (url.searchParams.get('playerId') || '').trim().slice(0, 64);
+  let playerId = (url.searchParams.get('playerId') || '').trim().slice(0, 64);
   const rawName = (url.searchParams.get('playerName') || '').trim().slice(0, 16);
   const validName = rawName && rawName !== '旅行者' ? rawName : '';
   const lite = url.searchParams.get('lite') === '1';
@@ -34,33 +44,47 @@ export async function onRequestGet({ request, env }) {
   }
 
   const now = formatBeijingTime();
-  if (!lite && validName) {
-    // 名称全局唯一：一旦被某 player_id 注册，即使对方改名也保留，除非管理员在后台删除
+  let reclaimed = false;
+
+  let player = await env.DB.prepare(
+    `SELECT player_id, player_name, fates, total_pulls, nier_claimed, nier_declined, donated_support, pending_support_fates FROM players WHERE player_id = ?`
+  ).bind(playerId).first();
+
+  if (!lite && validName && (!player || player.player_name !== validName)) {
     const owner = await env.DB.prepare(
       `SELECT player_id FROM registered_names WHERE name = ?`
     ).bind(validName).first();
 
     if (owner && owner.player_id !== playerId) {
-      return jsonResponse({ error: 'name_taken', message: `名称「${validName}」已被其他玩家注册使用` }, 409);
+      if (!player || (player.total_pulls || 0) === 0) {
+        playerId = owner.player_id;
+        reclaimed = true;
+        player = await env.DB.prepare(
+          `SELECT player_id, player_name, fates, total_pulls, nier_claimed, nier_declined, donated_support, pending_support_fates FROM players WHERE player_id = ?`
+        ).bind(playerId).first();
+      } else {
+        return jsonResponse({ error: 'name_taken', message: `名称「${validName}」已被其他旅行者使用` }, 409);
+      }
     }
 
-    await env.DB.prepare(
-      `INSERT OR IGNORE INTO registered_names (name, player_id, created_at) VALUES (?, ?, ?)`
-    ).bind(validName, playerId, now).run();
-
-    await env.DB.prepare(
-      `INSERT OR IGNORE INTO players (player_id, player_name, fates, total_pulls, nier_claimed, nier_declined, donated_support, pending_support_fates, updated_at)
-       VALUES (?, ?, ?, 0, 0, 0, 0, 0, ?)`
-    ).bind(playerId, validName, defaultFates, now).run();
-
-    await env.DB.prepare(
-      `UPDATE players SET player_name = ?, updated_at = ? WHERE player_id = ?`
-    ).bind(validName, now, playerId).run();
+    if (!reclaimed) {
+      await env.DB.batch([
+        env.DB.prepare(
+          `INSERT OR IGNORE INTO registered_names (name, player_id, created_at) VALUES (?, ?, ?)`
+        ).bind(validName, playerId, now),
+        env.DB.prepare(
+          `INSERT OR IGNORE INTO players (player_id, player_name, fates, total_pulls, nier_claimed, nier_declined, donated_support, pending_support_fates, updated_at)
+           VALUES (?, ?, ?, 0, 0, 0, 0, 0, ?)`
+        ).bind(playerId, validName, defaultFates, now),
+        env.DB.prepare(
+          `UPDATE players SET player_name = ?, updated_at = ? WHERE player_id = ?`
+        ).bind(validName, now, playerId)
+      ]);
+      player = await env.DB.prepare(
+        `SELECT player_id, player_name, fates, total_pulls, nier_claimed, nier_declined, donated_support, pending_support_fates FROM players WHERE player_id = ?`
+      ).bind(playerId).first();
+    }
   }
-
-  let player = await env.DB.prepare(
-    `SELECT player_id, player_name, fates, total_pulls, nier_claimed, nier_declined, donated_support, pending_support_fates FROM players WHERE player_id = ?`
-  ).bind(playerId).first();
 
   if (!player) {
     player = {
@@ -75,7 +99,6 @@ export async function onRequestGet({ request, env }) {
     };
   }
 
-  // 严格一次性消费：首次拉取到管理员新赠送的抽数时立刻在服务端清零
   const deliveredPendingSupport = player.pending_support_fates || 0;
   if (deliveredPendingSupport > 0 && player.player_id) {
     try {
@@ -85,7 +108,6 @@ export async function onRequestGet({ request, env }) {
     } catch (_) {}
   }
 
-  // 轻量轮询模式：只读 1 行 players，不扫描 pull_history 与 support_blessings，大幅节省 D1 读行数
   if (lite) {
     return jsonResponse({
       lite: true,
@@ -101,29 +123,32 @@ export async function onRequestGet({ request, env }) {
     });
   }
 
-  const allBlessings = await env.DB.prepare(
-    `SELECT player_id, player_name AS name, message FROM support_blessings ORDER BY created_at ASC`
-  ).all();
-  const blessingList = allBlessings.results || [];
+  const [blessingList, batchRes] = await Promise.all([
+    getCachedBlessings(env),
+    env.DB.batch([
+      env.DB.prepare(
+        `SELECT rarity, item_name AS name, player_name AS player, created_at AS time
+         FROM pull_history WHERE player_id = ? ORDER BY id DESC LIMIT 100`
+      ).bind(playerId),
+      env.DB.prepare(
+        `SELECT item_id, COUNT(*) AS cnt, MIN(created_at) AS first_time
+         FROM pull_history WHERE player_id = ? GROUP BY item_id`
+      ).bind(playerId)
+    ])
+  ]);
+
+  const historyRows = batchRes[0];
+  const invRows = batchRes[1];
   const helpers = buildFiveHelpers(
     blessingList.filter((r) => r.player_id !== playerId),
     playerId
   );
 
-  const historyRows = await env.DB.prepare(
-    `SELECT rarity, item_name AS name, player_name AS player, created_at AS time
-     FROM pull_history WHERE player_id = ? ORDER BY id DESC LIMIT 100`
-  ).bind(playerId).all();
-
-  const invRows = await env.DB.prepare(
-    `SELECT item_id, COUNT(*) AS cnt, MIN(created_at) AS first_time
-     FROM pull_history WHERE player_id = ? GROUP BY item_id`
-  ).bind(playerId).all();
-
   const invList = invRows.results || [];
-  const wonKfc = invList.some((r) => r.item_id === 'gold_kfc');
+  const wonKfc = invList.some((r) => r.item_id === 'gold_ny2027');
 
   return jsonResponse({
+    reclaimed,
     playerId: player.player_id,
     playerName: player.player_name,
     fates: player.fates,

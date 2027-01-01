@@ -78,7 +78,7 @@ export async function onRequestPost({ request, env }) {
     }
     let nextKey = null;
     if (rawKey && rawKey !== 'none') {
-      if (rawKey === 'gold_kfc' || Object.prototype.hasOwnProperty.call(CHARACTER_5_POOL, rawKey)) {
+      if (rawKey === 'gold_ny2027' || rawKey === 'gold_kfc' || Object.prototype.hasOwnProperty.call(CHARACTER_5_POOL, rawKey)) {
         nextKey = rawKey;
       } else {
         return jsonResponse({ error: 'invalid goldKey' }, 400);
@@ -127,20 +127,14 @@ export async function onRequestPost({ request, env }) {
 
     const c6List = c6Rows.results || [];
     const histList = histRows.results || [];
-    const snapshot = {
-      player,
-      c6Claims: c6List,
-      blessing: blessing || null,
-      history: histList,
-      goldWin
-    };
+    const snapshot = { player, c6Claims: c6List, blessing: blessing || null, history: histList, goldWin };
 
     await env.DB.prepare(
       `INSERT INTO player_backups (player_id, player_name, total_pulls, fates, won_kfc, c6_count, snapshot_json, archived_at)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
     ).bind(
       pid,
-      player.player_name || '未知玩家',
+      player.player_name || '未知旅行者',
       player.total_pulls || 0,
       player.fates || 0,
       goldWin ? 1 : 0,
@@ -181,12 +175,10 @@ export async function onRequestPost({ request, env }) {
     } catch {
       return jsonResponse({ error: 'corrupt_backup' }, 500);
     }
-
     const p = snapshot.player;
     if (!p || !p.player_id) {
       return jsonResponse({ error: 'corrupt_backup' }, 500);
     }
-
     const existing = await env.DB.prepare(`SELECT total_pulls FROM players WHERE player_id = ?`).bind(p.player_id).first();
     const prevPulls = existing ? (existing.total_pulls || 0) : 0;
 
@@ -195,15 +187,9 @@ export async function onRequestPost({ request, env }) {
        (player_id, player_name, fates, total_pulls, nier_claimed, nier_declined, donated_support, pending_support_fates, updated_at)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
     ).bind(
-      p.player_id,
-      p.player_name,
-      p.fates ?? 10,
-      p.total_pulls ?? 0,
-      p.nier_claimed ?? 0,
-      p.nier_declined ?? 0,
-      p.donated_support ?? 0,
-      p.pending_support_fates ?? 0,
-      p.updated_at || now
+      p.player_id, p.player_name, p.fates ?? 10, p.total_pulls ?? 0,
+      p.nier_claimed ?? 0, p.nier_declined ?? 0, p.donated_support ?? 0,
+      p.pending_support_fates ?? 0, p.updated_at || now
     ).run();
 
     for (const c of (snapshot.c6Claims || [])) {
@@ -211,28 +197,22 @@ export async function onRequestPost({ request, env }) {
         `INSERT OR IGNORE INTO c6_claims (char_key, player_id, player_name, claimed_at) VALUES (?, ?, ?, ?)`
       ).bind(c.char_key, c.player_id, c.player_name, c.claimed_at || now).run();
     }
-
     if (snapshot.blessing) {
       const b = snapshot.blessing;
       await env.DB.prepare(
         `INSERT OR REPLACE INTO support_blessings (player_id, player_name, message, created_at) VALUES (?, ?, ?, ?)`
       ).bind(b.player_id, b.player_name, b.message, b.created_at || now).run();
     }
-
     await env.DB.prepare(`DELETE FROM pull_history WHERE player_id = ?`).bind(p.player_id).run();
     for (const h of (snapshot.history || [])) {
       await env.DB.prepare(
         `INSERT INTO pull_history (player_id, player_name, rarity, item_id, item_name, created_at) VALUES (?, ?, ?, ?, ?, ?)`
       ).bind(h.player_id, h.player_name, h.rarity, h.item_id, h.item_name, h.created_at || now).run();
     }
-
     const pullsDelta = (p.total_pulls || 0) - prevPulls;
     if (pullsDelta !== 0) {
-      await env.DB.prepare(
-        `UPDATE global_pool SET total_pulls = MAX(0, total_pulls + ?) WHERE id = 1`
-      ).bind(pullsDelta).run();
+      await env.DB.prepare(`UPDATE global_pool SET total_pulls = MAX(0, total_pulls + ?) WHERE id = 1`).bind(pullsDelta).run();
     }
-
     if (snapshot.goldWin) {
       const gw = snapshot.goldWin;
       await env.DB.prepare(
@@ -241,7 +221,6 @@ export async function onRequestPost({ request, env }) {
          WHERE id = 1 AND gold_claimed = 0`
       ).bind(gw.winner_name, gw.winner_player_id, gw.verify_code, gw.claimed_at || now).run();
     }
-
     await env.DB.prepare(`DELETE FROM player_backups WHERE id = ?`).bind(backupId).run();
   }
 
@@ -254,7 +233,7 @@ export async function onRequestPost({ request, env }) {
             p.nier_declined, p.donated_support, p.pending_support_fates, p.forced_gold_key, p.updated_at,
             COALESCE(SUM(CASE WHEN h.rarity = 5 THEN 1 ELSE 0 END), 0) AS star5_cnt,
             COALESCE(SUM(CASE WHEN h.rarity = 4 THEN 1 ELSE 0 END), 0) AS star4_cnt,
-            COALESCE(MAX(CASE WHEN h.item_id = 'gold_kfc' THEN 1 ELSE 0 END), 0) AS won_kfc
+            COALESCE(MAX(CASE WHEN h.item_id = 'gold_ny2027' THEN 1 ELSE 0 END), 0) AS won_kfc
      FROM players p
      LEFT JOIN pull_history h ON p.player_id = h.player_id
      GROUP BY p.player_id
@@ -289,7 +268,7 @@ export async function onRequestPost({ request, env }) {
     backups: backupRows.results || [],
     registeredNames: regNameRows.results || [],
     goldOptions: [
-      { key: 'gold_kfc', name: '¥50 疯狂星期四（真金）' },
+      { key: 'gold_ny2027', name: '初日大吉签（限定五星）' },
       ...Object.entries(CHARACTER_5_POOL).map(([k, v]) => ({ key: k, name: v.shortName || v.name }))
     ]
   });

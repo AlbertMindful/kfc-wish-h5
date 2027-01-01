@@ -1,4 +1,4 @@
-const CACHE_NAME = 'kfc-wish-assets-v5';
+const CACHE_NAME = 'ny2027-wish-assets-v1';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
@@ -9,7 +9,7 @@ self.addEventListener('activate', (event) => {
     caches.keys().then((keys) =>
       Promise.all(
         keys
-          .filter((k) => k.startsWith('kfc-wish-assets-') && k !== CACHE_NAME)
+          .filter((k) => (k.startsWith('ny2027-wish-assets-') || k.startsWith('kfc-wish-assets-') || k.startsWith('cryo-wish-assets-')) && k !== CACHE_NAME)
           .map((k) => caches.delete(k))
       )
     ).then(() => self.clients.claim())
@@ -24,7 +24,6 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
   if (!url.pathname.startsWith('/assets/')) return;
 
-  // Let browser handle HTTP Range requests and large streaming audio/video natively
   if (req.headers.has('range') || /\.(m4a|mp4|webm)$/i.test(url.pathname)) return;
 
   event.respondWith(

@@ -1,12 +1,38 @@
 export const MAX_BUDGET_PULLS = 60;
 
-export const HOST_FALLBACK_MESSAGES = [
-  '别放弃，群主给你送来一发十连支援，祝你下一发直接出金！',
-  '群主再补一发十连支援，祝你欧气爆棚，冲就完了！',
-  '群主亲自加码再送你一发十连，愿星光为你点亮！',
-  '群主持续在线发力，这发十连必闪金光！',
-  '再送你一发十连助威，愿欧气与好运常伴你左右！'
+export const FALLBACK_TRAVELER_NAMES = [
+  '远方的旅行者',
+  '初日的守望者',
+  '星海的同行者',
+  '未曾谋面的旅人',
+  '提瓦特的过客'
 ];
+
+export const HOST_FALLBACK_MESSAGES = [
+  '2027 的第一束星光已为你送达，愿你在新一年的旅途中得偿所愿。',
+  '岁首初日，在另一片星空下为你递上一发十连支援，愿好运常伴。',
+  '旧岁已尽，把这份十连祝愿交给你——愿每一道金光都如期而至。',
+  '素未谋面的同行者，愿这十枚星辉照亮你迈向 2027 的新旅程。',
+  '新年伊始不必独行，收下这份支援，去点亮属于你的初日大吉签吧。'
+];
+
+const LEGACY_COPY_RE = /炸鸡|星期四|群里|群友|群主|请客|大餐|冰神|疯狂|炫耀/;
+
+export function sanitizeBlessingMessage(msg, idx = 0) {
+  const clean = String(msg || '').trim();
+  if (!clean || LEGACY_COPY_RE.test(clean)) {
+    return HOST_FALLBACK_MESSAGES[Math.abs(idx) % HOST_FALLBACK_MESSAGES.length];
+  }
+  return clean;
+}
+
+export function sanitizeHelperName(name, idx = 0) {
+  const clean = String(name || '').trim();
+  if (!clean || /群主|群友/.test(clean)) {
+    return FALLBACK_TRAVELER_NAMES[Math.abs(idx) % FALLBACK_TRAVELER_NAMES.length];
+  }
+  return clean;
+}
 
 function hashSeed(str) {
   let h = 2166136261;
@@ -18,12 +44,11 @@ function hashSeed(str) {
 }
 
 export function buildFiveHelpers(rows, playerId) {
-  const pool = (rows || []).map((r) => ({
-    name: r.name,
-    message: r.message,
+  const pool = (rows || []).map((r, i) => ({
+    name: sanitizeHelperName(r.name, i),
+    message: sanitizeBlessingMessage(r.message, i),
     isHost: false
   }));
-  // Seeded shuffle per player so >5 donors randomly assigns 5 distinct helpers per player
   let seed = hashSeed(String(playerId || 'default'));
   for (let i = pool.length - 1; i > 0; i--) {
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
@@ -31,25 +56,49 @@ export function buildFiveHelpers(rows, playerId) {
     [pool[i], pool[j]] = [pool[j], pool[i]];
   }
   const picked = pool.slice(0, 5);
-  let hostIdx = 0;
+  let fallbackIdx = 0;
   while (picked.length < 5) {
     picked.push({
-      name: '群主',
-      message: HOST_FALLBACK_MESSAGES[hostIdx % HOST_FALLBACK_MESSAGES.length],
+      name: FALLBACK_TRAVELER_NAMES[fallbackIdx % FALLBACK_TRAVELER_NAMES.length],
+      message: HOST_FALLBACK_MESSAGES[fallbackIdx % HOST_FALLBACK_MESSAGES.length],
       isHost: true
     });
-    hostIdx += 1;
+    fallbackIdx += 1;
   }
   return picked;
 }
 
+const BLESSING_CACHE_TTL_MS = 60000;
+let blessingCache = { ts: 0, rows: null };
+
+export function invalidateBlessingCache() {
+  blessingCache = { ts: 0, rows: null };
+}
+
+export async function getCachedBlessings(env) {
+  const nowMs = Date.now();
+  if (blessingCache.rows && (nowMs - blessingCache.ts) < BLESSING_CACHE_TTL_MS) {
+    return blessingCache.rows;
+  }
+  const res = await env.DB.prepare(
+    `SELECT player_id, player_name AS name, message FROM support_blessings ORDER BY created_at DESC LIMIT 40`
+  ).all();
+  const rows = res.results || [];
+  blessingCache = { ts: nowMs, rows };
+  return rows;
+}
+
 export const GOLD_ITEM = {
-  id: 'gold_kfc',
+  id: 'gold_ny2027',
   rarity: 5,
-  name: '¥50 疯狂星期四基金 · 群主请客券',
-  shortName: '¥50疯狂星期四',
-  desc: '群主亲自买单！凭核销码截图发群里直接找群主兑现 ¥50 疯狂星期四红包或代下单。',
-  art: 'assets/gold_kfc.jpg'
+  type: 'character',
+  isCharacter: true,
+  isNyPrize: true,
+  name: '初日大吉签',
+  shortName: '初日大吉签',
+  title: '元旦限定 · 纪念五星道具',
+  desc: '于 2027 岁首点亮的流金霄灯。灯火映雪，旧岁清零——愿你新的一年所念皆明朗，所行皆坦途，平安喜乐，万事胜意。',
+  art: 'assets/gold_ny2027.jpg'
 };
 
 export const CHARACTER_5_POOL = {
@@ -65,8 +114,8 @@ export const CHARACTER_5_POOL = {
     element: 'electro',
     vision: 'electro',
     title: '一心净土 · 雷',
-    desc: '“不必为错过的星光耿耿于怀。稻妻的雷光常伴你身侧，若觉得遗憾，便随我一同喝杯团子牛奶吧。”',
-    winDesc: '“难得的好光景，倒不必急着追究它能留存多久。既是值得欣喜的时刻，便好好收下吧——若顺路经过花见坂，不妨也替我带一份三彩团子。”',
+    desc: '“我命十方世界雷鸣平息，愿你新岁初日得享安宁。若今日得闲，便陪我在廊下玩两局歌牌吧——三彩团子已备好了，至于料理……咳，还是别让我进厨房了。”',
+    winDesc: '“难得岁首这般清静。既然你记得我，这些相伴的光景便不会随旧年消散。新的一年，也请继续与我一同品尝甜点心，走过下一个『永恒』吧。”',
     iconType: 'char_electro',
     art: 'assets/gi/chars/raiden-shogun.webp',
     elementBg: 'assets/gi/bg/element-electro-bg.webp'
@@ -82,13 +131,12 @@ export const CHARACTER_5_POOL = {
     element: 'hydro',
     vision: 'hydro',
     title: '公子 · 愚人众第十一席 · 水',
-    desc: '“怎么有点失落呀，伙伴？没等到想要的东西，心里空落落的也很正常。不过有我在呢，走吧，我陪你去逛逛，想吃什么都记在我账上。”',
-    winDesc: '“哈哈，真有你的，伙伴！我就知道好运迟早会偏向你这边。今晚可别客气，想吃什么尽管挑，能看到你这么开心我也很高兴。”',
+    desc: '“哟，伙伴！2027 新年快乐！外头雪光亮得跟老家一样，饭菜我亲手收拾了一桌子热腾腾的，快趁热吃——新的一年，无论如何都要好好活下去啊。”',
+    winDesc: '“哈哈哈，新年第一天就这么痛快！冬妮娅和托克要是知道我今天和你一块儿过节，肯定也会高兴。吃饱了咱们出去活动一下，2027 继续并肩作战吧，伙伴！”',
     iconType: 'char_hydro',
     art: 'assets/gi/chars/tartaglia.webp',
     elementBg: 'assets/gi/bg/element-hydro-bg.webp'
   },
-  // 16 位人气 5★ 通用池（全局唯一出金分配，绝不重复，全部配备官方立绘）
   nahida: {
     id: 'char_nahida',
     charKey: 'nahida',
@@ -100,8 +148,8 @@ export const CHARACTER_5_POOL = {
     element: 'dendro',
     vision: 'dendro',
     title: '白草净华 · 草',
-    desc: '“偶尔没摘到最想要的那颗星，也没关系的。闭上眼深呼吸一下，我会一直在这里陪你，等下一个闪闪发光的梦境降临。”',
-    winDesc: '“看呀，这就像在林间散步时，刚好接住了一片落下来的阳光。把这份雀跃藏进今天的记忆里吧，等夜深做梦的时候，它还会再亮起来的。”',
+    desc: '“听见了吗？2027 的第一阵风正在轻声说『新年快乐哦』。枣椰蜜糖我只拿了一小块，罐子乖乖放远了——把旧年的疲惫都放下吧，我已经为你准备好甜甜的新年梦境啦。”',
+    winDesc: '“以前我的梦里什么都有，唯独缺少来来往往的人，直到你成为我的『向导』。把闪闪发光的故事都收好吧，新的一年，也请继续牵着我的手往前走哦。”',
     iconType: 'char_dendro',
     art: 'assets/gi/chars/nahida.webp',
     elementBg: 'assets/gi/bg/element-dendro-bg.webp'
@@ -117,8 +165,8 @@ export const CHARACTER_5_POOL = {
     element: 'geo',
     vision: 'geo',
     title: '尘世闲游 · 岩',
-    desc: '“世事无常，偶有错肩亦是常理。不必挂怀，往后余途，且由我与你同行。待闲暇时，不妨同去茶馆小坐一叙。”',
-    winDesc: '“难得遇上这般称心的机缘，倒真是桩美事。今日便不必为琐事费神了，寻一处清静去处，品茗尝鲜，好好享受这片刻闲适吧。”',
+    desc: '“岁首寒深，找处暖和地方避避雪吧。长桌茶具已备好，文火慢炖的腌笃鲜也正出锅——新岁伊始，不必谈什么契约，只管坐下品茗闲谈便是。”',
+    winDesc: '“旧岁更迭，人间灯火常新。契约无法丈量情谊的重量，但能与你这位『朋友』共迎新岁，已是难得美事。愿你在 2027 诸事顺遂，平安喜乐。”',
     iconType: 'char_geo',
     art: 'assets/gi/chars/zhongli.webp',
     elementBg: 'assets/gi/bg/element-geo-bg.webp'
@@ -134,8 +182,8 @@ export const CHARACTER_5_POOL = {
     element: 'anemo',
     vision: 'anemo',
     title: '红叶逐荒波 · 风',
-    desc: '“风有时会把期待吹向别处，但也正因如此，才将我带到了你身旁。别急，歇一歇，前面的路我陪你一起走。”',
-    winDesc: '“方才风声轻快，我便猜到你这里必有喜讯。难得天朗气清，又有好心情相伴，不如就此放慢脚步，去尝尝想念已久的滋味吧。”',
+    desc: '“抬头见云，侧耳听风，壶中有酒，我心太平。岁首雪后格外安静，我刚烤好了鱼，也温了一壶清酒——不必急着赶路，今日且与故知共听新岁第一阵风吧。”',
+    winDesc: '“方才风声轻快，便知你这里喜气盈门。人与人的『缘』不是那么容易断掉的东西，异乡有故知相伴迎新，便胜过世间无数风景。新年安康。”',
     iconType: 'char_anemo',
     art: 'assets/gi/chars/kaedehara-kazuha.webp',
     elementBg: 'assets/gi/bg/element-anemo-bg.webp'
@@ -151,8 +199,8 @@ export const CHARACTER_5_POOL = {
     element: 'pyro',
     vision: 'pyro',
     title: '雪霁梅香 · 火',
-    desc: '“哎呀，眉头皱起来可就不可爱啦！没遇上想要的那份好运气，这不还有本堂主嘛——走，我带你去吃顿热腾腾的，包你开心！”',
-    winDesc: '“嘿嘿，瞧你这副眉开眼笑的样子，本堂主看了也跟着开心！今日诸事大吉，快去吃顿热腾腾的好吃的，把这份好心情从头暖到脚吧！”',
+    desc: '“嘻嘻，旧年溜走喽，新年报到喽！水煮鱼配虾饺已经上桌，暖茶也沏好啦——早起身体好，今天可不许赖床。咱俩先吃饱喝足，再去红灯笼底下逛一圈！”',
+    winDesc: '“新年伊始天朗气清，本堂主掐指一算——你今年必定诸事大吉！要是有谁敢在 2027 惹你不痛快，记得喊我，胡桃我定当全力以赴，绝不推辞！”',
     iconType: 'char_pyro',
     art: 'assets/gi/chars/hu-tao.webp',
     elementBg: 'assets/gi/bg/element-pyro-bg.webp'
@@ -168,8 +216,8 @@ export const CHARACTER_5_POOL = {
     element: 'cryo',
     vision: 'cryo',
     title: '白鹭霜华 · 冰',
-    desc: '“若是此刻心里有一点小失落，请不必强撑着。茶已经温好了，无论什么时候，绫华都会陪在你身边。”',
-    winDesc: '“方才见你眉眼弯弯的模样，绫华也忍不住跟着高兴起来。这般称心的日子并不多见，请务必放宽心，好好享用这份属于你的馈赠。”',
+    desc: '“雪霁银妆素，新岁美景当前，我在茶室备好了热茶与偷偷做好的茶泡饭。稍微有点累了……在踏上新一年的旅途前，可以让我靠一下你的肩膀吗？一下就好。”',
+    winDesc: '“像这样悠闲安稳、与你共度元旦的时光，如果再多一点就好了……我真贪心呀。愿新的一年里，我们还能一起去看更多异国的节日与风景。”',
     iconType: 'char_cryo',
     art: 'assets/gi/chars/kamisato-ayaka.webp',
     elementBg: 'assets/gi/bg/element-cryo-bg.webp'
@@ -185,8 +233,8 @@ export const CHARACTER_5_POOL = {
     element: 'hydro',
     vision: 'hydro',
     title: '兰生幽谷 · 水',
-    desc: '“牌局哪有次次都顺风的？放轻松，既然我都现身了，今天的底牌就稳了一半。剩下的，交给我来替你撑场子。”',
-    winDesc: '“掷出了最漂亮的一点呢。难得今晚风向和骰子都站在你这边，别拘着了，收好这份好运，舒舒服服去吃顿喜欢的吧。”',
+    desc: '“新年好啊，今天吃了点什么？……我就随口问问。岩上茶室的雅间替你留着，桌上有微辣不甜的点心和温好的牛奶。新的一年，偶尔也允许自己放松一会儿吧。”',
+    winDesc: '“呵，看来新年的骰子和风向都偏心你这边呢。跟我相处不用警惕，我从来不算计自己认可的人——收好这份好运，2027 也请多多关照了。”',
     iconType: 'char_hydro',
     art: 'assets/gi/chars/yelan.webp',
     elementBg: 'assets/gi/bg/element-hydro-bg.webp'
@@ -202,8 +250,8 @@ export const CHARACTER_5_POOL = {
     element: 'anemo',
     vision: 'anemo',
     title: '久世浮倾 · 风',
-    desc: '“啧，就为了这点小事耷拉着脸？真是拿你没办法……行了，别一副天塌了的样子，好歹我也在这儿，还不至于让你吃亏。”',
-    winDesc: '“……啧，看你笑得那么开心，倒也挺难得的。行了，难得撞上件顺心事，就别管别的了，去吃顿想吃的吧。”',
+    desc: '“呵，底下吵吵闹闹的有什么好看？把手给我——别紧张啊，只是带你去高处看看新年的第一道晴光而已。清苦热茶倒好了，你管好自己别饿着，谢来谢去的就免了。”',
+    winDesc: '“无聊的一年总算翻篇了。既然说过要偿还你的恩情，新的一年我自然也不会随便消失。风大的话就站到我身后吧——这种小事，还不至于让我费心。”',
     iconType: 'char_anemo',
     art: 'assets/gi/chars/wanderer.webp',
     elementBg: 'assets/gi/bg/element-anemo-bg.webp'
@@ -219,8 +267,8 @@ export const CHARACTER_5_POOL = {
     element: 'anemo',
     vision: 'anemo',
     title: '护法夜叉 · 风',
-    desc: '“……不必在意一时的得失。若心绪烦闷，便去望舒客栈坐坐。只要唤我之名，我便一直都在。”',
-    winDesc: '“……尘世间的喜乐，我虽不甚通晓，但见你眉间舒展，便知是件好事。今晚不必顾虑其他，去吃些喜欢的东西吧。”',
+    desc: '“凡人的节庆总是喧闹。不过……你若想看灯火，我便陪你在望舒客栈露台坐一会儿。这只梧桐树叶蝴蝶拿去吧，可以辟邪。你去安心迎新，我会在这里等你。”',
+    winDesc: '“……杏仁豆腐的味道，像一场安稳的美梦。尘世的喜乐我虽不甚通晓，但见你眉间舒展，便知是好事。新的一年，只要唤我之名，我便一直都在。”',
     iconType: 'char_anemo',
     art: 'assets/gi/chars/xiao.webp',
     elementBg: 'assets/gi/bg/element-anemo-bg.webp'
@@ -236,8 +284,8 @@ export const CHARACTER_5_POOL = {
     element: 'anemo',
     vision: 'anemo',
     title: '风色诗人 · 风',
-    desc: '“诶嘿，别叹气呀，叹气会把好运吹跑的！来，听我弹首小曲儿换换心情——不管风往哪儿吹，我都会陪着你的。”',
-    winDesc: '“诶嘿，这可真是一段值得谱进诗里的好故事！既然今天风向这么偏心你，快去大快朵颐吧——要是能顺便请吟游诗人喝上一杯苹果酿，就再好不过啦！”',
+    desc: '“欸嘿，新年快乐呀！苹果酒满上了，我还烤了只苹果蛋糕——虽然出炉时有点塌，但诚意十足！把你这一年的故事当稿费讲给我听吧，2027 的第一首歌，就叫『旅行者之风』！”',
+    winDesc: '“以前我的愿望是游历整个世界，现在嘛，多了一条限定条件——那就是跟你一起。记叙者果然要和冒险者并肩迎新才完整呀，嘿嘿，趁雪还没化咱们去打雪仗吧！”',
     iconType: 'char_anemo',
     art: 'assets/gi/chars/venti.webp',
     elementBg: 'assets/gi/bg/element-anemo-bg.webp'
@@ -253,8 +301,8 @@ export const CHARACTER_5_POOL = {
     element: 'electro',
     vision: 'electro',
     title: '浮世笑百姿 · 雷',
-    desc: '“哎呀，怎么露出这副表情，小家伙？既然我都亲自来赴约了，这点小小的遗憾，就当作故事里有趣的小插曲吧，有我在呢。”',
-    winDesc: '“哦呀？看来连鸣神大社的御神签都要甘拜下风了呢，小家伙。难得有这般好兴致，可别辜负了今晚——至于我嘛，油豆腐就记在你的喜气上吧。”',
+    desc: '“岁首初日，不做些什么真是浪费。小家伙，热腾腾的狐狸乌冬已经端上来了，吃完随我一同去神社散散步吧——不许拒绝哦，权当为 2027 添个好彩头。”',
+    winDesc: '“哎呀，看来连鸣神大社的大吉签都要让位了呢。你我共处之时，贵在互相观照。好了，收起宫司的客套话——祝你新的一年诸事顺遂，故事比去年更精彩，呵呵。”',
     iconType: 'char_electro',
     art: 'assets/gi/chars/yae-miko.webp',
     elementBg: 'assets/gi/bg/element-electro-bg.webp'
@@ -270,8 +318,8 @@ export const CHARACTER_5_POOL = {
     element: 'cryo',
     vision: 'cryo',
     title: '循循守月 · 冰',
-    desc: '“请别难过……如果今天觉得有些累了，不妨把烦恼先放一放。虽然我不太擅长哄人，但我会一直陪在你身边的。”',
-    winDesc: '“太、太好了！看到你这么开心，连我处理公文时的疲惫都消散了不少。难得有这样轻松的夜晚，请一定要抛开琐事，好好享受美食呀。”',
+    desc: '“唔……谢谢你一直陪我说话。我试着做了清心花凉糕，还泡了清茶，虽然卖相有点青涩……安逸的新年氛围，我很喜欢。愿你今年每个梦都踏实而香甜。”',
+    winDesc: '“欸、真的吗？看到你这么轻松开心，连我攒了一整年的公文疲惫都散去了呢。难得新年伊始，请允许自己安心歇一歇——2027 也请多多保重身体呀。”',
     iconType: 'char_cryo',
     art: 'assets/gi/chars/ganyu.webp',
     elementBg: 'assets/gi/bg/element-cryo-bg.webp'
@@ -287,8 +335,8 @@ export const CHARACTER_5_POOL = {
     element: 'dendro',
     vision: 'dendro',
     title: '诲韬诤言 · 草',
-    desc: '“为小概率事件消耗情绪并不划算。与其纠结没发生的结果，不如先去吃顿好的——至少现在，我就在这里。”',
-    winDesc: '“能碰上这么顺心的结果，确实省了不少无谓的波折。既然心情正好，今晚就别想些费神的事了，安安心心去吃顿喜欢的晚饭吧。”',
+    desc: '“今天是假期，我不打算去广场凑热闹。如果你也不喜欢无意义的喧闹，就留在这里看书吧——咖啡和干食点心都在桌上，耳机我也摘下来了。”',
+    winDesc: '“比起在元旦这一天倾注多余的热情，把 2027 的每一天都过得舒坦显然更实际。你这方面做得不错。新年快乐，明天照旧。”',
     iconType: 'char_dendro',
     art: 'assets/gi/chars/alhaitham.webp',
     elementBg: 'assets/gi/bg/element-dendro-bg.webp'
@@ -304,8 +352,8 @@ export const CHARACTER_5_POOL = {
     element: 'hydro',
     vision: 'hydro',
     title: '莲光落舞筵 · 水',
-    desc: '“没关系的，没关系的！你看，只要能遇见彼此就已经是很棒的事啦。如果还是有点小失落，我就为你跳一支舞吧！”',
-    winDesc: '“哇，真的中了！感觉整座大巴扎都要跟着亮起来了呢！这么开心的日子，请务必让我为你跳一支祝福之舞——然后快去吃顿好吃的吧！”',
+    desc: '“你看，窗外旋转的雪花像不像自然的精灵在跳舞？来，跟着我用右手画一个大大的圆，把去年的烦恼都放进去用力推出去——然后，让我为你跳一支 2027 的第一支舞吧！”',
+    winDesc: '“那个……和你待在一起，总觉得心里暖洋洋的，像被照亮的绿洲一样。大巴扎的甜食已经备好啦，若还有想倾诉的心事，我很乐意一直当你的听众哦！”',
     iconType: 'char_hydro',
     art: 'assets/gi/chars/nilou.webp',
     elementBg: 'assets/gi/bg/element-hydro-bg.webp'
@@ -321,8 +369,8 @@ export const CHARACTER_5_POOL = {
     element: 'pyro',
     vision: 'pyro',
     title: '琉焰华舞 · 火',
-    desc: '“嘿！别灰心嘛，错过一次有什么大不了的！来来来，跟我一起看烟花去，保证把不开心全炸飞——有我在，今天绝不让你孤单！”',
-    winDesc: '“哇哈哈！我就说嘛，好事总会挑最意想不到的时候砰地一下炸开！快去吃顿最香的，等吃完咱们再去海边放几支烟花，把今晚的运气全留下来！”',
+    desc: '“提问时间——！元旦怎么能少了烟花和甜团子呢？甜甜宝珠里的糖分你一半，跟你在一起，就算只是踩踩雪、聊聊天都怎么说不腻。准备好迎接 2027 的第一场烟花了吗！”',
+    winDesc: '“烟花易逝，人情长存！我很想和你静静看完这场新年烟花，把今天的美景和你的心愿全记下来——放心，不是到此为止，我们的故事今年才更精彩呢！”',
     iconType: 'char_pyro',
     art: 'assets/gi/chars/yoimiya.webp',
     elementBg: 'assets/gi/bg/element-pyro-bg.webp'
@@ -338,8 +386,8 @@ export const CHARACTER_5_POOL = {
     element: 'cryo',
     vision: 'cryo',
     title: '浪沫的旋舞 · 冰',
-    desc: '“哼，今天没能如愿这笔账，我先替你记下了。作为补偿，待会儿陪我去喝一杯——别想拒绝，有我在你身边，还怕什么？”',
-    winDesc: '“哼，一个人悄悄撞上这么好的运气，这个仇我先记下了。不过看在你今天心情这么好的份上，就罚你去吃顿最合胃口的，别扫了兴致。”',
+    desc: '“『愿柔风伴你，度过安详的一岁。』……旧贵族的问候里，难得有句中听的。冰镇番茄肉冻蛋卷和冰树莓薄荷酒我都备好了，去年没清算完的仇，就留到今年一起算吧。”',
+    winDesc: '“哼，让我大老远陪你过元旦，这个仇我记下了。不过——在清算之前，2027 年你可要生龙活虎、平安无事才行，明白了吗？”',
     iconType: 'char_cryo',
     art: 'assets/gi/chars/eula.webp',
     elementBg: 'assets/gi/bg/element-cryo-bg.webp'
@@ -355,8 +403,8 @@ export const CHARACTER_5_POOL = {
     element: 'cryo',
     vision: 'cryo',
     title: '霜冕昭苏 · 冰',
-    desc: '“不必为短暂的错失而感伤。风雪之外总有新生的黎明，今夜便安心歇息吧——至少此刻，我会守在你身旁。”',
-    winDesc: '“凛冬偶有晴光破云，今日这份馈赠，正是属于你的冠冕。不必拘礼，且安心接下这份偏爱，愿今夜的灯火为你久留。”',
+    desc: '“新年的第一场雪落下来了。在至冬，这种时候人们总是会聚在炉火旁取暖的……既然是你，叫我娜丝塔夏就好。浓咖啡还温着，今日破例替你也替自己加一匙糖吧。”',
+    winDesc: '“既然风雪已经平息，旧年的纷扰便留在昨日吧。愿所有明亮澄澈的梦，都像柔软的雪一样落到你枕边——同行者，祝愿今年的你，比去年更幸福。”',
     iconType: 'char_cryo',
     art: 'assets/gi/chars/anastasya.webp',
     elementBg: 'assets/gi/bg/element-cryo-bg.webp'
@@ -372,8 +420,8 @@ export const CHARACTER_5_POOL = {
     element: 'electro',
     vision: 'electro',
     title: '冬宫侍影 · 雷',
-    desc: '“不必失落。思绪混乱时，不妨先歇息片刻，喝杯温度刚好的红茶。风雪再大，我也愿做那个在炉火旁为你添柴的人——整理好心绪，随时再出发便是。”',
-    winDesc: '“结果已定，正合心意。今夜就不必为琐事费神了，这份礼遇请安心收下；其余的收尾与守候，像往常一样交给我便好。”',
+    desc: '“岁末的杂务已全部归置妥当。更衣室里备好了熨烫平整、清香如新的居家服，茶壶里的红茶也正合温度——即便没有女皇的旨意，新的一年，我也愿做那个在炉火旁为你添柴的人。”',
+    winDesc: '“像这样安静地陪你迎来新岁，对我而言也是难得的放松。今日请不必为琐事费神，往后的风雪与路途，不会再是你一人独行。”',
     iconType: 'char_electro',
     art: 'assets/gi/chars/danica.webp?v=4',
     elementBg: 'assets/gi/bg/element-electro-bg.webp'
@@ -389,8 +437,8 @@ export const CHARACTER_5_POOL = {
     element: 'cryo',
     vision: 'cryo',
     title: '孤辰茕怀 · 冰',
-    desc: '“你似乎有些失落。我不太懂世俗的宽慰之词，但若你觉得难过，我便留在这里陪你——有我在，没人能让你受委屈。”',
-    winDesc: '“你笑起来了。师父说过，世人遇上称心之事，便会寻些佳肴同乐。我虽不懂其中门道，但见你欢喜，便也觉得今日极好。”',
+    desc: '“我将湖面冻成了明镜，好让新岁的晴云与人间灯火一同映在眼前。连心面刚出锅，清心茶也按你上次教的方子泡好了——放心歇息吧，我会一直替你守着。”',
+    winDesc: '“我无意追求寿命的长度，却想与结缘之人相处得长久。你才是真正能锁住我的红绳——2027 年，无论欢喜还是烦恼，都请留在我身旁说给我听。”',
     iconType: 'char_cryo',
     art: 'assets/gi/chars/shenhe.webp',
     elementBg: 'assets/gi/bg/element-cryo-bg.webp'
@@ -406,8 +454,8 @@ export const CHARACTER_5_POOL = {
     element: 'hydro',
     vision: 'hydro',
     title: '不休独舞 · 水',
-    desc: '“咳，别摆出那副提不起劲的表情嘛！哪怕这一幕没能如愿，本该谢幕的时候也还没到。要不要跟我去喝杯下午茶、吃块蛋糕？下一场演出，一定比刚才更精彩！”',
-    winDesc: '“哇——看见了吗，聚光灯果然还是落在了你身上！既然迎来了这么漂亮的高潮，今天的大餐可要好好享用——当然，要是能顺便带我一块小蛋糕就更好啦！”',
+    desc: '“咳，2027 的开场聚光灯可不能少了本大明星！今天的通心粉配什么酱我都挑好了，小蛋糕也切了双份——『我』的独舞早已落幕，新的一年，开场的就是『我们』的新故事啦！”',
+    winDesc: '“跟你在一起时，我总能一直保持愉快的心情，真不可思议。呼……新年第一天不用起那么早也没关系吧？记得准时叫我起来吃蛋糕，可不许先溜哦！”',
     iconType: 'char_hydro',
     art: 'assets/gi/chars/furina.webp',
     elementBg: 'assets/gi/bg/element-hydro-bg.webp'
@@ -423,8 +471,8 @@ export const CHARACTER_5_POOL = {
     element: 'electro',
     vision: 'electro',
     title: '霆霓快雨 · 雷',
-    desc: '“机会稍纵即逝，但也不必为了这一时的结果停下脚步。要是累了，就先歇上三分钟——等调整好状态，我们再重新规划下一步，结果终究要靠自己争回来。”',
-    winDesc: '“不错，没浪费这次机会。既然事情已经漂亮落幕，今天就不必赶着继续忙活了——劳逸结合也是合理规划的一部分，放心去吃顿好的吧。”',
+    desc: '“新岁初启，去年的收尾清单我已经提前勾完了。难得工作告一段落，要不要陪我去璃月港逛逛？刚出锅的金丝虾球，吃一个就能把攒下的疲惫扫光。”',
+    winDesc: '“不用和我太客气，有话直说才是我最欣赏你的地方。这盏雷元素小灯收好，需要光的时候就点亮它——2027 年，也请继续站在我身边，见证更好的明天吧。”',
     iconType: 'char_electro',
     art: 'assets/gi/chars/keqing.webp',
     elementBg: 'assets/gi/bg/element-electro-bg.webp'
@@ -440,8 +488,8 @@ export const CHARACTER_5_POOL = {
     element: 'hydro',
     vision: 'hydro',
     title: '月吟幽羽 · 水',
-    desc: '“没关系的……要是风太大睁不开眼，就把手给我吧。我的歌并不为谁而唱，但如果你此刻累了，我可以哼一会儿，陪你等片刻的安宁。”',
-    winDesc: '“今天的月色好像格外明亮呢。愿望实现了吗？……嗯，那你可以坐到我的摇椅上歇一会儿，去享受属于你的好时光吧。我会记得这一刻的。”',
+    desc: '“雪落下来的时候，世界好像悄悄安静了呢。你可以坐到我的摇椅上歇一会儿，我泡了温茶，还有带着麦香的面包……要是新年的夜晚睡不着，我轻声为你唱支歌，好不好？”',
+    winDesc: '“我曾以为自己一直在流浪，月亮才是我的『家』。但现在，因为有你在，我的『家』变得更近、也更暖了。2027 年，我们一起去雪地里和月灵们玩吧。”',
     iconType: 'char_hydro',
     art: 'assets/gi/chars/columbina.webp',
     elementBg: 'assets/gi/bg/element-hydro-bg.webp'
@@ -457,8 +505,8 @@ export const CHARACTER_5_POOL = {
     element: 'geo',
     vision: 'geo',
     title: '机巧偶影 · 岩',
-    desc: '“啧，这结果确实不怎么体面。算了，来都来了——先坐下喝杯浓咖啡、吃块点心吧。别误会，我只是讨厌看人垂头丧气地坐在我面前罢了。”',
-    winDesc: '“……哼，勉强算是配得上今天这场茶会吧。既然难得碰上了称心的结果，就赶紧去兑现你的大餐，别在这里耽误我下午看书的时间了。”',
+    desc: '“元旦也跑来找我？我这里可不是茶馆……算了，来都来了，让法洁欧端些热咖啡和我亲手烤的蛋糕出来。别误会，我只是讨厌大冷天看人在外头吹风罢了。”',
+    winDesc: '“哼，勉强算是配得上今天这场新年茶会吧。你困了就先去歇着，我要趁安静再调校一会儿机关——我没有作息不规律！……新年快乐，啰嗦的家伙。”',
     iconType: 'char_geo',
     art: 'assets/gi/chars/sandrone.webp',
     elementBg: 'assets/gi/bg/element-geo-bg.webp'
@@ -532,7 +580,7 @@ export function genVerifyCode() {
   for (let i = 0; i < 4; i++) {
     out += chars[Math.floor(Math.random() * chars.length)];
   }
-  return `KFC-50-${out}`;
+  return `NY2027-${out}`;
 }
 
 const FACE_STEMS = new Set([
@@ -544,7 +592,7 @@ const FACE_STEMS = new Set([
 ]);
 
 const ITEM_CATALOG = (() => {
-  const map = { [GOLD_ITEM.id]: { ...GOLD_ITEM, type: 'character', isCharacter: true } };
+  const map = { [GOLD_ITEM.id]: GOLD_ITEM };
   for (const v of Object.values(CHARACTER_5_POOL)) map[v.id] = v;
   for (const v of PURPLE_POOL) map[v.id] = v;
   for (const v of BLUE_POOL) map[v.id] = v;
@@ -559,10 +607,11 @@ export function buildInventory(rows) {
     const art = meta.art || '';
     const m = art.match(/\/([a-z0-9_-]+)\.webp(?:\?|$)/i);
     const stem = m ? m[1].toLowerCase() : '';
-    const isChar = Boolean(meta.isCharacter || meta.type === 'character' || meta.id === 'gold_kfc');
+    const isChar = Boolean(meta.isCharacter || meta.type === 'character' || meta.id === 'gold_ny2027');
     const hasFace = isChar && FACE_STEMS.has(stem);
     inv.push({
       id: meta.id,
+      charKey: meta.charKey || '',
       name: meta.name,
       shortName: meta.shortName || meta.name,
       rarity: meta.rarity,

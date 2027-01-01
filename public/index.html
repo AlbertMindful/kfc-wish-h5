@@ -6,16 +6,16 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="疯狂星期四" />
+  <meta name="apple-mobile-web-app-title" content="初日大吉签" />
   <meta name="theme-color" content="#141c32" />
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="apple-touch-icon" href="assets/gi/ui/brand.png" />
-  <title>祈愿 · 疯狂星期四</title>
+  <title>祈愿 · 2027 初日大吉签</title>
     <link rel="preload" href="assets/gi/fonts/optimized_zh_web.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="assets/gi/fonts/optimized_global_web.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="assets/nier-lyric-serif.woff2?v=regular" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="assets/gi/bg/wish-background.webp" as="image" />
-  <link rel="preload" href="assets/banner.jpg" as="image" />
+  <link rel="preload" href="assets/ny2027_banner.jpg" as="image" />
   <link rel="preload" href="assets/gi/ui/button.webp" as="image" />
   <link rel="preload" href="assets/gi/ui/intertwined-fate.webp" as="image" />
   <link rel="preload" href="assets/gi/ui/brand.png" as="image" />
@@ -1118,65 +1118,97 @@
     }
     @media (max-width: 720px) { .gi-reveal-logo { height: 28px; left: 14px; bottom: 12px; } }
 
-    /* Crazy Thursday (gold_kfc) Exclusive Abstract / Meme Reveal Mode */
+    /* 2027 初日大吉签 — Grand Ceremonial Fireworks & Golden Radiance Reveal */
     .reveal-overlay.kfc-abstract {
-      background: radial-gradient(circle at 50% 48%, #5c1608 0%, #240704 58%, #0e0404 100%) !important;
+      background: radial-gradient(circle at 50% 44%, #6a1d0c 0%, #310a08 46%, #12060c 100%) !important;
     }
     .kfc-sunburst {
-      position: fixed; inset: -40vmax; z-index: 1; pointer-events: none; opacity: 0;
-      background: repeating-conic-gradient(
-        from 0deg,
-        rgba(255, 206, 68, 0.24) 0deg 10deg,
-        rgba(229, 36, 36, 0.14) 10deg 20deg
-      );
-      animation: kfcSpin 14s linear infinite;
+      position: fixed; inset: -50vmax; z-index: 1; pointer-events: none; opacity: 0;
+      background:
+        radial-gradient(circle at center, rgba(255, 224, 128, 0.36) 0%, transparent 42%),
+        repeating-conic-gradient(
+          from 0deg,
+          rgba(255, 214, 102, 0.28) 0deg 6deg,
+          rgba(214, 48, 36, 0.08) 6deg 14deg,
+          transparent 14deg 20deg
+        );
+      animation: kfcSpin 18s linear infinite;
     }
     .reveal-overlay.kfc-abstract .kfc-sunburst { opacity: 1; }
     @keyframes kfcSpin { to { transform: rotate(360deg); } }
 
-    .kfc-danmaku-layer {
-      position: fixed; inset: 0; z-index: 2; pointer-events: none; overflow: hidden;
+    .ny-fireworks-canvas {
+      position: fixed; inset: 0; width: 100%; height: 100%;
+      z-index: 3; pointer-events: none;
     }
-    .kfc-danmaku {
-      position: absolute; left: 105%; white-space: nowrap;
-      font-family: var(--font-display); font-weight: 900;
-      font-size: clamp(14px, 3.8dvh, 28px);
-      color: #ffe885; text-shadow: 0 2px 0 #b81d13, 0 0 14px rgba(255, 200, 40, 0.85);
-      animation: kfcFly linear infinite;
-      opacity: 0.78;
-    }
-    @keyframes kfcFly {
-      0% { transform: translateX(0); }
-      100% { transform: translateX(-145vw); }
-    }
+    .kfc-danmaku-layer { display: none !important; }
     .reveal-overlay.kfc-abstract .gi-reveal-info { z-index: 15; }
-    .reveal-overlay.kfc-abstract .gold-cert { background: rgba(24, 16, 10, 0.94); }
+    .reveal-overlay.kfc-abstract .gold-cert {
+      background: linear-gradient(145deg, rgba(36, 18, 12, 0.94), rgba(20, 12, 10, 0.96));
+      border: 1.5px solid rgba(255, 218, 122, 0.85);
+      box-shadow: 0 0 36px rgba(255, 198, 72, 0.42), inset 0 0 18px rgba(255, 218, 122, 0.12);
+    }
     .reveal-overlay.kfc-abstract .gold-prize-art {
       position: relative;
-      border: 4px solid #ffd54f;
+      overflow: visible;
+      border: 3.5px solid #ffe082;
       border-radius: 18px;
-      box-shadow: 0 0 42px rgba(255, 196, 36, 0.92), 0 0 90px rgba(235, 42, 26, 0.65);
+      box-shadow:
+        0 0 28px rgba(255, 236, 168, 0.95),
+        0 0 72px rgba(255, 186, 48, 0.82),
+        0 0 135px rgba(226, 56, 32, 0.62);
       filter: none !important;
       opacity: 1 !important;
-      animation: kfcBounce 1.6s ease-in-out infinite alternate !important;
+      animation: nyCardGrandEntrance 1.1s cubic-bezier(0.16, 1, 0.3, 1) forwards, nyCardFloatGlow 2.8s ease-in-out 1.1s infinite alternate !important;
+    }
+    .reveal-overlay.kfc-abstract .gold-prize-art::before {
+      content: "";
+      position: absolute; inset: -14px; border-radius: 26px; pointer-events: none;
+      border: 2px solid rgba(255, 224, 130, 0.72);
+      box-shadow: 0 0 32px rgba(255, 206, 86, 0.55);
+      animation: nyHaloPulse 2.2s ease-in-out infinite;
+    }
+    .reveal-overlay.kfc-abstract .gold-prize-art::after {
+      content: "";
+      position: absolute; inset: 0; border-radius: 14px; pointer-events: none;
+      background: linear-gradient(118deg, transparent 22%, rgba(255, 250, 220, 0.62) 48%, transparent 74%);
+      background-size: 240% 240%;
+      animation: nyShimmerSweep 2.6s ease-in-out infinite;
+    }
+    .reveal-overlay.kfc-abstract .gold-prize-art img {
+      border-radius: 14px;
     }
     .kfc-stamp {
-      position: absolute; top: -18px; right: -22px; z-index: 8;
-      padding: 6px 14px; border-radius: 8px;
-      background: linear-gradient(135deg, #e52424, #ff7a00);
-      border: 2.5px solid #fff3b0; color: #fffbe6;
-      font-family: var(--font-display); font-size: 18px; font-weight: 900;
-      letter-spacing: 0.06em; transform: rotate(11deg);
-      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
-      animation: kfcStampPop 0.55s cubic-bezier(0.22, 1.4, 0.36, 1) 0.9s both;
+      position: absolute; top: -16px; right: -20px; z-index: 9;
+      padding: 5px 13px; border-radius: 8px;
+      background: linear-gradient(135deg, #c9221d, #e85a1c);
+      border: 2px solid #ffebb0; color: #fff8dc;
+      font-family: var(--font-display); font-size: 16px; font-weight: 900;
+      letter-spacing: 0.1em; transform: rotate(10deg);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55), 0 0 18px rgba(255, 208, 86, 0.55);
+      animation: kfcStampPop 0.62s cubic-bezier(0.22, 1.4, 0.36, 1) 0.75s both;
     }
-    @keyframes kfcBounce {
-      0% { transform: scale(0.96) rotate(-2.2deg); }
-      100% { transform: scale(1.05) rotate(2.2deg); }
+    @keyframes nyCardGrandEntrance {
+      0% { opacity: 0; transform: scale(2.15) rotate(-6deg); filter: brightness(2.4); }
+      45% { opacity: 1; transform: scale(0.94) rotate(1.5deg); filter: brightness(1.35); }
+      72% { transform: scale(1.05) rotate(-0.8deg); filter: brightness(1.1); }
+      100% { opacity: 1; transform: scale(1) rotate(0deg); filter: brightness(1); }
+    }
+    @keyframes nyCardFloatGlow {
+      0% { transform: translateY(0) scale(1); box-shadow: 0 0 32px rgba(255, 236, 168, 0.9), 0 0 80px rgba(255, 186, 48, 0.78), 0 0 140px rgba(226, 56, 32, 0.55); }
+      100% { transform: translateY(-7px) scale(1.035); box-shadow: 0 0 46px rgba(255, 244, 196, 1), 0 0 108px rgba(255, 198, 64, 0.95), 0 0 175px rgba(235, 68, 36, 0.72); }
+    }
+    @keyframes nyHaloPulse {
+      0%, 100% { opacity: 0.45; transform: scale(0.98); }
+      50% { opacity: 0.95; transform: scale(1.045); }
+    }
+    @keyframes nyShimmerSweep {
+      0% { background-position: 140% 0; }
+      55%, 100% { background-position: -90% 0; }
     }
     @keyframes kfcStampPop {
       0% { opacity: 0; transform: scale(2.8) rotate(-14deg); }
-      100% { opacity: 1; transform: scale(1) rotate(11deg); }
+      100% { opacity: 1; transform: scale(1) rotate(10deg); }
     }
 
     /* Banner Card Details Button */
@@ -2119,6 +2151,7 @@
   <audio id="clickAudio" preload="auto" src="assets/button.mp3"></audio>
   <audio id="bgmAudio" loop preload="auto" src="assets/gi/sfx/wish-backsound.ogg"></audio>
   <audio id="nierBgmAudio" preload="auto" src="assets/nier-weight-of-the-world.m4a"></audio>
+  <audio id="nyWinAudio" preload="auto" src="assets/ny2027-win.m4a"></audio>
 
   <div class="screen">
     <header class="topbar">
@@ -2149,7 +2182,7 @@
 
     <main class="main-area">
       <div class="gi-banner-poster">
-        <img class="banner-bg" src="assets/banner.jpg" alt="疯狂星期四祈愿" />
+        <img class="banner-bg" src="assets/ny2027_banner.jpg" alt="2027 初日大吉签祈愿" />
         <div class="banner-scrim"></div>
 
         <div class="ribbon-wrap">
@@ -2157,10 +2190,10 @@
         </div>
 
         <div class="banner-mid">
-          <h2 class="banner-title font-serif-gi"><span class="gold">疯狂</span><span class="ink">星期四</span></h2>
+          <h2 class="banner-title font-serif-gi"><span class="gold">初日</span><span class="ink">大吉签</span></h2>
           <div class="banner-rule">
             <div class="banner-rule-head">获取概率提升！</div>
-            <div class="banner-rule-strip">每十次祈愿必出四星或以上物品。</div>
+            <div class="banner-rule-strip">每发单抽与十连皆必出五星，抽满必得「初日大吉签」。</div>
             <p class="banner-rule-sub">活动限定五星物品仅在UP期间，通过对应祈愿获得。具体内容查看【详情】</p>
           </div>
         </div>
@@ -2175,11 +2208,11 @@
           </div>
           <div class="plate">
             <div class="plate__top">
-              <span class="plate__name font-serif-gi">疯狂星期四</span>
+              <span class="plate__name font-serif-gi">初日大吉签</span>
               <span class="plate__up">UP!</span>
             </div>
             <span class="plate__stars">★★★★★</span>
-            <span class="plate__sub">限定五星 · 活动祈愿</span>
+            <span class="plate__sub">2027 元旦限定五星 · 活动祈愿</span>
           </div>
         </div>
       </div>
@@ -2190,7 +2223,7 @@
         <button id="btnInventory" type="button" class="gi-pill">仓库</button>
         <button id="btnHistory" type="button" class="gi-pill">历史记录</button>
         <button id="btnDonate" type="button" class="gi-pill">送出祝愿</button>
-        <button id="btnAdmin" type="button" class="gi-pill hidden" style="color:#b85a18;">群主后台</button>
+        <button id="btnAdmin" type="button" class="gi-pill hidden" style="color:#b85a18;">管理后台</button>
       </div>
       <div class="footer-right">
         <button id="btnWish1" type="button" class="gi-wish-btn">
@@ -2230,6 +2263,7 @@
   <div id="revealOverlay" class="reveal-overlay hidden">
     <canvas id="revealBokeh"></canvas>
     <div id="kfcSunburst" class="kfc-sunburst hidden"></div>
+    <canvas id="nyFireworksCanvas" class="ny-fireworks-canvas hidden"></canvas>
     <div id="kfcDanmakuLayer" class="kfc-danmaku-layer hidden"></div>
     <div id="revealHalo" class="gi-reveal-halo"></div>
     <div id="revealRipple" class="gi-ripple-burst hidden"><span class="gi-ripple-ring ring-1"></span><span class="gi-ripple-ring ring-2"></span></div>
@@ -2256,14 +2290,14 @@
 
         <div id="goldCertCard" class="gold-cert hidden">
           <div class="gold-cert-row" style="color:#ffe28a;font-weight:700;">
-            <span>★ ¥50 疯狂星期四核销凭证</span>
-            <span id="certCode" style="font-family:monospace;">KFC-50-XXXX</span>
+            <span>✦ 2027 元旦 · 初日大吉签</span>
+            <span id="certCode" style="font-family:monospace;">NY2027-XXXX</span>
           </div>
           <div class="gold-cert-row" style="color:#dfd5c3;">
-            <span>中奖人：<strong id="certWinner" style="color:#fff;">旅行者</strong></span>
+            <span>祈愿者：<strong id="certWinner" style="color:#fff;">旅行者</strong></span>
             <span id="certTime" style="font-family:monospace;font-size:11px;opacity:0.8;"></span>
           </div>
-          <button id="btnCopyGoldReport" type="button" class="gi-pill" style="width:100%;padding:7px;">复制喜报发群里找群主兑现</button>
+          <button id="btnCopyGoldReport" type="button" class="gi-pill" style="width:100%;padding:7px;">复制新年大吉喜报分享</button>
         </div>
       </div>
     </div>
@@ -2397,86 +2431,26 @@
     </div>
   </div>
 
-  <!-- Authentic Genshin Details Book Modal (2 Tabs: UP概率 & 详情, NO 物品清单) -->
+  <!-- 2027 New Year Blessing Details Book Modal -->
   <div id="detailsModal" class="modal-mask hidden" data-backdrop-close="detailsModal">
     <div class="gi-book">
       <button data-close="detailsModal" type="button" class="gi-book-x" aria-label="关闭"></button>
       <div class="gi-book-inner">
       <div class="gi-book-head">
-        <div class="gi-book-title"><span class="diamond">✦</span><span>活动祈愿 “疯狂星期四”</span></div>
+        <div class="gi-book-title"><span class="diamond">✦</span><span>2027 · 岁首寄语</span></div>
       </div>
-      <div class="gi-tabs">
-        <button id="tabBtnUp" type="button" class="gi-tab-btn active">UP 概率</button>
-        <button id="tabBtnRules" type="button" class="gi-tab-btn">详情</button>
-      </div>
-      <div class="gi-book-body">
-        <div id="detailsTabUp" style="display:flex;flex-direction:column;gap:14px;">
-          <div class="gi-up-sub">以下内容获取概率提升！</div>
-          <div class="gi-up-box">
-            <div class="gi-up-bar gi-up-bar--5">
-              <span class="gi-up-bar__stars">★★★★★</span>
-              <span>限定五星 · 概率提升</span>
-            </div>
-            <div class="gi-up-content">
-              <div class="gi-up-names">
-                <div class="gi-up-name--5">疯狂星期四（限定五星）</div>
-                <div class="gi-up-name--5">随机五星角色</div>
-                <div class="gi-up-desc">限定五星大奖随时可能降临；同时多位随机五星角色藏于池中，具体阵容保持神秘，静候星光揭晓！</div>
-              </div>
-              <div class="gi-up-cards">
-                <div class="gi-mini-card">
-                  <div class="gi-mini-card__img"><img src="assets/banner.jpg" alt="疯狂星期四" /></div>
-                  <div class="gi-mini-card__cap">疯狂星期四</div>
-                </div>
-                <div class="gi-mini-card">
-                  <div class="gi-mini-card__img"><span class="gi-mini-card__mystery">?</span></div>
-                  <div class="gi-mini-card__cap">随机五星角色</div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div class="gi-up-box">
-            <div class="gi-up-bar gi-up-bar--4">
-              <span class="gi-up-bar__stars">★★★★</span>
-              <span>每十连必出四星及以上</span>
-            </div>
-            <div class="gi-up-content">
-              <div class="gi-up-names">
-                <div class="gi-up-name--4">四星角色 &amp; 四星武器</div>
-                <div class="gi-up-desc">包含多位经典四星角色与强力四星武器，每十次祈愿必得至少一件四星或以上物品。</div>
-              </div>
-              <div class="gi-up-cards">
-                <div class="gi-mini-card gi-mini-card--4">
-                  <div class="gi-mini-card__img"><span class="gi-mini-card__mystery">★</span></div>
-                  <div class="gi-mini-card__cap">经典四星角色</div>
-                </div>
-                <div class="gi-mini-card gi-mini-card--4">
-                  <div class="gi-mini-card__img"><span class="gi-mini-card__mystery">✦</span></div>
-                  <div class="gi-mini-card__cap">精良四星武器</div>
-                </div>
-              </div>
-            </div>
-          </div>
+      <div class="gi-book-body" style="justify-content:center;align-items:center;text-align:center;gap:18px;padding:24px 32px 28px;">
+        <div style="width:112px;height:112px;border-radius:14px;overflow:hidden;border:2px solid #d4a654;box-shadow:0 8px 24px rgba(168,116,38,0.28);flex:none;">
+          <img src="assets/gold_ny2027.jpg" alt="初日大吉签" style="width:100%;height:100%;object-fit:cover;display:block;" />
         </div>
-
-        <div id="detailsTabRules" class="hidden" style="display:flex;flex-direction:column;gap:14px;">
-          <div class="gi-rule-sec">
-            <div class="gi-rule-h">祈愿介绍</div>
-            <p class="gi-rule-p">「<span class="hl5">疯狂星期四</span>」活动祈愿限时开启！活动期间，限定5星物品「<span class="hl5">疯狂星期四</span>」及多位随机5星角色获取概率大幅提升！</p>
-            <p class="gi-rule-p">每位旅行者初始拥有 <span class="hlb">10 枚纠缠之缘</span>；完成首次十连后，可通过外部救援信号接收来自群友的 <span class="hlb">5 次十连支援补给</span>（每人累计最多 <span class="hlb">60 抽</span>）。</p>
-          </div>
-          <div class="gi-rule-sec">
-            <div class="gi-rule-h">概率与保底规则</div>
-            <p class="gi-rule-p"><span class="hl5">【5星物品】</span>本祈愿中，5星物品的基础祈愿概率为 <span class="hl5">0.600%</span>，综合概率（含保底）为 <span class="hl5">1.600%</span>。限定五星「疯狂星期四」与多位神秘5星角色藏于卡池中，静候星光揭晓！</p>
-            <p class="gi-rule-p"><span class="hl4">【4星物品】</span>本祈愿中，4星物品的基础祈愿概率为 <span class="hl4">5.100%</span>，综合概率（含保底）为 <span class="hl4">13.000%</span>。每 <span class="hl4">10</span> 次祈愿必会通过保底获取至少1个4星或以上物品。</p>
-            <p class="gi-rule-p"><b>【3星物品】</b>本祈愿中，3星武器基础祈愿概率为 <b>94.300%</b>。</p>
-          </div>
-          <div class="gi-rule-sec">
-            <div class="gi-rule-h">星辉与星尘转化规则</div>
-            <p class="gi-rule-p">重复获得已拥有的5星角色时，每次将自动转化为对应角色的 <span class="hl5">命星 ×1</span> 与 <span class="hl5">无主的星辉 ×10</span>。</p>
-            <p class="gi-rule-p">获得4星武器时，将额外获赠 <span class="hl5">无主的星辉 ×2</span>；获得3星武器时，将额外获赠 <span class="hl4">无主的星尘 ×15</span>。</p>
-          </div>
+        <div style="font-family:var(--font-display);font-size:20px;font-weight:800;color:#b86b24;letter-spacing:0.08em;">
+          新年快乐 · 2027 初日大吉
+        </div>
+        <div style="max-width:540px;font-size:14.5px;color:#554b40;line-height:2;letter-spacing:0.04em;">
+          旧岁的风雪已然翻篇，2027 年的第一缕星光正落在此刻。<br/>
+          愿你新的一年平安顺遂、所念皆明朗、所行皆坦途；<br/>
+          每一次抬眼都有好风景，每一次奔赴都能如愿以偿。<br/>
+          快去按下祈愿，收下属于你的 2027「<span style="color:#bd6932;font-weight:700;">初日大吉签</span>」与满屏金光吧 ✦
         </div>
       </div>
       </div>
@@ -2496,7 +2470,7 @@
         <div class="gi-hist-toolbar">
           <div class="gi-hist-type">
             <span>查看祈愿类型：</span>
-            <span class="gi-hist-badge">活动祈愿 · 疯狂星期四</span>
+            <span class="gi-hist-badge">活动祈愿 · 初日大吉签</span>
           </div>
           <select id="historyFilter" class="gi-hist-filter" aria-label="按星级筛选">
             <option value="all">筛选：所有星级</option>
@@ -2536,10 +2510,10 @@
       <span class="gi-corner tl"></span><span class="gi-corner tr"></span>
       <span class="gi-corner bl"></span><span class="gi-corner br"></span>
       <div class="gi-dialog-inner">
-        <div class="gi-dialog-head">请输入旅行者昵称</div>
+        <div class="gi-dialog-head">请输入你的名称</div>
         <div class="gi-dialog-body">
-          <p style="font-size:13px;color:#6b6458;">祈愿历史与群友互助祝愿都会显示这个昵称</p>
-          <input id="nicknameInput" class="input-gi" type="text" maxlength="16" placeholder="输入你的 QQ 群昵称" style="text-align:center;" />
+          <p style="font-size:13px;color:#6b6458;">祈愿历史与互助祝愿都会显示这个名称；之前参与过的旅行者输入原名称即可自动恢复原号</p>
+          <input id="nicknameInput" class="input-gi" type="text" maxlength="16" placeholder="输入你的名称" style="text-align:center;" />
     
         </div>
         <div class="gi-dialog-foot">
@@ -2555,7 +2529,7 @@
       <span class="gi-corner tl"></span><span class="gi-corner tr"></span>
       <span class="gi-corner bl"></span><span class="gi-corner br"></span>
       <div class="gi-dialog-inner">
-        <div class="gi-dialog-head">群主后台</div>
+        <div class="gi-dialog-head">管理后台</div>
         <div class="gi-dialog-body">
           <div id="adminStatusBox" class="pool-item" style="width:100%;text-align:left;font-size:13px;line-height:1.75;">加载中...</div>
         </div>
@@ -2642,26 +2616,26 @@
 
       const NIER_QUESTIONS = [
         {
-          pod: '[Pod 042]：检测到祈愿记录异常——尚未获得疯狂星期四。',
-          q: '你愿意继续祈愿吗？',
+          pod: '[Pod 042]：检测到祈愿记录——星光已至，但属于 2027 新岁的「初日大吉签」尚未显现。',
+          q: '你愿意继续点亮下一片星海吗？',
           yes: '是的，我要继续',
           no: '不了，就此结束'
         },
         {
-          pod: '[Pod 153]：警告。你的第一次十连一颗金光都没出，颗粒无收。',
-          q: '即便如此，你依然不死心吗？',
-          yes: '是的，下次一定出金',
+          pod: '[Pod 153]：提醒。虽每发皆有金光相伴，但新岁限定只会在未知的某一刻降临。',
+          q: '即便归期未定，你依然愿意赴约吗？',
+          yes: '是的，下次一定遇见',
           no: '想想还是算了'
         },
         {
-          pod: '[Pod 042]：概率推演显示，接下来的祈愿依然充满不确定性。',
-          q: '即便这些抽卡充满未知，你也愿意继续吗？',
+          pod: '[Pod 042]：2027 年的第一天刚刚开始，前路与抽卡一样充满未知。',
+          q: '即便如此，你依然想亲手抽到那份新年好运吗？',
           yes: '是的，我依然要抽',
           no: '想想还是算了'
         },
         {
-          pod: '[Pod 042]：正在扫描来自外部的救援信号……检测到有人愿意为你送来一发十连支援。',
-          q: '你愿意接受这份救援，继续向疯狂星期四发起冲击吗？',
+          pod: '[Pod 042]：正在扫描跨时空共振信号……检测到有远方的旅行者为你送来一发十连支援。',
+          q: '你愿意收下这份新年祝愿，继续点亮「初日大吉签」吗？',
           yes: '接受支援，再来十连！',
           no: '不需要支援，就此收手'
         }
@@ -2669,36 +2643,36 @@
 
       const NIER_QUESTIONS_WON = [
         {
-          pod: '[Pod 042]：检测到祈愿记录——你已经成功抽中了「疯狂星期四」大奖。',
-          q: '不过卡池深处似乎还残留着未揭晓的星光……你愿意继续祈愿吗？',
+          pod: '[Pod 042]：检测到祈愿记录——你已经成功点亮了 2027 限定「初日大吉签」。',
+          q: '不过卡池深处仍有更多旅伴的新年寄语等待回应……你愿意继续祈愿吗？',
           yes: '是的，继续抽卡',
           no: '不了，见好就收'
         },
         {
-          pod: '[Pod 153]：提示。后续祈愿不会再掉落疯狂星期四，但卡池中仍有随机五星角色可能回应你的召唤。',
-          q: '即便大奖已经到手，你也想看看接下来谁会来吗？',
+          pod: '[Pod 153]：提示。后续祈愿不会重复掉落初日大吉签，但每一发依然会有五星旅伴带着 2027 祝福前来赴约。',
+          q: '即便大吉签已在手中，你也想看看接下来谁会来吗？',
           yes: '是的，接着抽',
           no: '想想还是算了'
         },
         {
           pod: '[Pod 042]：正在读取剩余祈愿配额……你的初始十连次数已经用完。',
-          q: '即便如此，你依然想继续把剩下的星光点亮吗？',
+          q: '即便如此，你依然想继续把剩下的新岁星光点亮吗？',
           yes: '是的，我还想继续',
           no: '想想还是算了'
         },
         {
-          pod: '[Pod 042]：正在扫描来自外部的救援信号……检测到有群友为你送来一发十连支援。',
-          q: '你愿意接收这份支援，继续接下来的祈愿吗？',
+          pod: '[Pod 042]：正在扫描跨时空共振信号……检测到有远方的旅行者为你送来一发十连支援。',
+          q: '你愿意接收这份新年支援，继续接下来的祈愿吗？',
           yes: '接受支援，再来十连！',
           no: '不需要支援，就此收手'
         }
       ];
 
       const BLESSING_PRESETS = [
-        '祝你下一发十连直接出疯狂星期四，冲就完了！',
-        '借你一点欧气，这发十连必闪金光！',
-        '别放弃，把我的十连祝愿拿去狠狠抽！',
-        '十连支援已送达，吃上炸鸡记得发群里炫耀！'
+        '2027 新年快乐！祝你下一发十连直接点亮「初日大吉签」！',
+        '新岁初日，借你满格好运，愿你今年平安顺遂、万事胜意！',
+        '十连新年支援已送达，愿这缕星光照亮你整个 2027！',
+        '新的一年也要开开心心，把这份十连欧气拿去狠狠抽吧！'
       ];
 
       const params = new URLSearchParams(window.location.search);
@@ -2745,6 +2719,18 @@
 
       function initIdentity() {
         try {
+          // Support seamless identity transfer from previous domain via URL hash (#pid=...&name=...)
+          const rawHash = (window.location.hash || '').replace(/^#/, '');
+          if (rawHash && (rawHash.includes('pid=') || rawHash.includes('name='))) {
+            const hp = new URLSearchParams(rawHash);
+            const tPid = (hp.get('pid') || '').trim().slice(0, 64);
+            const tName = (hp.get('name') || '').trim().slice(0, 16);
+            if (tPid) localStorage.setItem('kfc_wish_pid', tPid);
+            if (tName && tName !== '旅行者') localStorage.setItem('kfc_wish_name', tName);
+            try {
+              window.history.replaceState(null, '', window.location.pathname + window.location.search);
+            } catch (_) {}
+          }
           playerId = localStorage.getItem('kfc_wish_pid') || '';
           if (!playerId) {
             playerId = 'p_' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
@@ -2766,6 +2752,9 @@
       if (clickAudioEl) clickAudioEl.volume = 0.3;
       const bgmAudioEl = document.getElementById('bgmAudio');
       const nierBgmAudioEl = document.getElementById('nierBgmAudio');
+      const nyWinAudioEl = document.getElementById('nyWinAudio');
+      let nyWinBgmActive = false;
+      let nyWinUnlocked = false;
       let nierBgmActive = false;
       let nierBgmUnlocked = false;
       let nierPlayedOnce = false;
@@ -2882,6 +2871,88 @@
             nierBgmUnlocked = true;
           }
         } catch (_) {}
+      }
+
+      function unlockNyWinBgm() {
+        if (nyWinUnlocked || !nyWinAudioEl || nyWinBgmActive) return;
+        try {
+          if (nyWinAudioEl.readyState === 0) nyWinAudioEl.load();
+          nyWinAudioEl.muted = true;
+          const p = nyWinAudioEl.play();
+          if (p && typeof p.then === 'function') {
+            p.then(() => {
+              if (!nyWinBgmActive) {
+                try { nyWinAudioEl.pause(); nyWinAudioEl.currentTime = 0; } catch (_) {}
+              }
+              nyWinAudioEl.muted = false;
+              nyWinUnlocked = true;
+            }).catch(() => {
+              if (!nyWinBgmActive) nyWinAudioEl.muted = false;
+            });
+          } else {
+            if (!nyWinBgmActive) { nyWinAudioEl.pause(); nyWinAudioEl.currentTime = 0; }
+            nyWinAudioEl.muted = false;
+            nyWinUnlocked = true;
+          }
+        } catch (_) {}
+      }
+
+      function startNyWinBgm() {
+        if (!nyWinAudioEl) return;
+        nyWinBgmActive = true;
+        cancelAudioFade(bgmAudioEl);
+        cancelAudioFade(nierBgmAudioEl);
+        if (bgmAudioEl && !bgmAudioEl.paused) {
+          fadeAudioTo(bgmAudioEl, 0, 450, {
+            easing: 'sineInOut',
+            shouldCancel: () => !nyWinBgmActive,
+            onDone: () => { if (nyWinBgmActive) { try { bgmAudioEl.pause(); } catch (_) {} } }
+          });
+        }
+        if (nierBgmAudioEl && !nierBgmAudioEl.paused) {
+          fadeAudioTo(nierBgmAudioEl, 0, 450, {
+            easing: 'sineInOut',
+            shouldCancel: () => !nyWinBgmActive,
+            onDone: () => { if (nyWinBgmActive) { try { nierBgmAudioEl.pause(); } catch (_) {} } }
+          });
+        }
+        hideNierLyric();
+        if (muted || quoteSilenceActive) return;
+        try {
+          if (nyWinAudioEl.readyState === 0) nyWinAudioEl.load();
+          nyWinAudioEl.muted = false;
+          nyWinAudioEl.currentTime = 0;
+          nyWinAudioEl.volume = 0.04;
+          const p = nyWinAudioEl.play();
+          if (p && typeof p.then === 'function') {
+            p.then(() => { nyWinUnlocked = true; }).catch(() => {});
+          }
+          fadeAudioTo(nyWinAudioEl, 0.42, 900, {
+            from: 0.04,
+            easing: 'cubicOut',
+            shouldCancel: () => !nyWinBgmActive || muted || quoteSilenceActive
+          });
+        } catch (_) {}
+      }
+
+      function stopNyWinBgm(fadeMs = 900) {
+        if (!nyWinBgmActive && (!nyWinAudioEl || nyWinAudioEl.paused)) return;
+        nyWinBgmActive = false;
+        if (!nyWinAudioEl || nyWinAudioEl.paused || muted) {
+          cancelAudioFade(nyWinAudioEl);
+          try { if (nyWinAudioEl) { nyWinAudioEl.pause(); nyWinAudioEl.currentTime = 0; } } catch (_) {}
+          syncBgmState(isPulling);
+          return;
+        }
+        fadeAudioTo(nyWinAudioEl, 0, fadeMs, {
+          easing: 'sineInOut',
+          shouldCancel: () => nyWinBgmActive,
+          onDone: () => {
+            if (nyWinBgmActive) return;
+            try { nyWinAudioEl.pause(); nyWinAudioEl.currentTime = 0; } catch (_) {}
+            syncBgmState(isPulling);
+          }
+        });
       }
 
       function startNierBgm(opts = {}) {
@@ -3188,6 +3259,9 @@
       }
 
       function resetNierOnLeave() {
+        cancelAudioFade(nyWinAudioEl);
+        nyWinBgmActive = false;
+        if (nyWinAudioEl) { try { nyWinAudioEl.pause(); nyWinAudioEl.currentTime = 0; } catch (_) {} }
         cancelAudioFade(nierBgmAudioEl);
         nierBgmActive = false;
         nierPlayedOnce = false;
@@ -3207,6 +3281,18 @@
       });
 
       function syncBgmState(duck) {
+        if (nyWinBgmActive && nyWinAudioEl) {
+          if (muted || quoteSilenceActive) {
+            cancelAudioFade(nyWinAudioEl);
+            try { nyWinAudioEl.pause(); } catch (_) {}
+          } else if (nyWinAudioEl.paused) {
+            nyWinAudioEl.muted = false;
+            nyWinAudioEl.volume = 0.42;
+            nyWinAudioEl.play().catch(() => {});
+          }
+          hideNierLyric();
+          return;
+        }
         if (quoteSilenceActive) {
           // 出打字机台词时保持突然寂静的演出感：立刻停掉并取消淡入淡出
           cancelAudioFade(bgmAudioEl);
@@ -3275,6 +3361,7 @@
 
       function ensureBgmStarted() {
         unlockNierBgm();
+        unlockNyWinBgm();
         if (quoteSilenceActive) return;
         if (bgmStarted) {
           if (nierBgmActive && !muted && nierBgmAudioEl && nierBgmAudioEl.paused) {
@@ -3522,6 +3609,18 @@
       let supportLogTimer = null;
 
       function applyServerState(data) {
+        if (data.playerId && data.playerId !== playerId) {
+          playerId = data.playerId;
+          try { localStorage.setItem('kfc_wish_pid', playerId); } catch (_) {}
+          document.getElementById('uidWatermark').textContent = 'UID: ' + computeNumericUid(playerId);
+        }
+        if (data.playerName && data.playerName !== '旅行者' && !hasSavedNickname) {
+          playerName = data.playerName;
+          hasSavedNickname = true;
+          try { localStorage.setItem('kfc_wish_name', playerName); } catch (_) {}
+          const nmModal = document.getElementById('nicknameModal');
+          if (nmModal) nmModal.classList.add('hidden');
+        }
         if (typeof data.fates === 'number') fates = data.fates;
         if (typeof data.totalPulls === 'number') totalPulls = data.totalPulls;
         if (typeof data.maxBudget === 'number') maxBudget = data.maxBudget;
@@ -3539,10 +3638,10 @@
 
       function buildSupportLogLines(amount) {
         const hostFallbacks = [
-          '别停下来，这十连我送你，继续冲吧。',
-          '群主再送你一发十连，下一发金光就在路上。',
-          '这发算群主的，放心抽下去。',
-          '别灰心，群主又给你塞了一发十连。'
+          '2027 新年快乐！这十连支援送给你，继续点亮星光吧。',
+          '远方的同行者再送你一发十连，初日大吉签就在前方。',
+          '新的一年愿你平安顺遂，这发十连请收下。',
+          '别停下来，又有一份新年十连祝愿送达啦。'
         ];
         const validHelpers = (helpers || []).filter((h) => h && h.name);
         const rounds = Math.max(1, Math.min(10, Math.ceil(amount / 10)));
@@ -3553,17 +3652,17 @@
         for (let i = 0; i < rounds; i += 1) {
           const h = validHelpers.length > 0 ? validHelpers[i % validHelpers.length] : null;
           const useReal = Boolean(h && i < validHelpers.length);
-          const name = useReal ? h.name : '群主';
+          const name = useReal ? h.name : '星海的同行者';
           const msg = (useReal && h.message) ? h.message : hostFallbacks[i % hostFallbacks.length];
-          const label = name === '群主' ? '[ 群主 ] 送出了一份十连支援' : `[ ${name} ] 送出了一份十连支援`;
+          const label = `[ ${name} ] 送出了一份十连支援`;
           lines.push({
             text: `▸ ${label} ·「${msg}」`,
-            style: name === '群主' ? 'color:#ffe28a;' : 'color:#ece5d8;',
+            style: name === '星海的同行者' ? 'color:#ffe28a;' : 'color:#ece5d8;',
             isPod: false
           });
         }
         lines.push({
-          text: `✦ 已接收来自群友们的累计支援：+${amount} 纠缠之缘（当前剩余 ${fates}）`,
+          text: `✦ 已接收来自远方旅行者的累计支援：+${amount} 纠缠之缘（当前剩余 ${fates}）`,
           style: 'color:#ffe28a;font-weight:700;margin-top:6px;',
           isPod: false
         });
@@ -3654,7 +3753,7 @@
           const data = await res.json();
           applyServerState(data);
           if (silent && hasSyncedOnce && typeof data.fates === 'number' && data.fates > prevFates && !(data.pendingSupportFates > 0)) {
-            showToast(`✦ 收到群主发放的 +${data.fates - prevFates} 纠缠之缘！`);
+            showToast(`✦ 收到 +${data.fates - prevFates} 纠缠之缘新年支援！`);
             playUiSfx('obtain');
           }
           if (useLite && typeof data.totalPulls === 'number' && data.totalPulls !== prevPulls) {
@@ -3679,7 +3778,7 @@
       }
 
       function buildSingleHelperHtml(helper) {
-        const h = helper || { name: '群主', message: '别放弃，群主给你送来一发十连支援，祝你下一发直接出金！' };
+        const h = helper || { name: '星海的同行者', message: '2027 新年快乐，送你一发十连支援，祝你早日点亮初日大吉签！' };
         return `<div class="nier-helpers">
           <div class="nier-helper-item">
             <div class="nier-helper-name">✦ 来自 [ ${escapeHtml(h.name)} ] 的救援祝愿</div>
@@ -3871,7 +3970,7 @@ function renderNierQuestionStep() {
         const rem = Math.max(0, maxBudget - (totalPulls + fates));
         const nextGrant = Math.min(10, rem);
         const roundIdx = Math.max(0, Math.min(nierClaimed, 4));
-        const curHelper = helpers[roundIdx] || { name: '群主', message: '别放弃，继续冲！', isHost: true };
+        const curHelper = helpers[roundIdx] || { name: '星海的同行者', message: '2027 新年快乐，继续点亮星海吧！', isHost: true };
 
         tag.textContent = 'RESCUE SIGNAL // INCOMING';
         typeNierTerminal({
@@ -3912,10 +4011,10 @@ function renderNierQuestionStep() {
         const preset = BLESSING_PRESETS[Math.floor(Math.random() * BLESSING_PRESETS.length)];
         typeNierTerminal({
           lines: [
-            { text: '[Pod 042]：现在，群里还有其他同样在奋战的群友。', className: 'nier-pod', isPod: true },
-            { text: '你愿意送出一份祝愿，为其他群友送去十连支援吗？', isPod: false }
+            { text: '[Pod 042]：此刻，还有其他旅行者正在迎接 2027 的第一缕星光。', className: 'nier-pod', isPod: true },
+            { text: '你愿意留下一句新年祝愿，化作十连支援送往未知的屏幕吗？', isPod: false }
           ],
-          extraHtml: `<input id="nierBlessingInput" class="nier-input" type="text" maxlength="48" value="${escapeHtml(preset)}" placeholder="写一句给群友的祝愿..." />`,
+          extraHtml: `<input id="nierBlessingInput" class="nier-input" type="text" maxlength="48" value="${escapeHtml(preset)}" placeholder="写一句 2027 新年祝愿..." />`,
           onReady: (choices) => {
             const btnSend = document.createElement('button');
             btnSend.type = 'button';
@@ -3933,7 +4032,7 @@ function renderNierQuestionStep() {
                 const data = await res.json();
                 if (res.ok) applyServerState(data);
               } catch (_) {}
-              showToast('你的十连祝愿已加入群友互助支援队列！');
+              showToast('你的 2027 新年十连祝愿已加入互助支援队列！');
               closeNierOverlay();
               if (onAfter) onAfter();
             });
@@ -3981,7 +4080,7 @@ function renderNierQuestionStep() {
             return;
           }
           const roundIdx = Math.max(0, Math.min(nierClaimed - 1, 4));
-          const curHelper = helpers[roundIdx] || { name: '群主', message: '别放弃，群主给你送来一发十连支援！', isHost: true };
+          const curHelper = helpers[roundIdx] || { name: '星海的同行者', message: '2027 新年快乐，为你送来一发十连支援！', isHost: true };
           tag.textContent = `RESCUE DATA // RECEIVED (+${granted})`;
 
           typeNierTerminal({
@@ -4013,7 +4112,7 @@ function renderNierQuestionStep() {
           typeNierTerminal({
             lines: [
               { text: '[Pod 042]：已收到你的放弃请求，祈愿协议终止。', className: 'nier-pod', isPod: true },
-              { text: '感谢参与本次疯狂星期四祈愿，祝你周四快乐！', isPod: false }
+              { text: '感谢参与本次 2027「初日大吉签」祈愿，祝你新年快乐、万事顺遂！', isPod: false }
             ],
             extraHtml: '',
             endBeepHigh: false,
@@ -4053,7 +4152,7 @@ function renderNierQuestionStep() {
          WISH EXECUTION & AUTHENTIC GENSHIN REVEAL ENGINE
          ================================================================ */
       // ===== Full-Asset Preloader, CacheStorage & Media Blob Cache =====
-      const ASSET_CACHE_NAME = 'kfc-wish-assets-v5';
+      const ASSET_CACHE_NAME = 'ny2027-wish-assets-v1';
       const preloadedImages = new Map();
       const preloadPromises = new Map();
       const mediaBlobUrls = new Map();
@@ -4187,8 +4286,8 @@ function renderNierQuestionStep() {
             urls.push(`assets/gi/ui/bg-${r.weaponType}.webp`);
             urls.push(`assets/gi/ui/${r.weaponType}-white.svg`);
           }
-          if (r.isKfc || r.id === 'gold_kfc') {
-            urls.push('assets/gold_kfc.jpg');
+          if (r.isKfc || r.id === 'gold_ny2027') {
+            urls.push('assets/gold_ny2027.jpg');
           }
         }
         return urls;
@@ -4200,7 +4299,7 @@ function renderNierQuestionStep() {
           kind: 'image',
           urls: [
             'assets/gi/bg/wish-background.webp',
-            'assets/banner.jpg',
+            'assets/ny2027_banner.jpg',
             'assets/gi/ui/button.webp',
             'assets/gi/ui/intertwined-fate.webp',
             'assets/gi/ui/brand.png',
@@ -4208,7 +4307,7 @@ function renderNierQuestionStep() {
             'assets/gi/ui/resultcard-bg.webp',
             'assets/gi/ui/modal-bg-icon.png',
             'assets/gi/bg/constellation.webp',
-            'assets/gold_kfc.jpg',
+            'assets/gold_ny2027.jpg',
             'assets/gi/ui/genshin-logo-cn.webp',
             'assets/gi/ui/book.webp',
             'assets/gi/ui/book-select-bg.webp',
@@ -4353,6 +4452,7 @@ function renderNierQuestionStep() {
           urls: [
             'assets/button.mp3',
             'assets/gi/sfx/wish-backsound.ogg',
+            'assets/ny2027-win.m4a',
             'assets/gi/sfx/result-list.ogg',
             'assets/gi/sfx/reveal-3star.ogg',
             'assets/gi/sfx/reveal-4star.ogg',
@@ -4509,7 +4609,7 @@ function renderNierQuestionStep() {
             openNierRescueFlow();
             return;
           }
-          showToast(totalPulls >= maxBudget ? '今天的星光都点亮啦，先歇歇去吃顿疯狂星期四吧 ✨' : `纠缠之缘不足（剩余 ${fates}）`);
+          showToast(totalPulls >= maxBudget ? '2027 的星光都已点亮，祝你新年快乐、万事胜意 ✨' : `纠缠之缘不足（剩余 ${fates}）`);
           return;
         }
         playClickChime();
@@ -4541,7 +4641,7 @@ function renderNierQuestionStep() {
           currentBatch = (data.results || []).map((item) => {
             const prev = item.id ? (prevCounts.get(item.id) || 0) : 0;
             if (item.id) prevCounts.set(item.id, prev + 1);
-            const isChar = (item.type === 'character' || item.isCharacter) && item.id !== 'gold_kfc';
+            const isChar = (item.type === 'character' || item.isCharacter) && item.id !== 'gold_ny2027';
             const dupIndex = isChar ? prev : 0;
             const isNew = item.rarity >= 4 && prev === 0;
             const hasStella = isChar && dupIndex >= 1 && dupIndex <= 6;
@@ -4722,8 +4822,11 @@ function renderNierQuestionStep() {
         revealQuoteRaf = requestAnimationFrame(tick);
       }
 
+      const NY2027_LUCK_QUOTE = '那些没能说完的告别、咽下去的委屈，还有耗尽过力气的夜晚，就留在 2026 的最后一页吧。新的一年未必事事如愿，风雪或许还会换个名字再来——但你已经走过那么多难熬的时刻了。2027，愿你在起风时有檐可避，疲惫时有处可歇，依然能认出那些微小的、值得停下来看一眼的光。';
+
       function getCharacterQuote(item) {
         if (!item) return '';
+        if (item.id === 'gold_ny2027') return NY2027_LUCK_QUOTE;
         return (wonKfc && item.winDesc) ? item.winDesc : (item.desc || '');
       }
 
@@ -4751,11 +4854,154 @@ function renderNierQuestionStep() {
         });
       }
 
+      let nyFwRaf = 0;
+      let nyFwActive = false;
+      function stopNyFireworks() {
+        nyFwActive = false;
+        if (nyFwRaf) { cancelAnimationFrame(nyFwRaf); nyFwRaf = 0; }
+        const c = document.getElementById('nyFireworksCanvas');
+        if (c) {
+          c.classList.add('hidden');
+          const ctx = c.getContext('2d');
+          if (ctx) ctx.clearRect(0, 0, c.width, c.height);
+        }
+      }
+      function startNyFireworks() {
+        const c = document.getElementById('nyFireworksCanvas');
+        if (!c) return;
+        stopNyFireworks();
+        nyFwActive = true;
+        c.classList.remove('hidden');
+        const ctx = c.getContext('2d');
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const resize = () => {
+          c.width = Math.floor(window.innerWidth * dpr);
+          c.height = Math.floor(window.innerHeight * dpr);
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        };
+        resize();
+
+        const palette = ['#ffe680', '#ffbe3d', '#fff4cc', '#ff6b4a', '#ff9f43', '#ffd56b'];
+        const sparks = [];
+        const foils = [];
+        const rings = [];
+
+        const spawnBurst = (cx, cy, count = 56, power = 1) => {
+          rings.push({ x: cx, y: cy, r: 10, maxR: 130 * power, alpha: 0.92, color: '#ffe28a' });
+          for (let i = 0; i < count; i++) {
+            const ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.22;
+            const spd = (2.2 + Math.random() * 5.8) * power;
+            sparks.push({
+              x: cx, y: cy,
+              vx: Math.cos(ang) * spd,
+              vy: Math.sin(ang) * spd - 0.8,
+              size: 1.8 + Math.random() * 2.8,
+              life: 1,
+              decay: 0.011 + Math.random() * 0.012,
+              color: palette[Math.floor(Math.random() * palette.length)]
+            });
+          }
+        };
+
+        const spawnFoil = () => ({
+          x: Math.random() * window.innerWidth,
+          y: -15 - Math.random() * window.innerHeight * 0.35,
+          vx: (Math.random() - 0.5) * 1.4,
+          vy: 1.3 + Math.random() * 2.4,
+          w: 6 + Math.random() * 7,
+          h: 3.5 + Math.random() * 4.5,
+          rot: Math.random() * Math.PI * 2,
+          vrot: (Math.random() - 0.5) * 0.14,
+          color: palette[Math.floor(Math.random() * palette.length)],
+          alpha: 0.72 + Math.random() * 0.28
+        });
+
+        for (let i = 0; i < 42; i++) foils.push(spawnFoil());
+
+        // Immediate celebratory triple-burst!
+        const W0 = window.innerWidth, H0 = window.innerHeight;
+        spawnBurst(W0 * 0.5, H0 * 0.45, 72, 1.35);
+        setTimeout(() => { if (nyFwActive) spawnBurst(W0 * 0.24, H0 * 0.32, 52, 1.05); }, 260);
+        setTimeout(() => { if (nyFwActive) spawnBurst(W0 * 0.76, H0 * 0.3, 52, 1.05); }, 520);
+
+        let lastAutoBurst = performance.now();
+
+        const tick = (now) => {
+          if (!nyFwActive) return;
+          const W = window.innerWidth, H = window.innerHeight;
+          if (c.width !== Math.floor(W * dpr) || c.height !== Math.floor(H * dpr)) resize();
+          ctx.clearRect(0, 0, W, H);
+
+          if (now - lastAutoBurst > 1150) {
+            lastAutoBurst = now;
+            spawnBurst(W * (0.16 + Math.random() * 0.68), H * (0.18 + Math.random() * 0.44), 48, 0.95 + Math.random() * 0.3);
+          }
+
+          // Shockwave rings
+          for (let i = rings.length - 1; i >= 0; i--) {
+            const rg = rings[i];
+            rg.r += (rg.maxR - rg.r) * 0.12 + 1.8;
+            rg.alpha *= 0.92;
+            if (rg.alpha < 0.03) { rings.splice(i, 1); continue; }
+            ctx.save();
+            ctx.globalAlpha = rg.alpha;
+            ctx.strokeStyle = rg.color;
+            ctx.lineWidth = 2.4;
+            ctx.beginPath();
+            ctx.arc(rg.x, rg.y, rg.r, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          // Firework sparks
+          for (let i = sparks.length - 1; i >= 0; i--) {
+            const p = sparks[i];
+            p.x += p.vx;
+            p.y += p.vy;
+            p.vx *= 0.975;
+            p.vy = p.vy * 0.975 + 0.065;
+            p.life -= p.decay;
+            if (p.life <= 0) { sparks.splice(i, 1); continue; }
+            ctx.save();
+            ctx.globalAlpha = Math.max(0, p.life);
+            ctx.fillStyle = p.color;
+            ctx.shadowColor = p.color;
+            ctx.shadowBlur = 10;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.size * p.life + 0.6, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          }
+
+          // Drifting gold foil confetti
+          for (let i = 0; i < foils.length; i++) {
+            const f = foils[i];
+            f.x += f.vx + Math.sin(now * 0.002 + i) * 0.45;
+            f.y += f.vy;
+            f.rot += f.vrot;
+            if (f.y > H + 20) {
+              Object.assign(f, spawnFoil());
+              f.y = -12;
+            }
+            ctx.save();
+            ctx.translate(f.x, f.y);
+            ctx.rotate(f.rot);
+            ctx.globalAlpha = f.alpha;
+            ctx.fillStyle = f.color;
+            ctx.fillRect(-f.w / 2, -f.h / 2, f.w, f.h);
+            ctx.restore();
+          }
+
+          nyFwRaf = requestAnimationFrame(tick);
+        };
+        nyFwRaf = requestAnimationFrame(tick);
+      }
+
       function showSingleReveal(idx) {
         stopRevealQuote();
         const item = currentBatch[idx];
         if (!item) return;
-        if (isNewFiveStarQuoteItem(item) && !item._quoteShown) {
+        if ((item.id === 'gold_ny2027' || isNewFiveStarQuoteItem(item)) && !item._quoteShown) {
           item._quoteShown = true;
           playQuoteIntro(getCharacterQuote(item), () => renderSingleRevealCore(idx));
           return;
@@ -4781,31 +5027,19 @@ function renderNierQuestionStep() {
         const skipBtn = document.getElementById('btnSkipReveal');
 
         overlay.classList.remove('hidden');
-        const isKfcAbstract = item.id === 'gold_kfc';
-        if (isKfcAbstract) item._kfcShown = true;
+        const isKfcAbstract = item.id === 'gold_ny2027';
+        if (isKfcAbstract) {
+          item._kfcShown = true;
+          triggerFlash();
+          startNyWinBgm();
+          startNyFireworks();
+        } else {
+          stopNyFireworks();
+          if (nyWinBgmActive) stopNyWinBgm(700);
+        }
         overlay.classList.toggle('kfc-abstract', isKfcAbstract);
         const kfcSun = document.getElementById('kfcSunburst');
-        const kfcDm = document.getElementById('kfcDanmakuLayer');
         if (kfcSun) kfcSun.classList.toggle('hidden', !isKfcAbstract);
-        if (kfcDm) {
-          kfcDm.classList.toggle('hidden', !isKfcAbstract);
-          if (isKfcAbstract) {
-            const lines = [
-              'V 我 50 ！！疯狂星期四！！',
-              '群主大出血 🍗 ¥50 到账！！',
-              '我是秦始皇，速速打钱吃炸鸡',
-              '欧皇诞生！！全群唯一大奖！！',
-              '黄金脆皮鸡 × 原味鸡 × 蛋挞',
-              '今日宜：狂炫疯狂星期四！',
-              '谁也别抢，这顿群主请了！！'
-            ];
-            kfcDm.innerHTML = lines.map((txt, idx) =>
-              `<div class="kfc-danmaku" style="top:${10 + idx * 11.5}%;animation-duration:${6.2 + (idx % 4) * 1.4}s;animation-delay:${(idx % 3) * -1.8}s;">${txt}</div>`
-            ).join('');
-          } else {
-            kfcDm.innerHTML = '';
-          }
-        }
         skipBtn.classList.toggle('hidden', currentBatch.length === 1 || isKfcAbstract);
         playRevealChord(item.rarity);
         playSplashLight(item.rarity);
@@ -4838,7 +5072,7 @@ function renderNierQuestionStep() {
         } else if ((item.type === 'character' || item.isCharacter) && item.art) {
           splatter.innerHTML = `<img class="gi-splash-art anim" src="${item.art}" alt="${escapeHtml(item.name)}" />`;
         } else if (item.art) {
-          splatter.innerHTML = `<div class="gold-prize-art"><img src="${item.art}" alt="${escapeHtml(item.name)}" /></div>`;
+          splatter.innerHTML = `<div class="gold-prize-art"><img src="${item.art}" alt="${escapeHtml(item.name)}" /><span class="kfc-stamp">2027 大吉</span></div>`;
         } else {
           splatter.innerHTML = '';
         }
@@ -4867,7 +5101,7 @@ function renderNierQuestionStep() {
         const newBadge = document.getElementById('revealNewBadge');
         if (newBadge) {
           newBadge.classList.remove('anim');
-          if (item.isNew || item.id === 'gold_kfc') {
+          if (item.isNew || item.id === 'gold_ny2027') {
             newBadge.classList.remove('hidden');
             void newBadge.offsetWidth;
             newBadge.classList.add('anim');
@@ -4927,7 +5161,7 @@ function renderNierQuestionStep() {
         }
 
         // 6. Crazy Thursday Grand Prize Certificate
-        if (item.id === 'gold_kfc' && item.verifyCode) {
+        if (item.id === 'gold_ny2027' && item.verifyCode) {
           document.getElementById('certWinner').textContent = item.player || playerName;
           document.getElementById('certCode').textContent = item.verifyCode;
           document.getElementById('certTime').textContent = item.time || '';
@@ -4956,7 +5190,7 @@ function renderNierQuestionStep() {
           item &&
           item.rarity === 5 &&
           (item.type === 'character' || item.isCharacter) &&
-          item.id !== 'gold_kfc' &&
+          item.id !== 'gold_ny2027' &&
           item.isNew &&
           item.desc
         );
@@ -4966,12 +5200,17 @@ function renderNierQuestionStep() {
 
       function showKfcOrSummary(fromIdx) {
         const start = typeof fromIdx === 'number' ? fromIdx : 0;
-        const kfcIdx = (currentBatch || []).findIndex((it, i) => i >= start && it && it.id === 'gold_kfc' && !it._kfcShown);
+        const kfcIdx = (currentBatch || []).findIndex((it, i) => i >= start && it && it.id === 'gold_ny2027' && !it._kfcShown);
         if (kfcIdx !== -1) {
           skipReturnToSummary = true;
           currentBatch[kfcIdx]._kfcShown = true;
           currentRevealIdx = kfcIdx;
-          renderSingleRevealCore(kfcIdx);
+          if (!currentBatch[kfcIdx]._quoteShown) {
+            currentBatch[kfcIdx]._quoteShown = true;
+            playQuoteIntro(NY2027_LUCK_QUOTE, () => renderSingleRevealCore(kfcIdx));
+          } else {
+            renderSingleRevealCore(kfcIdx);
+          }
           return;
         }
         skipReturnToSummary = false;
@@ -4992,6 +5231,8 @@ function renderNierQuestionStep() {
 
       function showTenSummary() {
         skipReturnToSummary = false;
+        stopNyFireworks();
+        stopNyWinBgm(900);
         stopSplashLight();
         stopRevealQuote();
         document.getElementById('revealOverlay').classList.add('hidden');
@@ -5007,7 +5248,7 @@ function renderNierQuestionStep() {
 
         const sorted = [...currentBatch].sort((a, b) => {
           if (b.rarity !== a.rarity) return b.rarity - a.rarity;
-          const typeRank = (x) => (x.id === 'gold_kfc' ? 0 : (x.type === 'character' || x.isCharacter) ? 1 : 2);
+          const typeRank = (x) => (x.id === 'gold_ny2027' ? 0 : (x.type === 'character' || x.isCharacter) ? 1 : 2);
           if (typeRank(a) !== typeRank(b)) return typeRank(a) - typeRank(b);
           return (a.constellation ?? 99) - (b.constellation ?? 99);
         });
@@ -5032,7 +5273,7 @@ function renderNierQuestionStep() {
           box.style.setProperty('--card-delay', delay);
 
           const isChar = item.type === 'character' || item.isCharacter;
-          const isPrize = item.id === 'gold_kfc';
+          const isPrize = item.id === 'gold_ny2027';
           const kindClass = isPrize ? 'prize' : isChar ? 'character' : 'weapon';
           const vision = item.vision || item.element;
 
@@ -5131,7 +5372,7 @@ function renderNierQuestionStep() {
           ? `<img src="${item.art}" alt="${escapeHtml(item.name)}" style="width:140px;height:140px;border-radius:12px;object-fit:contain;background:#161d2e;padding:6px;border:2px solid ${item.rarity === 5 ? '#e6b85c' : item.rarity === 4 ? '#b66eff' : '#65a8f0'};"/>`
           : '';
         document.getElementById('inspectStars').textContent = '★'.repeat(item.rarity);
-        const isFiveChar = item.rarity === 5 && (item.type === 'character' || item.isCharacter) && item.id !== 'gold_kfc';
+        const isFiveChar = item.rarity === 5 && (item.type === 'character' || item.isCharacter) && item.id !== 'gold_ny2027';
         document.getElementById('inspectName').textContent = (isFiveChar || item.constellationLabel)
           ? `${item.name} · 6命`
           : item.name;
@@ -5154,13 +5395,7 @@ function renderNierQuestionStep() {
         if (adminKey) document.getElementById('btnAdmin').classList.remove('hidden');
       }
 
-      function switchDetailsTab(tab) {
-        const isUp = tab === 'up';
-        document.getElementById('tabBtnUp').classList.toggle('active', isUp);
-        document.getElementById('tabBtnRules').classList.toggle('active', !isUp);
-        document.getElementById('detailsTabUp').classList.toggle('hidden', !isUp);
-        document.getElementById('detailsTabRules').classList.toggle('hidden', isUp);
-      }
+      function switchDetailsTab() {}
 
       function renderDetailsModal() {
         switchDetailsTab('up');
@@ -5168,7 +5403,7 @@ function renderNierQuestionStep() {
 
       function inferHistoryType(h) {
         if (h.rarity === 5) {
-          return String(h.name || '').includes('疯狂星期四') ? '限定大奖' : '角色';
+          return (String(h.name || '').includes('初日大吉签') || String(h.name || '').includes('岁首霄灯')) ? '限定五星' : '角色';
         }
         if (h.rarity === 4) {
           const base = String(h.name || '').split('·')[0].trim();
@@ -5279,8 +5514,8 @@ function renderNierQuestionStep() {
             : '<div style="color:#8c8070;font-size:12px;">暂无备份记录</div>';
 
           box.innerHTML = `
-            <div><strong>全群总抽数：</strong>${p.total_pulls}（参与 ${data.playerCount || 0} 人 · 五星 ${data.c6Count || 0} 位 · 祝愿 ${data.donorCount || 0} 份）</div>
-            <div><strong>唯一金光状态：</strong>${p.gold_claimed ? `<span style="color:#c94a4a;font-weight:700;">已被 ${escapeHtml(p.winner_name)} 抽走（${escapeHtml(p.verify_code)}）</span>` : '<span style="color:#1b7a46;font-weight:700;">尚未出货</span>'}</div>
+            <div><strong>全服总抽数：</strong>${p.total_pulls}（参与 ${data.playerCount || 0} 人 · 五星 ${data.c6Count || 0} 位 · 祝愿 ${data.donorCount || 0} 份）</div>
+            <div><strong>限定首出记录：</strong>${p.gold_claimed ? `<span style="color:#c94a4a;font-weight:700;">已被 ${escapeHtml(p.winner_name)} 抽走（${escapeHtml(p.verify_code)}）</span>` : '<span style="color:#1b7a46;font-weight:700;">尚未出货</span>'}</div>
             <div style="margin-top:8px;padding-top:6px;border-top:1px solid #ddd2be;">
               <div style="font-weight:700;margin-bottom:3px;">当前玩家（移除将自动备份且不影响卡池）</div>
               <div style="max-height:115px;overflow-y:auto;">${playerRows}</div>
@@ -5361,23 +5596,21 @@ function renderNierQuestionStep() {
 
       function copyText(text) {
         if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(text).then(() => showToast('已复制，去群里粘贴吧！')).catch(() => fallbackCopy(text));
+          navigator.clipboard.writeText(text).then(() => showToast('已复制，快去分享新年好运吧！')).catch(() => fallbackCopy(text));
         } else fallbackCopy(text);
       }
       function fallbackCopy(text) {
         const ta = document.createElement('textarea');
         ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
         document.body.appendChild(ta); ta.select();
-        try { document.execCommand('copy'); showToast('已复制，去群里粘贴吧！'); } catch (_) { showToast('请手动截图分享'); }
+        try { document.execCommand('copy'); showToast('已复制，快去分享新年好运吧！'); } catch (_) { showToast('请手动截图分享'); }
         document.body.removeChild(ta);
       }
 
       function updateCountdown() {
         const now = new Date();
-        const target = new Date(now);
-        const daysUntilThu = (4 - now.getDay() + 7) % 7;
-        target.setDate(now.getDate() + daysUntilThu);
-        target.setHours(23, 59, 59, 999);
+        let target = new Date('2027-01-03T23:59:59+08:00');
+        if (now > target) target = new Date('2027-01-31T23:59:59+08:00');
         const diff = Math.max(0, target - now);
         const d = Math.floor(diff / 86400000);
         const h = Math.floor((diff % 86400000) / 3600000);
@@ -5402,6 +5635,8 @@ function renderNierQuestionStep() {
         } else if (currentBatch.length > 1) {
           showTenSummary();
         } else {
+          stopNyFireworks();
+          stopNyWinBgm(900);
           stopSplashLight();
           stopRevealQuote();
           document.getElementById('revealOverlay').classList.add('hidden');
@@ -5466,7 +5701,7 @@ function renderNierQuestionStep() {
       });
       function formatInvBadge(item) {
         if (item.type === 'weapon') return item.count > 1 ? `×${item.count}` : '';
-        if (item.id === 'gold_kfc' || item.count <= 1) return '';
+        if (item.id === 'gold_ny2027' || item.count <= 1) return '';
         const c = item.count - 1;
         return c <= 6 ? `C${c}` : `C6 + ${c - 6}`;
       }
@@ -5510,7 +5745,7 @@ function renderNierQuestionStep() {
             : (item.weaponType ? `assets/gi/ui/${item.weaponType}-white.svg` : '');
           const imgClass = item.type === 'weapon'
             ? 'inv-card-img weapon-fit'
-            : (item.hasFace || item.id === 'gold_kfc' ? 'inv-card-img' : 'inv-card-img splash-crop');
+            : (item.hasFace || item.id === 'gold_ny2027' ? 'inv-card-img' : 'inv-card-img splash-crop');
           card.innerHTML = `
             <div class="inv-card-top r${item.rarity}">
               ${elIcon ? `<img class="inv-card-el" src="${elIcon}" alt="" />` : ''}
@@ -5540,7 +5775,7 @@ function renderNierQuestionStep() {
         else bg.classList.add('hidden');
         const art = document.getElementById('invShowArt');
         art.src = item.art || item.face;
-        art.className = 'inv-show-art' + (item.type === 'weapon' ? ' weapon-art' : item.id === 'gold_kfc' ? ' prize-art' : '');
+        art.className = 'inv-show-art' + (item.type === 'weapon' ? ' weapon-art' : item.id === 'gold_ny2027' ? ' prize-art' : '');
         applyShowZoom(1);
         const el = document.getElementById('invShowEl');
         if (item.vision) { el.src = `assets/gi/ui/icon-${item.vision}.svg`; el.classList.remove('hidden'); }
@@ -5551,7 +5786,7 @@ function renderNierQuestionStep() {
         const quoteEl = document.getElementById('invShowQuote');
         if (quoteEl) {
           const qText = getCharacterQuote(item);
-          if (qText && item.id !== 'gold_kfc') {
+          if (qText) {
             quoteEl.textContent = qText;
             quoteEl.classList.remove('hidden');
           } else {
@@ -5561,7 +5796,7 @@ function renderNierQuestionStep() {
         }
         document.getElementById('invShowConst').textContent = item.type === 'weapon'
           ? `已拥有 ${item.count} 件`
-          : (item.id === 'gold_kfc' ? '限定五星大奖' : `命之座层数 ${Math.max(0, item.count - 1)}`);
+          : (item.id === 'gold_ny2027' ? '2027 元旦限定五星' : `命之座层数 ${Math.max(0, item.count - 1)}`);
         document.getElementById('invShowTime').textContent = item.firstTime
           ? `首次获得: ${String(item.firstTime).replace(/-/g, '/')}` : '';
       }
@@ -5599,7 +5834,7 @@ function renderNierQuestionStep() {
         if (bgImg) ctx.drawImage(bgImg, 0, 0, W, H);
         if (elBgImg) { ctx.save(); ctx.globalAlpha = 0.42; ctx.drawImage(elBgImg, 0, 0, W, H); ctx.restore(); }
         if (artImg) {
-          const baseH = activeShowItem.type === 'weapon' ? H * 0.78 : activeShowItem.id === 'gold_kfc' ? H * 0.64 : H * 1.06;
+          const baseH = activeShowItem.type === 'weapon' ? H * 0.78 : activeShowItem.id === 'gold_ny2027' ? H * 0.64 : H * 1.06;
           const drawH = baseH * activeShowZoom;
           const drawW = drawH * (artImg.naturalWidth / Math.max(1, artImg.naturalHeight));
           ctx.drawImage(artImg, (W - drawW) / 2, (H - drawH) / 2, drawW, drawH);
@@ -5663,8 +5898,10 @@ function renderNierQuestionStep() {
       });
       document.getElementById('btnDetails').addEventListener('click', () => { playClickChime(); renderDetailsModal(); document.getElementById('detailsModal').classList.remove('hidden'); });
       document.getElementById('btnHistory').addEventListener('click', () => { playClickChime(); renderHistoryModal(true); document.getElementById('historyModal').classList.remove('hidden'); });
-      document.getElementById('tabBtnUp').addEventListener('click', () => { playClickChime(); switchDetailsTab('up'); });
-      document.getElementById('tabBtnRules').addEventListener('click', () => { playClickChime(); switchDetailsTab('rules'); });
+      const _tabUp = document.getElementById('tabBtnUp');
+      const _tabRules = document.getElementById('tabBtnRules');
+      if (_tabUp) _tabUp.addEventListener('click', () => { playClickChime(); switchDetailsTab('up'); });
+      if (_tabRules) _tabRules.addEventListener('click', () => { playClickChime(); switchDetailsTab('rules'); });
       document.getElementById('historyFilter').addEventListener('change', (e) => { histFilter = e.target.value; playClickChime(); renderHistoryModal(true); });
       document.getElementById('histPrevBtn').addEventListener('click', () => { if (histPage > 1) { histPage -= 1; playClickChime(); renderHistoryModal(false); } });
       document.getElementById('histNextBtn').addEventListener('click', () => { histPage += 1; playClickChime(); renderHistoryModal(false); });
@@ -5683,12 +5920,12 @@ function renderNierQuestionStep() {
         const btn = document.getElementById('btnSaveNickname');
         const val = input.value.trim();
         if (!val) {
-          showToast('请先输入你的昵称哦~');
+          showToast('请先输入你的名称哦~');
           input.focus();
           return;
         }
         if (val === '旅行者') {
-          showToast('“旅行者”为无效名称，请输入你的真实昵称或群名片');
+          showToast('“旅行者”为默认占位名，请输入你的专属名称');
           input.focus();
           input.select();
           return;
@@ -5783,32 +6020,28 @@ function renderNierQuestionStep() {
         e.stopPropagation();
         const code = document.getElementById('certCode').textContent;
         const winner = document.getElementById('certWinner').textContent;
-        copyText(`🎉【出金喜报】${winner} 抽中五星「¥50 疯狂星期四基金 · 群主请客券」！\n核销码：${code}\n@群主 结账！`);
+        copyText(`✦【2027 初日大吉签】${winner} 在元旦祈愿中点亮限定五星「初日大吉签」！\n签文编号：${code}\n新岁初日，愿你 2027 平安喜乐、万事胜意！`);
       });
       document.getElementById('btnCopyTenReport').addEventListener('click', () => {
         const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
-        const kfcItem = currentBatch.find((x) => x.id === 'gold_kfc');
-        if (kfcItem) {
-          const codePart = kfcItem.verifyCode ? `，核销码：${kfcItem.verifyCode}` : '';
-          copyText(`【提瓦特肯德基特快专报】${playerName} 刚刚一发入魂，喜提「¥50 疯狂星期四」唯一真金。建议群主现在就做好心理准备${codePart}`);
+        const nyItem = currentBatch.find((x) => x.id === 'gold_ny2027');
+        if (nyItem) {
+          const codePart = nyItem.verifyCode ? `（编号：${nyItem.verifyCode}）` : '';
+          copyText(`✦【2027 元旦欧皇喜报】${playerName} 点亮限定五星「初日大吉签」${codePart}！新年开门红，把这份好运分享给你！`);
           return;
         }
         const golds = currentBatch.filter((x) => x.rarity === 5);
-        if (golds.length > 0 && golds[0].id !== 'gold_kfc') {
+        if (golds.length > 0 && golds[0].id !== 'gold_ny2027') {
           const charName = golds[0].name;
           copyText(pick([
-            `【好消息与坏消息】好消息：${playerName} 十连七黄直接把「${charName}」抽满命了；坏消息：今晚还是得自己点外卖。`,
-            `【抽卡事故现场】${playerName} 一发十连满命「${charName}」，排面直接拉满——唯一的问题是，TA 不给报销疯狂星期四。`,
-            `【命运的玩笑】${playerName} 喜提满命「${charName}」，距离吃上群主的疯狂星期四只差：一个疯狂星期四。`
+            `✦【2027 新年祈愿】${playerName} 十连七金直接把「${charName}」抽满命，并收到了 TA 的 2027 新年寄语！`,
+            `✦【岁首星光】${playerName} 一发十连满命「${charName}」，2027 开局欧气拉满！`,
+            `✦【元旦好运】${playerName} 喜提满命「${charName}」，新的一年也要星光常伴！`
           ]));
           return;
         }
         const names = currentBatch.map((x) => `${x.rarity === 5 ? '🌟' : x.rarity === 4 ? '🟣' : '🔵'}${x.shortName}`).join(' / ');
-        copyText(pick([
-          `【周四观测日志】${playerName} 完成一次十连：${names}。星光很美，就是不太顶饿。`,
-          `【祈愿简报】${playerName} 本轮十连颗粒无金：${names}。至少证明了这个池子是真的有蓝光。`,
-          `【十连战报】${playerName} 收获了一批提瓦特建材与四星老熟人（${names}），离疯狂星期四又近了精神上的一步。`
-        ]));
+        copyText(`✦【2027 新年祈愿】${playerName} 完成一次十连：${names}，新年快乐！`);
       });
 
       document.querySelectorAll('[data-close]').forEach((btn) => {
@@ -5889,7 +6122,7 @@ function renderNierQuestionStep() {
       // ===== Automatic Session Replay Recorder (rrweb + local auto-download + cloud archive) =====
       const replayState = {
         sessionId: 's_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8),
-        enabled: true,
+        enabled: params.get('rec') === '1',
         recording: false,
         stopFn: null,
         buffer: [],
@@ -6052,12 +6285,25 @@ function renderNierQuestionStep() {
 
       renderMainUI();
       syncState();
+      let lastUserActivityAt = Date.now();
+      ['pointerdown', 'keydown', 'touchstart'].forEach((evt) =>
+        window.addEventListener(evt, () => { lastUserActivityAt = Date.now(); }, { passive: true })
+      );
+      let lastFocusSyncAt = 0;
+      const syncOnResume = () => {
+        const nowMs = Date.now();
+        if (nowMs - lastFocusSyncAt < 30000) return;
+        lastFocusSyncAt = nowMs;
+        syncState(true);
+      };
       setInterval(() => {
-        if (!isPulling && document.visibilityState === 'visible') syncState(true);
-      }, 20000);
-      window.addEventListener('focus', () => syncState(true));
+        if (isPulling || document.visibilityState !== 'visible') return;
+        if (Date.now() - lastUserActivityAt > 10 * 60 * 1000) return;
+        syncState(true);
+      }, 75000);
+      window.addEventListener('focus', syncOnResume);
       document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'visible') syncState(true);
+        if (document.visibilityState === 'visible') syncOnResume();
       });
       startBackgroundPreload();
 
@@ -6074,7 +6320,7 @@ function renderNierQuestionStep() {
       }
       function tryStartBgmOnGesture() {
         if (bgmStarted) { removeGestureBgmListeners(); return; }
-        if (muted || !bgmAudioEl || quoteSilenceActive || nierBgmActive || isPulling) return;
+        if (muted || !bgmAudioEl || quoteSilenceActive || nierBgmActive || nyWinBgmActive || isPulling) return;
         bgmStarted = true;
         bgmAudioEl.volume = 0.14;
         const p = bgmAudioEl.play();

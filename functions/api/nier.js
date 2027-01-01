@@ -1,4 +1,11 @@
-import { MAX_BUDGET_PULLS, buildFiveHelpers, formatBeijingTime, jsonResponse } from './_pool.js';
+import {
+  MAX_BUDGET_PULLS,
+  buildFiveHelpers,
+  formatBeijingTime,
+  getCachedBlessings,
+  invalidateBlessingCache,
+  jsonResponse
+} from './_pool.js';
 
 export async function onRequestPost({ request, env }) {
   let body;
@@ -50,14 +57,17 @@ export async function onRequestPost({ request, env }) {
     ).bind(playerId).first();
     if (!p0 || !p0.donated_support) {
       const rawMsg = String(body.message || '').trim().slice(0, 48);
-      const message = rawMsg || '祝你下一发十连直接出疯狂星期四，冲就完了！';
-      await env.DB.prepare(
-        `INSERT OR IGNORE INTO support_blessings (player_id, player_name, message, created_at)
-         VALUES (?, ?, ?, ?)`
-      ).bind(playerId, playerName, message, now).run();
-      await env.DB.prepare(
-        `UPDATE players SET donated_support = 1, player_name = ?, updated_at = ? WHERE player_id = ?`
-      ).bind(playerName, now, playerId).run();
+      const message = rawMsg || '2027 新年快乐！愿这份十连支援为你点亮初日大吉签！';
+      await env.DB.batch([
+        env.DB.prepare(
+          `INSERT OR IGNORE INTO support_blessings (player_id, player_name, message, created_at)
+           VALUES (?, ?, ?, ?)`
+        ).bind(playerId, playerName, message, now),
+        env.DB.prepare(
+          `UPDATE players SET donated_support = 1, player_name = ?, updated_at = ? WHERE player_id = ?`
+        ).bind(playerName, now, playerId)
+      ]);
+      invalidateBlessingCache();
     }
   } else {
     return jsonResponse({ error: 'invalid action' }, 400);
@@ -74,13 +84,11 @@ export async function onRequestPost({ request, env }) {
     ).bind(playerId).first();
   }
 
-  const helperRows = await env.DB.prepare(
-    `SELECT player_name AS name, message FROM support_blessings WHERE player_id != ? ORDER BY created_at ASC`
-  ).bind(playerId).all();
-
-  const helpers = buildFiveHelpers(helperRows.results, playerId);
-
-  const donorCountRow = await env.DB.prepare(`SELECT COUNT(*) AS cnt FROM support_blessings`).first();
+  const blessingList = await getCachedBlessings(env);
+  const helpers = buildFiveHelpers(
+    blessingList.filter((r) => r.player_id !== playerId),
+    playerId
+  );
 
   return jsonResponse({
     ok: true,
@@ -93,6 +101,6 @@ export async function onRequestPost({ request, env }) {
     donatedSupport: player ? Boolean(player.donated_support) : false,
     pendingSupportFates: player ? (player.pending_support_fates || 0) : 0,
     helpers,
-    donorCount: donorCountRow ? donorCountRow.cnt : 0
+    donorCount: blessingList.length
   });
 }
