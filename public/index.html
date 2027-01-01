@@ -3162,6 +3162,7 @@
           nierLyricRafId = 0;
         }
         if (nierLyricBarEl) nierLyricBarEl.classList.remove('is-visible', 'is-fading-out');
+        if (nierLyricTextEl) nierLyricTextEl.innerHTML = '';
         nierLyricIdx = -1;
         nierLyricChars = [];
         nierLyricThresholds = [];
@@ -3214,7 +3215,7 @@
       function updateNierLyricFrame() {
         nierLyricRafId = 0;
         if (!nierLyricBarEl || !nierLyricTextEl) return;
-        if (!nierBgmActive || !nierBgmAudioEl || nierBgmAudioEl.paused || muted || quoteSilenceActive) {
+        if (!nierBgmActive || !nierBgmAudioEl || nierBgmAudioEl.paused || muted || quoteSilenceActive || nyWinBgmActive) {
           hideNierLyric();
           return;
         }
@@ -3256,7 +3257,7 @@
       }
 
       function syncNierLyric() {
-        if (!nierBgmActive || !nierBgmAudioEl || nierBgmAudioEl.paused || muted || quoteSilenceActive) {
+        if (!nierBgmActive || !nierBgmAudioEl || nierBgmAudioEl.paused || muted || quoteSilenceActive || nyWinBgmActive) {
           hideNierLyric();
           return;
         }
@@ -4876,7 +4877,7 @@ function renderNierQuestionStep() {
         revealQuoteRaf = requestAnimationFrame(tick);
       }
 
-      const NY2027_LUCK_QUOTE = '2027 新年快乐！祝你新的一年身体健康、平安顺遂，每天睡个好觉，三餐热乎、钱包鼓鼓；想做的事都能做成，想见的人都在身边，烦恼统统绕道走，365 天都开开心心、万事大吉！';
+      const NY2027_LUCK_QUOTE = '恭贺新禧，2027 岁首大吉。愿你新的一年身安体健、诸事顺遂，心中所愿皆有回音，目之所及皆是好景。';
 
       function getCharacterQuote(item) {
         if (!item) return '';
