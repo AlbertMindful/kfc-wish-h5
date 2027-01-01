@@ -240,7 +240,7 @@
 
     /* Meteor Video Overlay */
     .video-overlay { position: fixed; inset: 0; z-index: 50; background: #fff; display: flex; align-items: center; justify-content: center; }
-    .video-overlay video, .video-overlay canvas { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 106%; height: 106%; object-fit: cover; }
+    .video-overlay video, .video-overlay canvas, .video-overlay img { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 106%; height: 106%; object-fit: cover; pointer-events: none; }
     .video-overlay canvas { width: 100%; height: 100%; background: #040714; }
     .skip-btn {
       position: fixed; top: max(12px, env(safe-area-inset-top)); right: max(18px, env(safe-area-inset-right)); z-index: 85;
@@ -2325,6 +2325,7 @@
   <!-- Official Genshin Meteor Video Overlay -->
   <div id="videoOverlay" class="video-overlay hidden">
     <video id="wishVideo" playsinline webkit-playsinline x5-playsinline x5-video-player-type="h5" x5-video-player-fullscreen="false" t7-video-player-type="inline" x-webkit-airplay="deny" disableRemotePlayback controlslist="nodownload nofullscreen noremoteplayback" preload="auto"></video>
+    <img id="meteorImg" class="hidden" alt="" />
     <canvas id="meteorCanvas" class="hidden"></canvas>
     <button id="btnSkipAnim" type="button" class="skip-btn">跳过 <i class="gi-caret-up"></i></button>
   </div>
@@ -2901,6 +2902,7 @@
         st.raf = requestAnimationFrame(step);
       }
       const wishVideo = document.getElementById('wishVideo');
+      const meteorImg = document.getElementById('meteorImg');
       const meteorCanvas = document.getElementById('meteorCanvas');
       const videoOverlay = document.getElementById('videoOverlay');
       const splashLightVid = document.getElementById('splashLightVid');
@@ -3813,6 +3815,107 @@
       /* Meteor Video Playback (with Canvas 2D meteor fallback for Huawei/Xiaomi/OPPO/vivo OEM browsers) */
       let videoDoneCb = null;
       let canvasMeteorRaf = 0;
+      let meteorWebpTimer = null;
+      let activeMeteorImgUrl = '';
+      let meteorWebpPlayToken = 0;
+      const meteorWebpBlobCache = new Map();
+      const METEOR_WEBP_DURATION = {
+        '3star-single': 6160,
+        '4star-single': 6048,
+        '5star-single': 6048,
+        '4star': 6048,
+        '5star': 6048
+      };
+
+      function fetchMeteorWebpBlob(url) {
+        if (meteorWebpBlobCache.has(url)) return Promise.resolve(meteorWebpBlobCache.get(url));
+        return fetch(url)
+          .then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.blob(); })
+          .then((b) => { meteorWebpBlobCache.set(url, b); return b; });
+      }
+
+      function stopWebpMeteor() {
+        meteorWebpPlayToken++;
+        if (meteorWebpTimer) {
+          clearTimeout(meteorWebpTimer);
+          meteorWebpTimer = null;
+        }
+        if (meteorImg) {
+          meteorImg.onload = null;
+          meteorImg.onerror = null;
+          meteorImg.removeAttribute('src');
+          meteorImg.classList.add('hidden');
+        }
+        if (activeMeteorImgUrl) {
+          try { URL.revokeObjectURL(activeMeteorImgUrl); } catch (_) {}
+          activeMeteorImgUrl = '';
+        }
+      }
+
+      function playAnimatedWebpMeteor(key, highestRarity, isTenPull, meteorAudioUrl) {
+        stopCanvasMeteor();
+        stopWebpMeteor();
+        if (!meteorImg) {
+          playCanvasMeteor(highestRarity, isTenPull, meteorAudioUrl);
+          return;
+        }
+        const myToken = ++meteorWebpPlayToken;
+        const webpUrl = `assets/gi/videos/${key}.webp`;
+        const durMs = METEOR_WEBP_DURATION[key] || 6050;
+        meteorImg.classList.remove('hidden');
+
+        const startSyncAudioAndTimer = () => {
+          if (myToken !== meteorWebpPlayToken) return;
+          if (!muted) {
+            if (webAudioBuffers.get(meteorAudioUrl)) {
+              const node = playWebAudioBuffer(meteorAudioUrl, 0.38);
+              if (node) activeMeteorSrc = node;
+            } else {
+              preloadWebAudioBuffer(meteorAudioUrl).then(() => {
+                if (myToken === meteorWebpPlayToken && !muted && webAudioBuffers.get(meteorAudioUrl)) {
+                  const node = playWebAudioBuffer(meteorAudioUrl, 0.38);
+                  if (node) activeMeteorSrc = node;
+                }
+              }).catch(() => {});
+            }
+          }
+          meteorWebpTimer = setTimeout(() => {
+            if (myToken !== meteorWebpPlayToken) return;
+            finishWishVideo();
+          }, durMs);
+        };
+
+        fetchMeteorWebpBlob(webpUrl)
+          .then((blob) => {
+            if (myToken !== meteorWebpPlayToken) return;
+            // 每次生成全新 ObjectURL，保证浏览器从第 0 帧重新播放动画 WebP
+            const objUrl = URL.createObjectURL(blob);
+            activeMeteorImgUrl = objUrl;
+            meteorImg.onload = () => {
+              meteorImg.onload = null;
+              startSyncAudioAndTimer();
+            };
+            meteorImg.onerror = () => {
+              if (myToken !== meteorWebpPlayToken) return;
+              stopWebpMeteor();
+              playCanvasMeteor(highestRarity, isTenPull, meteorAudioUrl);
+            };
+            meteorImg.src = objUrl;
+          })
+          .catch(() => {
+            if (myToken !== meteorWebpPlayToken) return;
+            meteorImg.onload = () => {
+              meteorImg.onload = null;
+              startSyncAudioAndTimer();
+            };
+            meteorImg.onerror = () => {
+              if (myToken !== meteorWebpPlayToken) return;
+              stopWebpMeteor();
+              playCanvasMeteor(highestRarity, isTenPull, meteorAudioUrl);
+            };
+            meteorImg.src = `${webpUrl}?t=${Date.now()}`;
+          });
+      }
 
       function stopCanvasMeteor() {
         if (canvasMeteorRaf) {
@@ -4060,9 +4163,9 @@
         stopMeteorSfx();
         videoOverlay.classList.remove('hidden');
 
-        // 华米OV及国产系统浏览器走纯 Canvas 星穹流星动画 + Web Audio 音效，彻底避免系统播放器劫持与 BGM 中断
+        // 安卓/鸿蒙及华米OV浏览器走原版流星动画 WebP（<img> 渲染，零 <video>）+ Web Audio 原版音效，画面 100% 还原且彻底杜绝系统播放器劫持
         if (isOemVideoHijackBrowser) {
-          playCanvasMeteor(highestRarity, isTenPull, meteorAudioUrl);
+          playAnimatedWebpMeteor(key, highestRarity, isTenPull, meteorAudioUrl);
           return;
         }
 
@@ -4092,6 +4195,7 @@
       }
 
       function finishWishVideo() {
+        stopWebpMeteor();
         stopCanvasMeteor();
         stopMeteorSfx();
         try { if (wishVideo) { wishVideo.pause(); wishVideo.currentTime = 0; } } catch (_) {}
@@ -4974,25 +5078,30 @@ function renderNierQuestionStep() {
         },
         {
           label: '正在加载十连流星动画…',
-          kind: 'video',
-          urls: [
-            'assets/gi/videos/4star.mp4',
-            'assets/gi/videos/5star.mp4',
-          ],
+          kind: isOemVideoHijackBrowser ? 'image' : 'video',
+          urls: isOemVideoHijackBrowser
+            ? ['assets/gi/videos/4star.webp', 'assets/gi/videos/5star.webp']
+            : ['assets/gi/videos/4star.mp4', 'assets/gi/videos/5star.mp4'],
         },
       ];
 
-      const BACKGROUND_VIDEO_URLS = [
-        'assets/gi/videos/5star-single.mp4',
-        'assets/gi/videos/4star-single.mp4',
-        'assets/gi/videos/3star-single.mp4',
-        'assets/gi/videos/5star-splashout.webm',
-        'assets/gi/videos/5star-splashout2.webm',
-        'assets/gi/videos/4star-splashout.webm',
-        'assets/gi/videos/4star-splashout2.webm',
-        'assets/gi/videos/3star-splashout.webm',
-        'assets/gi/videos/3star-splashout2.webm',
-      ];
+      const BACKGROUND_VIDEO_URLS = isOemVideoHijackBrowser
+        ? [
+            'assets/gi/videos/5star-single.webp',
+            'assets/gi/videos/4star-single.webp',
+            'assets/gi/videos/3star-single.webp',
+          ]
+        : [
+            'assets/gi/videos/5star-single.mp4',
+            'assets/gi/videos/4star-single.mp4',
+            'assets/gi/videos/3star-single.mp4',
+            'assets/gi/videos/5star-splashout.webm',
+            'assets/gi/videos/5star-splashout2.webm',
+            'assets/gi/videos/4star-splashout.webm',
+            'assets/gi/videos/4star-splashout2.webm',
+            'assets/gi/videos/3star-splashout.webm',
+            'assets/gi/videos/3star-splashout2.webm',
+          ];
 
       let bgPreloadStarted = false;
       function startBackgroundPreload() {
@@ -6175,6 +6284,7 @@ function renderNierQuestionStep() {
         playUiSfx('click');
         if (currentBatch && currentBatch.length > 1) {
           skipPending = true;
+          stopWebpMeteor();
           stopCanvasMeteor();
           stopMeteorSfx();
           try { if (wishVideo) { wishVideo.pause(); wishVideo.currentTime = 0; } } catch (_) {}
@@ -6870,6 +6980,11 @@ function renderNierQuestionStep() {
         if (document.visibilityState === 'visible') syncOnResume();
       });
       startBackgroundPreload();
+      if (isOemVideoHijackBrowser) {
+        ['5star', '4star', '5star-single', '4star-single', '3star-single'].forEach((k) => {
+          fetchMeteorWebpBlob(`assets/gi/videos/${k}.webp`).catch(() => {});
+        });
+      }
 
       if (!hasSavedNickname) {
         document.getElementById('nicknameModal').classList.remove('hidden');
