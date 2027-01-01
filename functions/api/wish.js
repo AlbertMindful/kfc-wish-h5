@@ -189,12 +189,32 @@ export async function onRequestPost({ request, env }) {
     }
   }
 
-  // 3. 每一发十连 & 每一发单抽都必定出金！
+  // 3. 每一发十连 & 每一发单抽都必定出金；连续单抽优先补齐未满命五星，确保单抽十次也必出满命五星
+  let forcedSingleConstellation = 0;
   if (nyGoldIndex === -1 && !targetC6Char && !forcedSingleChar) {
     if (count === 10) {
       targetC6Char = await pickFiveStarCharForPlayer(env, playerId, playerName, now, true);
     } else {
-      forcedSingleChar = await pickFiveStarCharForPlayer(env, playerId, playerName, now, false);
+      const inProgress = await env.DB.prepare(
+        `SELECT item_id, COUNT(*) AS cnt
+         FROM pull_history
+         WHERE player_id = ? AND rarity = 5 AND item_id != 'gold_ny2027'
+         GROUP BY item_id
+         HAVING cnt < 7
+         ORDER BY MIN(id) ASC
+         LIMIT 1`
+      ).bind(playerId).first();
+      if (inProgress && inProgress.item_id) {
+        const matched = Object.values(CHARACTER_5_POOL).find((c) => c.id === inProgress.item_id);
+        if (matched) {
+          forcedSingleChar = matched;
+          forcedSingleConstellation = Math.min(6, Number(inProgress.cnt || 1));
+        }
+      }
+      if (!forcedSingleChar) {
+        forcedSingleChar = await pickFiveStarCharForPlayer(env, playerId, playerName, now, true);
+        forcedSingleConstellation = 0;
+      }
     }
   }
 
@@ -250,10 +270,15 @@ export async function onRequestPost({ request, env }) {
         item = { ...GOLD_ITEM, verifyCode: nyVerifyCode, time: now, player: playerName };
         hasFourOrFive = true;
       } else if (forcedSingleChar && i === 0) {
+        const cLabel = forcedSingleConstellation === 0
+          ? '获得角色（本体）'
+          : forcedSingleConstellation >= 6
+            ? '命之座 第6层 · 满命达成！'
+            : `命之座 第${forcedSingleConstellation}层`;
         item = {
           ...forcedSingleChar,
-          constellation: 0,
-          constellationLabel: '获得角色（本体）',
+          constellation: forcedSingleConstellation,
+          constellationLabel: cLabel,
           time: now,
           player: playerName
         };

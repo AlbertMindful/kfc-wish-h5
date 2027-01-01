@@ -539,12 +539,20 @@
       50% { opacity: 0.68; }
     }
 
-    /* Special Crazy Thursday Gold Prize Certificate */
+    /* 2027 初日大吉签 Transparent Floating Lantern Art */
     .gold-prize-art {
-      width: 270px; height: 270px; border-radius: 16px; overflow: hidden;
-      border: 2.5px solid #ffe494; box-shadow: 0 0 65px rgba(255,204,68,0.85);
+      position: relative;
+      width: clamp(240px, min(46vw, 66dvh), 460px);
+      height: clamp(240px, min(46vw, 66dvh), 460px);
+      aspect-ratio: 1 / 1;
+      border-radius: 0; overflow: visible;
+      border: none; background: transparent; box-shadow: none;
+      display: flex; align-items: center; justify-content: center;
     }
-    .gold-prize-art img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .gold-prize-art img {
+      width: 100%; height: 100%; object-fit: contain; display: block;
+      position: relative; z-index: 2;
+    }
     .gold-cert {
       pointer-events: auto; margin-top: 12px; max-width: 390px;
       background: rgba(34,25,15,0.92); border: 1.5px solid #f4c65e; border-radius: 12px; cursor: default;
@@ -1089,9 +1097,9 @@
       color: #fff3d1; font-size: 12px; opacity: 0; transition: opacity 0.2s;
     }
 
-    /* Responsive Mobile */
-    @media (max-width: 780px) {
-      .gi-reveal-info { top: auto; bottom: 13vh; transform: translateX(-50%); }
+    /* Responsive Mobile (Portrait / Narrow Tall Viewports) */
+    @media (max-width: 780px) and (min-height: 561px) {
+      .gi-reveal-info { top: auto; bottom: 13vh; left: 50%; transform: translateX(-50%); max-width: 92vw; }
       .gi-reveal-badge { width: 52px; height: 52px; }
       .gi-starfate { top: auto; bottom: 4vh; right: 4%; transform: none; }
       .gi-starfate__icon { width: 44px; height: 44px; }
@@ -1142,6 +1150,9 @@
       z-index: 3; pointer-events: none;
     }
     .kfc-danmaku-layer { display: none !important; }
+    .reveal-overlay.kfc-abstract .reveal-stage-center {
+      padding-left: clamp(140px, 18vw, 260px);
+    }
     .reveal-overlay.kfc-abstract .gi-reveal-info { z-index: 15; }
     .reveal-overlay.kfc-abstract .gold-cert {
       background: linear-gradient(145deg, rgba(36, 18, 12, 0.94), rgba(20, 12, 10, 0.96));
@@ -1151,52 +1162,73 @@
     .reveal-overlay.kfc-abstract .gold-prize-art {
       position: relative;
       overflow: visible;
-      border: 3.5px solid #ffe082;
-      border-radius: 18px;
-      box-shadow:
-        0 0 28px rgba(255, 236, 168, 0.95),
-        0 0 72px rgba(255, 186, 48, 0.82),
-        0 0 135px rgba(226, 56, 32, 0.62);
-      filter: none !important;
+      border: none;
+      border-radius: 0;
+      background: transparent;
+      box-shadow: none;
       opacity: 1 !important;
       animation: nyCardGrandEntrance 1.1s cubic-bezier(0.16, 1, 0.3, 1) forwards, nyCardFloatGlow 2.8s ease-in-out 1.1s infinite alternate !important;
     }
     .reveal-overlay.kfc-abstract .gold-prize-art::before {
       content: "";
-      position: absolute; inset: -14px; border-radius: 26px; pointer-events: none;
-      border: 2px solid rgba(255, 224, 130, 0.72);
-      box-shadow: 0 0 32px rgba(255, 206, 86, 0.55);
-      animation: nyHaloPulse 2.2s ease-in-out infinite;
+      position: absolute; inset: -8%; border-radius: 50%; pointer-events: none; z-index: 1;
+      background: radial-gradient(circle, rgba(255, 232, 148, 0.46) 0%, rgba(255, 174, 52, 0.24) 42%, rgba(226, 62, 32, 0.08) 66%, transparent 76%);
+      animation: nyHaloPulse 2.4s ease-in-out infinite;
     }
     .reveal-overlay.kfc-abstract .gold-prize-art::after {
-      content: "";
-      position: absolute; inset: 0; border-radius: 14px; pointer-events: none;
-      background: linear-gradient(118deg, transparent 22%, rgba(255, 250, 220, 0.62) 48%, transparent 74%);
-      background-size: 240% 240%;
-      animation: nyShimmerSweep 2.6s ease-in-out infinite;
+      display: none;
     }
     .reveal-overlay.kfc-abstract .gold-prize-art img {
-      border-radius: 14px;
+      border-radius: 0;
+      object-fit: contain;
+      filter: drop-shadow(0 0 22px rgba(255, 230, 140, 0.85)) drop-shadow(0 0 54px rgba(255, 168, 42, 0.55));
+    }
+    .ten-item.prize .ten-wishpic {
+      width: 92% !important;
+      height: auto !important;
+      max-height: 76%;
+      object-fit: contain;
+      filter: drop-shadow(0 0 10px rgba(255, 224, 130, 0.72));
+    }
+    .ny-details-body {
+      justify-content: center; align-items: center; text-align: center;
+      gap: 16px; padding: 20px 28px 24px;
+    }
+    .ny-details-icon {
+      width: 124px; height: 124px; border-radius: 50%; flex: none;
+      display: flex; align-items: center; justify-content: center; padding: 6px;
+      background: radial-gradient(circle, rgba(255, 224, 140, 0.42) 0%, rgba(212, 166, 84, 0.14) 68%, transparent 100%);
+    }
+    .ny-details-icon img {
+      width: 100%; height: 100%; object-fit: contain; display: block;
+      filter: drop-shadow(0 4px 12px rgba(184, 114, 34, 0.35));
+    }
+    .ny-details-title {
+      font-family: var(--font-display); font-size: 20px; font-weight: 800;
+      color: #b86b24; letter-spacing: 0.08em;
+    }
+    .ny-details-text {
+      max-width: 540px; font-size: 14.5px; color: #554b40; line-height: 1.95; letter-spacing: 0.04em;
     }
     .kfc-stamp {
-      position: absolute; top: -16px; right: -20px; z-index: 9;
+      position: absolute; top: 6%; right: 4%; z-index: 9;
       padding: 5px 13px; border-radius: 8px;
       background: linear-gradient(135deg, #c9221d, #e85a1c);
       border: 2px solid #ffebb0; color: #fff8dc;
-      font-family: var(--font-display); font-size: 16px; font-weight: 900;
+      font-family: var(--font-display); font-size: 15px; font-weight: 900;
       letter-spacing: 0.1em; transform: rotate(10deg);
       box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55), 0 0 18px rgba(255, 208, 86, 0.55);
       animation: kfcStampPop 0.62s cubic-bezier(0.22, 1.4, 0.36, 1) 0.75s both;
     }
     @keyframes nyCardGrandEntrance {
-      0% { opacity: 0; transform: scale(2.15) rotate(-6deg); filter: brightness(2.4); }
-      45% { opacity: 1; transform: scale(0.94) rotate(1.5deg); filter: brightness(1.35); }
-      72% { transform: scale(1.05) rotate(-0.8deg); filter: brightness(1.1); }
+      0% { opacity: 0; transform: scale(2.05) rotate(-5deg); filter: brightness(2.2); }
+      45% { opacity: 1; transform: scale(0.95) rotate(1.5deg); filter: brightness(1.3); }
+      72% { transform: scale(1.04) rotate(-0.8deg); filter: brightness(1.08); }
       100% { opacity: 1; transform: scale(1) rotate(0deg); filter: brightness(1); }
     }
     @keyframes nyCardFloatGlow {
-      0% { transform: translateY(0) scale(1); box-shadow: 0 0 32px rgba(255, 236, 168, 0.9), 0 0 80px rgba(255, 186, 48, 0.78), 0 0 140px rgba(226, 56, 32, 0.55); }
-      100% { transform: translateY(-7px) scale(1.035); box-shadow: 0 0 46px rgba(255, 244, 196, 1), 0 0 108px rgba(255, 198, 64, 0.95), 0 0 175px rgba(235, 68, 36, 0.72); }
+      0% { transform: translateY(0) scale(1); }
+      100% { transform: translateY(-9px) scale(1.03); }
     }
     @keyframes nyHaloPulse {
       0%, 100% { opacity: 0.45; transform: scale(0.98); }
@@ -1361,7 +1393,7 @@
       transition: transform 0.12s ease-out;
     }
     .inv-show-art.weapon-art { height: 76%; filter: drop-shadow(0.6rem 0.6rem 0.16rem rgba(0,0,0,0.78)); }
-    .inv-show-art.prize-art { height: 62%; border-radius: 16px; border: 3px solid #ffe494; box-shadow: 0 0 50px rgba(255,204,68,0.65); }
+    .inv-show-art.prize-art { height: 70%; border: none; border-radius: 0; box-shadow: none; object-fit: contain; filter: drop-shadow(0 0 26px rgba(255, 224, 130, 0.85)) drop-shadow(0 0 54px rgba(235, 92, 36, 0.48)); }
 
     .inv-show-bottom-left {
       position: fixed; left: 4.5%; bottom: 4.5%; z-index: 10; pointer-events: none;
@@ -1647,36 +1679,40 @@
       .gi-starfate__text { min-width: 155px; font-size: 11.5px; padding: 4px 18px 4px 24px; }
       .gi-starfate__label { top: -15px; left: 24px; font-size: 10px; }
       .gi-char-bonus { bottom: 3.5vh; transform: translateX(-50%) scale(0.82); transform-origin: bottom center; }
-      .gold-prize-art { width: 168px; height: 168px; }
+      .gold-prize-art { width: clamp(148px, min(40vw, 72dvh), 260px); height: clamp(148px, min(40vw, 72dvh), 260px); }
       .gold-cert { max-width: 290px; padding: 8px 11px; gap: 5px; margin-top: 6px; }
       .gold-cert-row { font-size: 11px; }
       .gi-reveal-logo { height: 24px; left: max(14px, env(safe-area-inset-left)); bottom: 10px; }
       .reveal-overlay.kfc-abstract .reveal-stage-center {
         justify-content: flex-end; align-items: center;
-        padding-right: max(6vw, env(safe-area-inset-right));
+        padding-left: 0; padding-right: max(5vw, env(safe-area-inset-right));
       }
       .reveal-overlay.kfc-abstract .gold-prize-art {
-        width: clamp(104px, 56dvh, 168px); height: clamp(104px, 56dvh, 168px);
-        border-width: 3px;
+        width: clamp(148px, min(40vw, 74dvh), 260px); height: clamp(148px, min(40vw, 74dvh), 260px);
+      }
+      .reveal-overlay.kfc-abstract .kfc-stamp {
+        top: 4%; right: 4%; padding: 3px 9px; font-size: clamp(10px, 3.6dvh, 13px); border-width: 1.5px;
       }
       .reveal-overlay.kfc-abstract .gi-reveal-info {
         top: 50%; bottom: auto; left: max(18px, env(safe-area-inset-left));
-        transform: translateY(-50%); max-width: min(60vw, 390px); gap: 4px;
+        transform: translateY(-50%); max-width: min(52vw, 350px); gap: 4px;
         z-index: 15;
       }
       .reveal-overlay.kfc-abstract .gi-reveal-name { font-size: clamp(16px, 7.2dvh, 24px); line-height: 1.15; }
       .reveal-overlay.kfc-abstract .gi-reveal-stars { margin-top: 1px; }
       .reveal-overlay.kfc-abstract .gi-reveal-star { font-size: clamp(11px, 4.4dvh, 15px); }
       .reveal-overlay.kfc-abstract .gold-cert {
-        margin-top: 4px; max-width: min(56vw, 340px);
+        margin-top: 4px; max-width: min(50vw, 320px);
         padding: 6px 10px; gap: 4px; border-radius: 10px;
         background: rgba(24, 16, 10, 0.94);
       }
       .reveal-overlay.kfc-abstract .gold-cert-row { font-size: clamp(9.5px, 3.8dvh, 11.5px); gap: 8px; }
       .reveal-overlay.kfc-abstract #btnCopyGoldReport { padding: 4px 8px !important; font-size: clamp(10.5px, 4dvh, 12px); }
-      .reveal-overlay.kfc-abstract .kfc-danmaku { font-size: clamp(11px, 4.5dvh, 17px); opacity: 0.42; }
-      .reveal-overlay.kfc-abstract .kfc-danmaku:nth-child(even) { display: none; }
       .reveal-overlay.kfc-abstract .gi-reveal-logo { display: none; }
+      .ny-details-body { gap: 8px; padding: 10px 18px 14px; }
+      .ny-details-icon { width: clamp(64px, 24dvh, 88px); height: clamp(64px, 24dvh, 88px); }
+      .ny-details-title { font-size: clamp(15px, 5dvh, 18px); }
+      .ny-details-text { font-size: clamp(11.5px, 3.6dvh, 13px); line-height: 1.65; }
 
       /* Quote Intro in Mobile Landscape */
       .gi-quote-intro { padding: 0 8vw; }
@@ -1832,8 +1868,13 @@
       .gi-starfate { transform: translateY(-50%) scale(0.84); transform-origin: right center; }
       .gi-quote-intro-text { font-size: clamp(12.5px, 5dvh, 16px); line-height: 1.5; }
       .gi-quote-intro-hint { bottom: 3dvh; font-size: 10px; }
-      .reveal-overlay.kfc-abstract .gold-prize-art { width: clamp(84px, 54dvh, 120px); height: clamp(84px, 54dvh, 120px); }
+      .reveal-overlay.kfc-abstract .gold-prize-art { width: clamp(110px, min(36vw, 74dvh), 165px); height: clamp(110px, min(36vw, 74dvh), 165px); }
+      .reveal-overlay.kfc-abstract .kfc-stamp { font-size: 9.5px; padding: 2px 6px; }
       .reveal-overlay.kfc-abstract .gold-cert { padding: 4px 8px; gap: 2px; }
+      .ny-details-body { gap: 5px; padding: 6px 12px 8px; }
+      .ny-details-icon { width: 52px; height: 52px; }
+      .ny-details-title { font-size: 13.5px; }
+      .ny-details-text { font-size: 10.5px; line-height: 1.48; }
 
       /* 10-Pull & Obtained Popup in <= 270px */
       .ten-stage { padding: 4px; }
@@ -1885,6 +1926,19 @@
       .preload-title { font-size: 14px; }
       .preload-stage { font-size: 11px; }
       .preload-skip-btn { padding: 4px 12px; font-size: 11px; }
+    }
+
+    /* Compact-width Landscape Phones (iPhone SE / small Android <= 700px wide) */
+    @media (orientation: landscape) and (max-width: 700px) and (max-height: 560px) {
+      .screen { padding-left: max(10px, env(safe-area-inset-left)); padding-right: max(10px, env(safe-area-inset-right)); }
+      .footer-bar { gap: 4px; }
+      .footer-left, .footer-right { gap: 4px; }
+      .gi-pill { padding: 2px 9px; font-size: 10.5px; }
+      .gi-wish-btn { width: clamp(106px, 18.5vw, 138px); }
+      .gi-wish-btn__top { font-size: 10.5px; }
+      .gi-wish-btn__bot { font-size: 9.5px; }
+      .reveal-overlay.kfc-abstract .gi-reveal-info { max-width: 54vw; }
+      .reveal-overlay.kfc-abstract .gold-prize-art { width: clamp(128px, min(38vw, 68dvh), 200px); height: clamp(128px, min(38vw, 68dvh), 200px); }
     }
 
     /* ===== Full-Screen Startup Asset Preload Overlay ===== */
@@ -2193,7 +2247,7 @@
           <h2 class="banner-title font-serif-gi"><span class="gold">初日</span><span class="ink">大吉签</span></h2>
           <div class="banner-rule">
             <div class="banner-rule-head">获取概率提升！</div>
-            <div class="banner-rule-strip">每发单抽与十连皆必出五星，抽满必得「初日大吉签」。</div>
+            <div class="banner-rule-strip">每十次祈愿必得四星及以上物品，2027 岁首好运启程。</div>
             <p class="banner-rule-sub">活动限定五星物品仅在UP期间，通过对应祈愿获得。具体内容查看【详情】</p>
           </div>
         </div>
@@ -2439,14 +2493,14 @@
       <div class="gi-book-head">
         <div class="gi-book-title"><span class="diamond">✦</span><span>2027 · 岁首寄语</span></div>
       </div>
-      <div class="gi-book-body" style="justify-content:center;align-items:center;text-align:center;gap:18px;padding:24px 32px 28px;">
-        <div style="width:112px;height:112px;border-radius:14px;overflow:hidden;border:2px solid #d4a654;box-shadow:0 8px 24px rgba(168,116,38,0.28);flex:none;">
-          <img src="assets/gold_ny2027.jpg" alt="初日大吉签" style="width:100%;height:100%;object-fit:cover;display:block;" />
+      <div class="gi-book-body ny-details-body">
+        <div class="ny-details-icon">
+          <img src="assets/gold_ny2027.png" alt="初日大吉签" />
         </div>
-        <div style="font-family:var(--font-display);font-size:20px;font-weight:800;color:#b86b24;letter-spacing:0.08em;">
+        <div class="ny-details-title">
           新年快乐 · 2027 初日大吉
         </div>
-        <div style="max-width:540px;font-size:14.5px;color:#554b40;line-height:2;letter-spacing:0.04em;">
+        <div class="ny-details-text">
           旧岁的风雪已然翻篇，2027 年的第一缕星光正落在此刻。<br/>
           愿你新的一年平安顺遂、所念皆明朗、所行皆坦途；<br/>
           每一次抬眼都有好风景，每一次奔赴都能如愿以偿。<br/>
@@ -2622,7 +2676,7 @@
           no: '不了，就此结束'
         },
         {
-          pod: '[Pod 153]：提醒。虽每发皆有金光相伴，但新岁限定只会在未知的某一刻降临。',
+          pod: '[Pod 153]：提醒。新岁限定只会在未知的某一刻降临，而前方的星海仍藏着许多未曾拆封的祝愿。',
           q: '即便归期未定，你依然愿意赴约吗？',
           yes: '是的，下次一定遇见',
           no: '想想还是算了'
@@ -2649,7 +2703,7 @@
           no: '不了，见好就收'
         },
         {
-          pod: '[Pod 153]：提示。后续祈愿不会重复掉落初日大吉签，但每一发依然会有五星旅伴带着 2027 祝福前来赴约。',
+          pod: '[Pod 153]：提示。后续祈愿不会重复掉落初日大吉签，但卡池中依然有旅伴带着 2027 新年祝福等候相遇。',
           q: '即便大吉签已在手中，你也想看看接下来谁会来吗？',
           yes: '是的，接着抽',
           no: '想想还是算了'
@@ -4152,7 +4206,7 @@ function renderNierQuestionStep() {
          WISH EXECUTION & AUTHENTIC GENSHIN REVEAL ENGINE
          ================================================================ */
       // ===== Full-Asset Preloader, CacheStorage & Media Blob Cache =====
-      const ASSET_CACHE_NAME = 'ny2027-wish-assets-v1';
+      const ASSET_CACHE_NAME = 'ny2027-wish-assets-v2';
       const preloadedImages = new Map();
       const preloadPromises = new Map();
       const mediaBlobUrls = new Map();
@@ -4287,7 +4341,7 @@ function renderNierQuestionStep() {
             urls.push(`assets/gi/ui/${r.weaponType}-white.svg`);
           }
           if (r.isKfc || r.id === 'gold_ny2027') {
-            urls.push('assets/gold_ny2027.jpg');
+            urls.push('assets/gold_ny2027.png');
           }
         }
         return urls;
@@ -4307,7 +4361,7 @@ function renderNierQuestionStep() {
             'assets/gi/ui/resultcard-bg.webp',
             'assets/gi/ui/modal-bg-icon.png',
             'assets/gi/bg/constellation.webp',
-            'assets/gold_ny2027.jpg',
+            'assets/gold_ny2027.png',
             'assets/gi/ui/genshin-logo-cn.webp',
             'assets/gi/ui/book.webp',
             'assets/gi/ui/book-select-bg.webp',
@@ -5060,8 +5114,10 @@ function renderNierQuestionStep() {
         void haloEl.offsetWidth;
         haloEl.classList.add('anim');
 
-        // 1. Center Artwork (Weapon with bg + shadow OR Character full-body splash OR Crazy Thursday prize)
-        if (item.type === 'weapon' && item.art) {
+        // 1. Center Artwork (2027 初日大吉签 transparent floating lantern FIRST, then Weapon OR Character splash)
+        if (isKfcAbstract && item.art) {
+          splatter.innerHTML = `<div class="gold-prize-art"><img src="${item.art}" alt="${escapeHtml(item.name)}" /><span class="kfc-stamp">2027 大吉</span></div>`;
+        } else if (item.type === 'weapon' && item.art) {
           const wt = item.weaponType || 'sword';
           splatter.innerHTML = `
             <div class="gi-weapon-wrap anim ${wt}-parent">
@@ -5071,8 +5127,6 @@ function renderNierQuestionStep() {
           `;
         } else if ((item.type === 'character' || item.isCharacter) && item.art) {
           splatter.innerHTML = `<img class="gi-splash-art anim" src="${item.art}" alt="${escapeHtml(item.name)}" />`;
-        } else if (item.art) {
-          splatter.innerHTML = `<div class="gold-prize-art"><img src="${item.art}" alt="${escapeHtml(item.name)}" /><span class="kfc-stamp">2027 大吉</span></div>`;
         } else {
           splatter.innerHTML = '';
         }
@@ -5743,9 +5797,9 @@ function renderNierQuestionStep() {
           const elIcon = item.vision
             ? `assets/gi/ui/icon-${item.vision}.svg`
             : (item.weaponType ? `assets/gi/ui/${item.weaponType}-white.svg` : '');
-          const imgClass = item.type === 'weapon'
+          const imgClass = (item.type === 'weapon' || item.id === 'gold_ny2027')
             ? 'inv-card-img weapon-fit'
-            : (item.hasFace || item.id === 'gold_ny2027' ? 'inv-card-img' : 'inv-card-img splash-crop');
+            : (item.hasFace ? 'inv-card-img' : 'inv-card-img splash-crop');
           card.innerHTML = `
             <div class="inv-card-top r${item.rarity}">
               ${elIcon ? `<img class="inv-card-el" src="${elIcon}" alt="" />` : ''}
@@ -5834,10 +5888,16 @@ function renderNierQuestionStep() {
         if (bgImg) ctx.drawImage(bgImg, 0, 0, W, H);
         if (elBgImg) { ctx.save(); ctx.globalAlpha = 0.42; ctx.drawImage(elBgImg, 0, 0, W, H); ctx.restore(); }
         if (artImg) {
-          const baseH = activeShowItem.type === 'weapon' ? H * 0.78 : activeShowItem.id === 'gold_ny2027' ? H * 0.64 : H * 1.06;
+          const baseH = activeShowItem.type === 'weapon' ? H * 0.78 : activeShowItem.id === 'gold_ny2027' ? H * 0.72 : H * 1.06;
           const drawH = baseH * activeShowZoom;
           const drawW = drawH * (artImg.naturalWidth / Math.max(1, artImg.naturalHeight));
+          ctx.save();
+          if (activeShowItem.id === 'gold_ny2027') {
+            ctx.shadowColor = 'rgba(255, 214, 102, 0.78)';
+            ctx.shadowBlur = 38;
+          }
           ctx.drawImage(artImg, (W - drawW) / 2, (H - drawH) / 2, drawW, drawH);
+          ctx.restore();
         }
         if (iconImg) ctx.drawImage(iconImg, 54, H - 156, 68, 68);
         ctx.save();
@@ -5848,6 +5908,16 @@ function renderNierQuestionStep() {
         ctx.fillStyle = '#f7cf33';
         ctx.font = '24px sans-serif';
         ctx.fillText('★'.repeat(activeShowItem.rarity), 134, H - 82);
+        // 2027 New Year Watermark (bottom-right)
+        ctx.textAlign = 'right';
+        ctx.shadowColor = 'rgba(18, 10, 4, 0.82)'; ctx.shadowBlur = 12;
+        ctx.fillStyle = 'rgba(255, 224, 138, 0.92)';
+        ctx.font = '600 26px GenshinZH, sans-serif';
+        ctx.fillText('✦ 2027 新年大吉 · 初日大吉签', W - 54, H - 104);
+        ctx.fillStyle = 'rgba(255, 244, 216, 0.72)';
+        ctx.font = '16px GenshinZH, sans-serif';
+        const wmName = (playerName && playerName !== '旅行者') ? `${playerName} · ` : '';
+        ctx.fillText(`${wmName}2027.01.01 岁首祈愿纪念`, W - 54, H - 76);
         ctx.restore();
         lastShotDataUrl = canvas.toDataURL('image/png');
         loadingEl.classList.add('hidden');

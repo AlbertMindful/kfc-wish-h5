@@ -98,7 +98,7 @@ export const GOLD_ITEM = {
   shortName: '初日大吉签',
   title: '元旦限定 · 纪念五星道具',
   desc: '于 2027 岁首点亮的流金霄灯。灯火映雪，旧岁清零——愿你新的一年所念皆明朗，所行皆坦途，平安喜乐，万事胜意。',
-  art: 'assets/gold_ny2027.jpg'
+  art: 'assets/gold_ny2027.png'
 };
 
 export const CHARACTER_5_POOL = {
@@ -491,7 +491,7 @@ export const CHARACTER_5_POOL = {
     desc: '“雪落下来的时候，世界好像悄悄安静了呢。你可以坐到我的摇椅上歇一会儿，我泡了温茶，还有带着麦香的面包……要是新年的夜晚睡不着，我轻声为你唱支歌，好不好？”',
     winDesc: '“我曾以为自己一直在流浪，月亮才是我的『家』。但现在，因为有你在，我的『家』变得更近、也更暖了。2027 年，我们一起去雪地里和月灵们玩吧。”',
     iconType: 'char_hydro',
-    art: 'assets/gi/chars/columbina.webp',
+    art: 'assets/gi/chars/columbina.webp?v=2',
     elementBg: 'assets/gi/bg/element-hydro-bg.webp'
   },
   sandrone: {
