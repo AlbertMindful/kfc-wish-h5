@@ -34,23 +34,20 @@ function shuffleInPlace(arr) {
 async function pickFiveStarCharForPlayer(env, playerId, playerName, now, claimGlobally = true) {
   const exclusiveKey = getExclusiveKeyForPlayer(playerName);
 
-  // 1. 专属角色优先
+  // 1. 专属角色优先（按玩家维度校验：每位指定玩家首次必出专属角色，多位共用同一专属角色互不抢占）
   if (exclusiveKey) {
-    const exClaim = await env.DB.prepare(
-      `SELECT player_id FROM c6_claims WHERE char_key = ?`
-    ).bind(exclusiveKey).first();
-    if (!exClaim) {
+    const exChar = CHARACTER_5_POOL[exclusiveKey];
+    const playerHasEx = await env.DB.prepare(
+      `SELECT 1 AS hit FROM pull_history WHERE player_id = ? AND item_id = ? LIMIT 1`
+    ).bind(playerId, exChar.id).first();
+    if (!playerHasEx) {
       if (claimGlobally) {
-        const ins = await env.DB.prepare(
+        await env.DB.prepare(
           `INSERT OR IGNORE INTO c6_claims (char_key, player_id, player_name, claimed_at)
            VALUES (?, ?, ?, ?)`
         ).bind(exclusiveKey, playerId, playerName, now).run();
-        if (ins.meta && ins.meta.changes === 1) {
-          return CHARACTER_5_POOL[exclusiveKey];
-        }
-      } else {
-        return CHARACTER_5_POOL[exclusiveKey];
       }
+      return exChar;
     }
   }
 
