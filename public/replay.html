@@ -299,6 +299,7 @@
         activeTrack: 'none',
         bgmEvents: [],
         lastEventIdx: -1,
+        lastSeekAt: 0,
         speed: 1,
         timer: null,
       };
@@ -382,12 +383,15 @@
               replayAudioState.lastEventIdx = matchedIdx;
               eventChanged = true;
             }
+          } else {
+            targetTrack = inferTrackFromIframeDom();
           }
         } else {
           targetTrack = inferTrackFromIframeDom();
         }
 
-        if (targetTrack !== replayAudioState.activeTrack) {
+        const trackChanged = targetTrack !== replayAudioState.activeTrack;
+        if (trackChanged) {
           Object.entries(replayAudioTracks).forEach(([k, a]) => {
             if (k !== targetTrack) {
               try {
@@ -397,12 +401,14 @@
             }
           });
           replayAudioState.activeTrack = targetTrack;
+          replayAudioState.lastSeekAt = 0;
         }
 
         if (targetTrack !== 'none') {
           const curEl = replayAudioTracks[targetTrack];
           if (curEl) {
             try {
+              curEl.muted = false;
               const clampedRate = Math.min(4, Math.max(0.5, repSpeed));
               if (curEl.playbackRate !== clampedRate) curEl.playbackRate = clampedRate;
               const dur = Number.isFinite(curEl.duration) && curEl.duration > 0 ? curEl.duration : 0;
@@ -413,12 +419,16 @@
                 }
                 const desiredT = dur > 0 ? (curEl.loop ? expectedSec % dur : Math.min(expectedSec, Math.max(0, dur - 0.05))) : expectedSec;
                 const drift = Math.abs((curEl.currentTime || 0) - desiredT);
-                // 拖动进度条、skip inactive 跳过空闲段、切歌锚点更新或倍速漂移时立即校准音频进度
-                if (eventChanged || drift > 0.35) {
+                const nowMs = Date.now();
+                // 避免在 seeking 尚未完成时重复 seek 打断加载导致静音
+                const canSeek = curEl.readyState >= 1 && !curEl.seeking && (trackChanged || eventChanged || (drift > 0.65 && nowMs - replayAudioState.lastSeekAt > 900));
+                if (canSeek && drift > 0.25) {
                   curEl.currentTime = desiredT;
+                  replayAudioState.lastSeekAt = nowMs;
                 }
-              } else if (targetTrack === 'nywin' && eventChanged) {
+              } else if (targetTrack === 'nywin' && (trackChanged || eventChanged) && curEl.readyState >= 1 && !curEl.seeking) {
                 curEl.currentTime = 0;
+                replayAudioState.lastSeekAt = Date.now();
               }
               if (curEl.paused && !curEl.ended) {
                 curEl.play().catch(() => {});
