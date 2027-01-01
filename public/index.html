@@ -2999,8 +2999,15 @@
           activeBgmTrack = track;
           bgmAudioEl.loop = spec.loop;
           bgmAudioEl.muted = false;
-          bgmAudioEl.src = spec.src;
-          try { bgmAudioEl.load(); } catch (_) {}
+          bgmAudioEl.src = (typeof getMediaSrc === 'function') ? getMediaSrc(spec.src) : spec.src;
+          bgmAudioEl.addEventListener('canplay', () => {
+            if (myToken !== bgmSwitchToken || activeBgmTrack !== track || !isTrackAllowed(track)) return;
+            if (bgmAudioEl.paused) {
+              bgmAudioEl.play().then(() => {
+                if (myToken === bgmSwitchToken && activeBgmTrack === track && track === 'nier') syncNierLyric();
+              }).catch(() => {});
+            }
+          }, { once: true });
 
           const seekTo = resetTime
             ? 0
@@ -3147,7 +3154,7 @@
           savedNierTime = 0;
         }
         if (isNyWinBlocking() || muted || quoteSilenceActive) return;
-        const targetVol = isPulling ? 0.16 : 0.24;
+        const targetVol = isPulling ? (isMobileDevice ? 0.20 : 0.16) : (isMobileDevice ? 0.30 : 0.24);
         playBgmTrack('nier', {
           targetVol,
           startVol: immediate ? Math.min(0.14, targetVol) : 0.03,
@@ -3384,7 +3391,7 @@
         nierResumeTimer = setTimeout(() => {
           nierResumeTimer = null;
           if (activeBgmTrack !== 'nier' || !nierBgmActive || isNyWinBlocking() || muted || quoteSilenceActive || !bgmAudioEl || bgmAudioEl.ended) return;
-          const targetVol = isPulling ? 0.16 : 0.24;
+          const targetVol = isPulling ? (isMobileDevice ? 0.20 : 0.16) : (isMobileDevice ? 0.30 : 0.24);
           bgmAudioEl.muted = false;
           if (bgmAudioEl.volume < 0.08) bgmAudioEl.volume = targetVol;
           if (bgmAudioEl.paused) {
@@ -3510,7 +3517,7 @@
           return;
         }
         if (nierBgmActive) {
-          const targetVol = duck ? 0.16 : 0.24;
+          const targetVol = duck ? (isMobileDevice ? 0.20 : 0.16) : (isMobileDevice ? 0.30 : 0.24);
           playBgmTrack('nier', {
             targetVol,
             startVol: 0.03,
@@ -6980,6 +6987,9 @@ function renderNierQuestionStep() {
         if (document.visibilityState === 'visible') syncOnResume();
       });
       startBackgroundPreload();
+      setTimeout(() => {
+        fetch('assets/nier-weight-of-the-world.m4a').catch(() => {});
+      }, 2500);
       if (isOemVideoHijackBrowser) {
         ['5star', '4star', '5star-single', '4star-single', '3star-single'].forEach((k) => {
           fetchMeteorWebpBlob(`assets/gi/videos/${k}.webp`).catch(() => {});
