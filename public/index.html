@@ -3170,16 +3170,17 @@
         nierPendingStop = false;
         if (!alreadyActive) {
           nierPlayedOnce = false;
-          savedNierTime = 0;
+          // 跳过音频文件开头 0.97s 空白静音，直达第一个钢琴音符（不改原文件时长以保持逐字歌词完全对齐）
+          savedNierTime = 0.85;
         }
         if (isNyWinBlocking() || muted || quoteSilenceActive) return;
         const targetVol = isPulling ? (isMobileDevice ? 0.20 : 0.16) : (isMobileDevice ? 0.30 : 0.24);
         playBgmTrack('nier', {
           targetVol,
-          startVol: immediate ? Math.min(0.14, targetVol) : 0.03,
-          fadeMs: immediate ? 800 : 1800,
+          startVol: Math.min(0.18, targetVol),
+          fadeMs: immediate ? 260 : 420,
           easing: 'cubicOut',
-          resetTime: !alreadyActive
+          resetTime: false
         });
       }
 
@@ -7022,8 +7023,18 @@ function renderNierQuestionStep() {
       });
       startBackgroundPreload();
       setTimeout(() => {
-        fetch('assets/nier-weight-of-the-world.m4a').catch(() => {});
-      }, 2500);
+        ['assets/nier-weight-of-the-world.m4a', 'assets/ny2027-win.m4a'].forEach((u) => {
+          if (mediaBlobUrls.has(u)) return;
+          fetch(u)
+            .then((r) => (r.ok ? r.blob() : null))
+            .then((b) => {
+              if (b && !mediaBlobUrls.has(u)) {
+                mediaBlobUrls.set(u, URL.createObjectURL(b));
+              }
+            })
+            .catch(() => {});
+        });
+      }, 1500);
       if (isOemVideoHijackBrowser) {
         ['5star', '4star', '5star-single', '4star-single', '3star-single'].forEach((k) => {
           fetchMeteorWebpBlob(`assets/gi/videos/${k}.webp`).catch(() => {});
