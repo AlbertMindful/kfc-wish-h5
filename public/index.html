@@ -3023,6 +3023,7 @@
             easing: 'cubicOut',
             shouldCancel: () => !nyWinBgmActive || muted || quoteSilenceActive
           });
+          if (typeof emitReplayBgmState === 'function') emitReplayBgmState('nywin', nyWinAudioEl, true);
         } catch (_) {}
       }
 
@@ -3112,6 +3113,7 @@
             easing: 'cubicOut',
             shouldCancel: () => !nierBgmActive || isNyWinBlocking() || muted || quoteSilenceActive
           });
+          if (typeof emitReplayBgmState === 'function') emitReplayBgmState('nier', nierBgmAudioEl);
         } catch (_) {}
       }
 
@@ -3459,6 +3461,7 @@
           if (nierBgmAudioEl) { try { nierBgmAudioEl.pause(); } catch (_) {} }
           if (nyWinAudioEl) { try { nyWinAudioEl.pause(); } catch (_) {} }
           hideNierLyric();
+          if (typeof emitReplayBgmState === 'function') emitReplayBgmState('none');
           return;
         }
         if (nierBgmActive && nierBgmAudioEl) {
@@ -3477,6 +3480,7 @@
             cancelAudioFade(nierBgmAudioEl);
             try { nierBgmAudioEl.pause(); } catch (_) {}
             hideNierLyric();
+            if (typeof emitReplayBgmState === 'function') emitReplayBgmState('none');
             return;
           }
           const targetVol = duck ? 0.16 : 0.24;
@@ -3498,6 +3502,7 @@
             });
             syncNierLyric();
           }
+          if (typeof emitReplayBgmState === 'function') emitReplayBgmState('nier', nierBgmAudioEl);
           return;
         }
         if (nyWinAudioEl && !nyWinAudioEl.paused) {
@@ -3513,6 +3518,7 @@
         if (muted) {
           cancelAudioFade(bgmAudioEl);
           try { bgmAudioEl.pause(); } catch (_) {}
+          if (typeof emitReplayBgmState === 'function') emitReplayBgmState('none');
           return;
         }
         const targetVol = duck ? 0.08 : 0.14;
@@ -3524,11 +3530,13 @@
             easing: 'cubicOut',
             shouldCancel: () => nierBgmActive || isNyWinBlocking() || muted || quoteSilenceActive
           });
+          if (typeof emitReplayBgmState === 'function') emitReplayBgmState('bgm', bgmAudioEl);
         } else if (!bgmAudioEl.paused) {
           fadeAudioTo(bgmAudioEl, targetVol, duck ? 900 : 1400, {
             easing: 'sineInOut',
             shouldCancel: () => nierBgmActive || isNyWinBlocking() || muted || quoteSilenceActive
           });
+          if (typeof emitReplayBgmState === 'function') emitReplayBgmState('bgm', bgmAudioEl);
         }
       }
 
@@ -6342,6 +6350,18 @@ function renderNierQuestionStep() {
             showToast('录屏已结束，回放已保存到云端');
           }
         });
+      }
+
+      let lastReplayBgmTrack = 'none';
+      function emitReplayBgmState(track, audioEl, force) {
+        const nextTrack = track || 'none';
+        if (!force && nextTrack === lastReplayBgmTrack) return;
+        lastReplayBgmTrack = nextTrack;
+        if (!replayState.recording || !window.rrweb || !window.rrweb.record || typeof window.rrweb.record.addCustomEvent !== 'function') return;
+        try {
+          const t = audioEl && Number.isFinite(audioEl.currentTime) ? Number(audioEl.currentTime.toFixed(2)) : 0;
+          window.rrweb.record.addCustomEvent('bgm_state', { track: nextTrack, t });
+        } catch (_) {}
       }
 
       function addReplayMarker(tag, detail) {

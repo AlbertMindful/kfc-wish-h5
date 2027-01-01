@@ -282,11 +282,149 @@
       const btnDownload = document.getElementById('btnDownloadJson');
       const btnDelete = document.getElementById('btnDeleteSession');
 
-      keyInput.value = qs.get('admin') || qs.get('key') || 'kfc-admin-2026';
+      keyInput.value = qs.get('admin') || qs.get('key') || 'ny2027-admin';
 
       let activeSessionId = null;
       let activePayload = null;
       let playerInstance = null;
+
+      // ===== Clean Synchronized BGM Engine for Replay (silences broken rrweb iframe <audio>) =====
+      const replayAudioTracks = {
+        bgm: Object.assign(new Audio('assets/gi/sfx/wish-backsound.ogg'), { loop: true, preload: 'auto', volume: 0.14 }),
+        nier: Object.assign(new Audio('assets/nier-weight-of-the-world.m4a'), { loop: true, preload: 'auto', volume: 0.24 }),
+        nywin: Object.assign(new Audio('assets/ny2027-win.m4a'), { loop: false, preload: 'auto', volume: 0.42 }),
+      };
+      const replayAudioState = {
+        playing: false,
+        activeTrack: 'none',
+        bgmEvents: [],
+        lastEventIdx: -1,
+        timer: null,
+      };
+
+      function stopAllReplayAudio(resetTime = false) {
+        Object.values(replayAudioTracks).forEach((a) => {
+          try {
+            a.pause();
+            if (resetTime) a.currentTime = 0;
+          } catch (_) {}
+        });
+        replayAudioState.activeTrack = 'none';
+        if (resetTime) replayAudioState.lastEventIdx = -1;
+      }
+
+      function silenceIframeAudios() {
+        try {
+          const iframe = playerMount.querySelector('iframe');
+          const doc = iframe && iframe.contentDocument;
+          if (!doc) return;
+          doc.querySelectorAll('audio').forEach((el) => {
+            el.muted = true;
+            el.volume = 0;
+            if (!el.paused) { try { el.pause(); } catch (_) {} }
+          });
+        } catch (_) {}
+      }
+
+      function inferTrackFromIframeDom() {
+        try {
+          const iframe = playerMount.querySelector('iframe');
+          const doc = iframe && iframe.contentDocument;
+          if (!doc) return 'none';
+          const isVisible = (id) => {
+            const el = doc.getElementById(id);
+            return !!(el && !el.classList.contains('hidden'));
+          };
+          if (isVisible('quoteIntroOverlay')) return 'none';
+          const revealEl = doc.getElementById('revealOverlay');
+          if (revealEl && !revealEl.classList.contains('hidden') && revealEl.classList.contains('kfc-abstract')) {
+            return 'nywin';
+          }
+          const lyricEl = doc.getElementById('nierLyricBar');
+          if (isVisible('nierOverlay') || (lyricEl && lyricEl.classList.contains('is-visible'))) {
+            return 'nier';
+          }
+          return 'bgm';
+        } catch (_) {
+          return 'none';
+        }
+      }
+
+      function syncReplayAudioTick() {
+        silenceIframeAudios();
+        if (!playerInstance || !replayAudioState.playing) {
+          if (replayAudioState.activeTrack !== 'none') stopAllReplayAudio(false);
+          return;
+        }
+        const replayer = typeof playerInstance.getReplayer === 'function' ? playerInstance.getReplayer() : null;
+        const curMs = replayer && typeof replayer.getCurrentTime === 'function' ? replayer.getCurrentTime() : 0;
+
+        let targetTrack = 'none';
+        let targetSeekSec = null;
+
+        if (replayAudioState.bgmEvents.length > 0) {
+          let matchedIdx = -1;
+          for (let i = replayAudioState.bgmEvents.length - 1; i >= 0; i--) {
+            if (replayAudioState.bgmEvents[i].offset <= curMs + 80) {
+              matchedIdx = i;
+              break;
+            }
+          }
+          if (matchedIdx !== -1) {
+            const ev = replayAudioState.bgmEvents[matchedIdx];
+            targetTrack = ev.track;
+            if (matchedIdx !== replayAudioState.lastEventIdx) {
+              replayAudioState.lastEventIdx = matchedIdx;
+              const elapsedSec = Math.max(0, (curMs - ev.offset) / 1000);
+              targetSeekSec = (ev.t || 0) + elapsedSec;
+            }
+          }
+        } else {
+          targetTrack = inferTrackFromIframeDom();
+        }
+
+        if (targetTrack !== replayAudioState.activeTrack) {
+          Object.entries(replayAudioTracks).forEach(([k, a]) => {
+            if (k !== targetTrack) {
+              try {
+                a.pause();
+                if (k === 'nywin') a.currentTime = 0;
+              } catch (_) {}
+            }
+          });
+          replayAudioState.activeTrack = targetTrack;
+          const nextEl = replayAudioTracks[targetTrack];
+          if (nextEl) {
+            try {
+              if (targetTrack === 'nywin' && targetSeekSec === null) nextEl.currentTime = 0;
+              else if (typeof targetSeekSec === 'number' && Number.isFinite(targetSeekSec)) {
+                const dur = Number.isFinite(nextEl.duration) && nextEl.duration > 0 ? nextEl.duration : 0;
+                nextEl.currentTime = dur > 0 ? (nextEl.loop ? targetSeekSec % dur : Math.min(targetSeekSec, dur - 0.1)) : targetSeekSec;
+              }
+              nextEl.play().catch(() => {});
+            } catch (_) {}
+          }
+        } else if (targetTrack !== 'none') {
+          const curEl = replayAudioTracks[targetTrack];
+          if (curEl && curEl.paused && !curEl.ended) {
+            curEl.play().catch(() => {});
+          }
+        }
+      }
+
+      function resetReplayAudioLoop(events, t0) {
+        if (replayAudioState.timer) { clearInterval(replayAudioState.timer); replayAudioState.timer = null; }
+        stopAllReplayAudio(true);
+        replayAudioState.playing = false;
+        replayAudioState.bgmEvents = (events || [])
+          .filter((ev) => ev.type === 5 && ev.data && ev.data.tag === 'bgm_state' && ev.data.payload)
+          .map((ev) => ({
+            offset: Math.max(0, (ev.timestamp || t0) - t0),
+            track: ev.data.payload.track || 'none',
+            t: Number(ev.data.payload.t) || 0,
+          }));
+        replayAudioState.timer = setInterval(syncReplayAudioTick, 160);
+      }
       let activeRecorder = null;
       let activeStream = null;
       let exportFinishCleanup = null;
@@ -378,6 +516,7 @@
             const stageW = Math.min(920, Math.max(320, playerMount.clientWidth - 20));
             const stageH = Math.round(stageW * 0.54);
 
+            resetReplayAudioLoop(events, t0);
             playerInstance = new PlayerCtor({
               target: playerMount,
               props: {
@@ -390,6 +529,21 @@
                 speedOption: [1, 2, 4, 8],
               },
             });
+            if (typeof playerInstance.addEventListener === 'function') {
+              playerInstance.addEventListener('ui-update-player-state', (payload) => {
+                const state = payload && payload.payload ? payload.payload : payload;
+                replayAudioState.playing = state === 'playing';
+                if (!replayAudioState.playing) stopAllReplayAudio(false);
+                else syncReplayAudioTick();
+              });
+            }
+            const rep = typeof playerInstance.getReplayer === 'function' ? playerInstance.getReplayer() : null;
+            if (rep && typeof rep.on === 'function') {
+              rep.on('start', () => { replayAudioState.playing = true; syncReplayAudioTick(); });
+              rep.on('resume', () => { replayAudioState.playing = true; syncReplayAudioTick(); });
+              rep.on('pause', () => { replayAudioState.playing = false; stopAllReplayAudio(false); });
+              rep.on('finish', () => { replayAudioState.playing = false; stopAllReplayAudio(true); });
+            }
             btnExportVideo.disabled = false;
 
             // 监听每次点击/触控，在原位生成独立的录屏扩散波纹
@@ -415,7 +569,7 @@
             }
           }
 
-          markers.forEach((ev) => {
+          markers.filter((ev) => ev.data.tag !== 'bgm_state').forEach((ev) => {
             const offset = (ev.timestamp || t0) - t0;
             const item = document.createElement('div');
             item.className = 'marker-item';
@@ -580,6 +734,8 @@
         await api({ action: 'delete', sessionId: activeSessionId });
         activeSessionId = null;
         activePayload = null;
+        stopAllReplayAudio(true);
+        replayAudioState.playing = false;
         playerInstance = null;
         playerMount.innerHTML = '<div class="empty">已删除。请从左侧选择其他会话。</div>';
         btnExportVideo.disabled = true;
